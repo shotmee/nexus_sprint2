@@ -12,7 +12,7 @@ from functools import lru_cache
 from app import content
 from app.ml import shield_model
 from app.schemas import ShieldResponse
-from app.services import llm
+from app.services import llm, pii
 
 # Признаки схемы дропа, сгруппированные по смыслу. Одна группа — слабый сигнал,
 # сочетание «вам пришлют» + «перешлите дальше» — классическая схема.
@@ -201,9 +201,13 @@ def check(text: str | None, image_base64: str | None) -> ShieldResponse:
     explanation, advice = _template(scheme, risk)
     source = "classifier+template"
     if scheme != "safe":
-        answer = llm.complete_json(SYSTEM_PROMPT, f"Сообщение: {text}\nТип схемы: {scheme}\nПризнаки: {flags}")
+        # В LLM — текст без номеров карт, телефонов и документов; её ответ показываем, только если в нём нет
+        # успокаивания при найденной схеме и чужих контактов (docs/security/claims.md, C14, C15)
+        answer = llm.complete_json(SYSTEM_PROMPT, f"Сообщение: {pii.mask(text)}\nТип схемы: {scheme}\nПризнаки: {flags}")
         if answer and isinstance(answer.get("explanation"), str) and isinstance(answer.get("advice"), list):
-            explanation, advice, source = answer["explanation"], [str(a) for a in answer["advice"]], "classifier+llm"
+            llm_explanation, llm_advice = answer["explanation"], [str(a) for a in answer["advice"]]
+            if pii.llm_text_acceptable([llm_explanation, *llm_advice], scheme_found=True):
+                explanation, advice, source = llm_explanation, llm_advice, "classifier+llm"
 
     legal = content.legal()
     consequences = [legal[k]["short"] for k in ("card_block", "cbr_base", "uk187") if k in legal] if scheme == "drop_recruitment" else []
