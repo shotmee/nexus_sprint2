@@ -19,7 +19,8 @@ git checkout sprint-1          # или нужная ветка, пока тег
 
 # 3. Настройки
 cp .env.example .env
-# по желанию: LLM_PROVIDER=gigachat и GIGACHAT_CREDENTIALS=<ключ> — объяснения Щита от российской модели
+# по желанию, только для демо на синтетике: LLM_PROVIDER=gigachat и GIGACHAT_CREDENTIALS=<ключ> — облачный API,
+# не для контура банка (там — LLM_PROVIDER=ollama или без LLM), см. docs/security/claims.md, C22
 # без LLM всё работает на шаблонах
 
 # 4. Запуск
