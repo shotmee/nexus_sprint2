@@ -27,7 +27,7 @@ import Icon from '../components/Icon'
 import Logo from '../components/Logo'
 import ProfileModal from '../components/ProfileModal'
 import QuestModal from '../components/QuestModal'
-import { InterceptModal, ShieldModal, SosModal } from '../components/SafetyModals'
+import { AfterCancelModal, InterceptModal, ShieldModal, SosModal } from '../components/SafetyModals'
 import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
@@ -40,6 +40,7 @@ type ModalState =
   | { kind: 'pay' }
   | { kind: 'transfer'; prefill?: { to?: string; amount?: number } }
   | { kind: 'intercept'; result: TransferResponse; to: string; amount: number }
+  | { kind: 'after_cancel'; amount: number; from: string }
   | { kind: 'sos'; branch?: SosBranch['id'] }
   | { kind: 'shield'; text?: string }
   | { kind: 'profile' }
@@ -211,8 +212,14 @@ export default function Cabinet() {
       api.metricEvent(personaId, 'intercept_cancelled', action).catch(() => {})
     }
     if (action === 'cancel') {
-      setModal(null)
-      notify('Перевод отменён')
+      // Новый экран: после отмены — статус чужих денег и одно главное действие. ?intercept=v1 — прежнее поведение
+      const legacy = new URLSearchParams(window.location.search).get('intercept') === 'v1'
+      if (!legacy && incomingTx) {
+        setModal({ kind: 'after_cancel', amount: incomingTx.amount, from: incomingTx.counterparty })
+      } else {
+        setModal(null)
+        notify('Перевод отменён')
+      }
     } else if (action === 'offered_job') {
       setModal({ kind: 'sos', branch: 'A' })
     } else if (action === 'call_bank') {
@@ -682,6 +689,17 @@ export default function Cabinet() {
       )}
       {modal?.kind === 'intercept' && (
         <InterceptModal result={modal.result} to={modal.to} amount={modal.amount} onAction={onIntercept} onClose={() => setModal(null)} />
+      )}
+      {modal?.kind === 'after_cancel' && (
+        <AfterCancelModal
+          amount={modal.amount}
+          from={modal.from}
+          onReturn={() => setModal({ kind: 'sos', branch: 'A' })}
+          onLater={() => {
+            setModal(null)
+            notify('Перевод отменён. «Безопасный выход» — в меню, когда будете готовы')
+          }}
+        />
       )}
       {modal?.kind === 'sos' && (
         <SosModal

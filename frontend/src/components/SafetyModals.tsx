@@ -127,6 +127,55 @@ export function InterceptModal({ result, to, amount, onAction, onClose }: {
   )
 }
 
+// ---------- После отмены перевода ----------
+// Интервью Спринта 1 (docs/research/interviews/summary.md): 10 из 10 участников после отмены ждали
+// понятного следующего шага — «мне сразу надо сказать, что делать с деньгами, которые уже на карте лежат».
+// Раньше окно просто закрывалось. Старое поведение — по ссылке ?intercept=v1 (для теста «до/после»).
+export function AfterCancelModal({ amount, from, onReturn, onLater }: {
+  amount: number
+  from: string
+  onReturn: () => void
+  onLater: () => void
+}) {
+  return (
+    <Modal
+      onClose={onLater}
+      title={
+        <span className="flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-2xl bg-risk-low text-white">
+            <Icon name="check" size={22} strokeWidth={2.6} />
+          </span>
+          Перевод отменён
+        </span>
+      }
+    >
+      <p className="text-[17px] font-semibold leading-snug">Вы ещё можете выйти из этой ситуации. Мы поможем.</p>
+
+      <div className="mt-4 rounded-2xl bg-page p-4">
+        <div className="text-sm text-muted">На вашей карте остались чужие деньги</div>
+        <div className="mt-1 text-2xl font-bold">{rub(amount)}</div>
+        <div className="mt-0.5 text-sm text-muted">от {from}</div>
+        <p className="mt-3 text-[15px] leading-snug">
+          Не тратьте и не переводите их — даже «обратно» отправителю.
+        </p>
+      </div>
+
+      <div className="mt-5 grid gap-1.5">
+        <button className="btn-primary" onClick={onReturn}>
+          <Icon name="lifebuoy" size={18} /> Вернуть деньги через банк
+        </button>
+        <p className="px-1 text-center text-[13px] leading-snug text-muted">
+          Банк заморозит сумму и сам вернёт её отправителю. Переводить ничего не нужно.
+        </p>
+        <button className="btn-ghost mt-2 text-[14px]" onClick={onLater}>Не сейчас</button>
+        <p className="px-1 text-center text-[13px] leading-snug text-muted">
+          Деньги останутся на карте. «Безопасный выход» всегда есть в меню.
+        </p>
+      </div>
+    </Modal>
+  )
+}
+
 // Основание шага: формулировка из content/legal.json и ссылки на первоисточники
 function LegalNote({ items }: { items: LegalItem[] }) {
   if (!items.length) return null
