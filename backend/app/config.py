@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     gigachat_scope: str = "GIGACHAT_API_PERS"
     gigachat_model: str = "GigaChat"
     gigachat_ca_bundle: str = ""  # путь к сертификату Минцифры, если его нет в системе
+    env: str = "dev"  # dev | prod; в prod выключены Swagger и схема API
+    cors_origins: str = "http://localhost:5173"  # через запятую; в prod фронтенд и API на одном домене
 
 
 settings = Settings()

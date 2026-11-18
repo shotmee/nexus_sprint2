@@ -67,7 +67,7 @@ export function TxRow({ t }: { t: Transaction }) {
         </T>
         {suspicious ? (
           <T variant="caption" color={c.riskHigh} style={{ fontFamily: fonts.bold }}>
-            Под проверкой
+            От незнакомого — не трогайте
           </T>
         ) : null}
         {t.frozen ? (
@@ -84,7 +84,7 @@ const AnimatedCircle = Animated.createAnimatedComponent(Circle)
 const R = 62
 const C = 2 * Math.PI * R
 const INCOME = ['#5b3df5', '#3cc3f0', '#22b07d', '#ff9f43', '#ff5fa2', '#b7bccb']
-const SUSPICIOUS = 'Под проверкой'
+const SUSPICIOUS = 'От незнакомого человека'
 
 function Segment({ color, start, len, delay }: { color: string; start: number; len: number; delay: number }) {
   const v = useSharedValue(0)

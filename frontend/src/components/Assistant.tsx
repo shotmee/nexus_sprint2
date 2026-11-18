@@ -89,7 +89,8 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
     if (!text.trim()) return
     if (text === 'Открыть «Безопасный выход»') return onAction('open_sos')
     if (text === 'Открыть проверку') return onAction('open_shield')
-    const history = messages.map((m) => ({ role: m.role, text: m.text }))
+    // Сервер использует последние 6 реплик — больше не отправляем (минимизация данных, лимит 20 на сервере)
+    const history = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }))
     setMessages((m) => [...m, { role: 'user', text }])
     setInput('')
     setTyping(true)
@@ -159,7 +160,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
               ))}
             </div>
             <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); send(input) }}>
-              <input className="field py-2.5" placeholder="Задайте вопрос" value={input} onChange={(e) => setInput(e.target.value)} />
+              <input className="field py-2.5" placeholder="Задайте вопрос" maxLength={1000} value={input} onChange={(e) => setInput(e.target.value)} />
               <button className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand text-white disabled:opacity-50" disabled={!input.trim()} aria-label="Отправить">
                 <Icon name="send" size={19} />
               </button>

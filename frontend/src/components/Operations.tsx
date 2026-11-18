@@ -48,7 +48,7 @@ function Row({ t }: { t: Transaction }) {
         <div className={`font-bold ${t.direction === 'in' ? 'text-risk-low' : ''} ${t.frozen ? 'text-muted line-through' : ''}`}>
           {signedRub(t)}
         </div>
-        {suspicious && <div className="text-xs font-semibold text-risk-high">Под проверкой</div>}
+        {suspicious && <div className="text-xs font-semibold text-risk-high">От незнакомого — не трогайте</div>}
         {t.frozen && <div className="text-xs font-semibold text-brand">Заморожено</div>}
       </div>
     </li>

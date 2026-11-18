@@ -162,7 +162,7 @@ function onChatShown(stepIndex: number) {
       icon: incoming ? 'plus' : 'bag',
       title: (incoming ? '+' : '−') + rub(ev.amount),
       text: incoming
-        ? `Пополнение от «${ev.counterparty}»${flagged ? ' · банк проверяет зачисление' : ''}`
+        ? `Пополнение от «${ev.counterparty}»${flagged ? ' · отправитель вам незнаком' : ''}`
         : `Оплата: ${ev.counterparty}`,
       tone: flagged ? 'danger' : 'default',
     })

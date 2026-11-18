@@ -6,7 +6,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
       POSTGRES_DB: ${POSTGRES_DB:-nexus}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"  # база доступна только с этого компьютера
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -33,7 +33,7 @@ services:
       - ./content:/content:ro
       - ./backend/app:/srv/app
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -54,10 +54,10 @@ services:
 
   # Локальная LLM: docker compose --profile llm up
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.6.8
     profiles: ["llm"]
     ports:
-      - "11434:11434"
+      - "127.0.0.1:11434:11434"
     volumes:
       - ollama:/root/.ollama
 

@@ -228,7 +228,7 @@ export default function ScenarioWindowScreen() {
               </T>
               <T style={[styles.big, { color: c.riskLow }]}>+{rub(incoming.amount)}</T>
               <T variant="small" color={c.riskHigh} style={{ fontFamily: fonts.bold }}>
-                Сумма помечена банком — под проверкой
+                Деньги от незнакомого человека — не тратьте и не переводите
               </T>
             </Enter>
           ) : null}

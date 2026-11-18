@@ -5,7 +5,8 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-nexus}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+      # Пароля по умолчанию нет: без POSTGRES_PASSWORD в .env стенд не запустится (docs/security/claims.md, C36)
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
       POSTGRES_DB: ${POSTGRES_DB:-nexus}
     volumes:
       - pgdata:/var/lib/postgresql/data
@@ -22,7 +23,9 @@ services:
         WITH_OCR: ${WITH_OCR:-0}
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nexus:nexus@db:5432/nexus}
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@db:5432/${POSTGRES_DB:-nexus}
+      ENV: prod
+      CORS_ORIGINS: ""
       CONTENT_DIR: /content
       LLM_PROVIDER: ${LLM_PROVIDER:-none}
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}

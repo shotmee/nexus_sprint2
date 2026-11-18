@@ -2,9 +2,19 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 RiskLevel = Literal["high", "medium", "low"]
+
+# Лимиты входных данных (docs/security/claims.md, C38): длинный текст и огромные картинки — путь к отказу
+# в обслуживании (распознавание скриншотов тяжёлое), а не к работе продукта.
+MAX_ID = 32
+MAX_NAME = 64
+MAX_SHIELD_TEXT = 4000
+MAX_SHIELD_IMAGE_B64 = 7_000_000  # ≈ 5 МБ картинки в base64
+MAX_ASSISTANT_MESSAGE = 1000
+MAX_ASSISTANT_HISTORY = 20
+MAX_HISTORY_TEXT = 2000
 
 
 # ---------- Банк ----------
@@ -34,22 +44,22 @@ class Persona(BaseModel):
 
 
 class TransferRequest(BaseModel):
-    persona_id: str
-    to: str
+    persona_id: str = Field(max_length=MAX_ID)
+    to: str = Field(min_length=1, max_length=MAX_NAME)
     amount: float = Field(gt=0)
     confirmed: bool = False  # «Это мои деньги» после перехвата — второе подтверждение
 
 
 class TopUpRequest(BaseModel):
-    persona_id: str
-    sender: str  # «Мама», «Папа» или «Неизвестный»
+    persona_id: str = Field(max_length=MAX_ID)
+    sender: str = Field(min_length=1, max_length=MAX_NAME)  # «Мама», «Папа» или «Неизвестный»
     amount: float = Field(gt=0)
 
 
 class PaymentRequest(BaseModel):
-    persona_id: str
-    merchant: str
-    category: str
+    persona_id: str = Field(max_length=MAX_ID)
+    merchant: str = Field(min_length=1, max_length=MAX_NAME)
+    category: str = Field(max_length=MAX_NAME)
     amount: float = Field(gt=0)
 
 
@@ -99,9 +109,16 @@ class LiveRisk(BaseModel):
 
 
 class AssistantRequest(BaseModel):
-    persona_id: str
-    message: str
-    history: list[dict] = []
+    persona_id: str = Field(max_length=MAX_ID)
+    message: str = Field(max_length=MAX_ASSISTANT_MESSAGE)
+    history: list[dict] = Field(default_factory=list, max_length=MAX_ASSISTANT_HISTORY)
+
+    @field_validator("history")
+    @classmethod
+    def _short_history(cls, v: list[dict]) -> list[dict]:
+        if any(len(str(m.get("text", ""))) > MAX_HISTORY_TEXT for m in v):
+            raise ValueError(f"Реплика в истории длиннее {MAX_HISTORY_TEXT} символов")
+        return v
 
 
 class AssistantResponse(BaseModel):
@@ -193,9 +210,9 @@ class PersonaRequest(BaseModel):
 
 # ---------- Щит ----------
 class ShieldRequest(BaseModel):
-    text: str | None = None
-    image_base64: str | None = None
-    persona_id: str | None = None  # чей кабинет — только для метрик демо (событие shield_checked)
+    text: str | None = Field(default=None, max_length=MAX_SHIELD_TEXT)
+    image_base64: str | None = Field(default=None, max_length=MAX_SHIELD_IMAGE_B64)
+    persona_id: str | None = Field(default=None, max_length=MAX_ID)  # чей кабинет — только для метрик демо (событие shield_checked)
 
 
 class ShieldResponse(BaseModel):

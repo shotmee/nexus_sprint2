@@ -412,6 +412,7 @@ export function ShieldModal({ initialText = '', personaId, onClose, onOpenSos }:
     <Modal title="Проверить сообщение" onClose={onClose}>
       <p className="mb-3 text-[15px] text-muted">Вставьте текст из мессенджера или загрузите скриншот — покажем признаки мошенничества.</p>
       <textarea
+        maxLength={4000}
         className="field min-h-[110px] resize-none"
         placeholder="Например: «Подработка без опыта, прими перевод и перешли дальше»"
         value={text}

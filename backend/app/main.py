@@ -6,15 +6,18 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import assistant, channels, demo, learning, metrics, payments, shield, sos
 from app.services import store
+from app.config import settings
 from app.services.bank import bank
 
-app = FastAPI(title="nexus · Старт", version="0.1.0", description="Контракты: docs/api.md")
+# В prod схема API и Swagger не публикуются (docs/security/claims.md, C36)
+_docs = {} if settings.env != "prod" else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+app = FastAPI(title="nexus · Старт", version="0.1.0", description="Контракты: docs/api.md", **_docs)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=[o.strip() for o in settings.cors_origins.split(",") if o.strip()],
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
 )
 
 for module in (demo, payments, sos, shield, learning, assistant, channels, metrics):

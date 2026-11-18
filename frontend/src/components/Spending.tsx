@@ -7,7 +7,7 @@ import type { Transaction } from '../api/types'
 import { CATEGORIES, categoryOf, rub } from '../lib'
 
 const INCOME_COLORS = ['#5b3df5', '#3cc3f0', '#22b07d', '#ff9f43', '#ff5fa2', '#b7bccb']
-const SUSPICIOUS = 'Под проверкой'
+const SUSPICIOUS = 'От незнакомого человека'
 
 // Операции за месяц: кольцо и чипы по категориям (как в веб-кабинетах банков).
 export default function Spending({ txs }: { txs: Transaction[] }) {

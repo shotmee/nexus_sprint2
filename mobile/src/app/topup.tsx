@@ -30,7 +30,7 @@ export default function TopUp() {
     const tx = r.res.transaction!
     const ui = useUi.getState()
     if (r.res.status === 'flagged') {
-      ui.notify(`Зачислено ${rub(tx.amount)} — сумма под проверкой`)
+      ui.notify(`Зачислено ${rub(tx.amount)} — от незнакомого человека, не тратьте и не переводите`)
       // Этап 1: новое подозрительное зачисление — Бит пишет сам (в сценарии за это отвечают окна банка)
       if (!useScenario.getState().scenarioId) {
         ui.sayBit(

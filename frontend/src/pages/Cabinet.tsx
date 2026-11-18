@@ -177,7 +177,7 @@ export default function Cabinet() {
   // ---------- Операции ----------
   const onTopUp = async (r: OperationResponse) => {
     setModal(null)
-    notify(r.status === 'flagged' ? `Зачислено ${rub(r.transaction!.amount)} — сумма под проверкой` : `Зачислено ${rub(r.transaction!.amount)}`)
+    notify(r.status === 'flagged' ? `Зачислено ${rub(r.transaction!.amount)} — от незнакомого человека, не тратьте и не переводите` : `Зачислено ${rub(r.transaction!.amount)}`)
     await refresh()
   }
 
@@ -302,7 +302,7 @@ export default function Cabinet() {
         icon: incoming ? 'plus' : 'bag',
         title: (incoming ? '+' : '−') + rub(ev.amount!),
         text: incoming
-          ? 'Пополнение от «' + ev.counterparty + '»' + (flagged ? ' · банк проверяет зачисление' : '')
+          ? 'Пополнение от «' + ev.counterparty + '»' + (flagged ? ' · отправитель вам незнаком' : '')
           : 'Оплата: ' + ev.counterparty,
         tone: flagged ? 'danger' : 'default',
       })
@@ -545,7 +545,7 @@ export default function Cabinet() {
                   <div className="mt-4 space-y-1.5 text-sm">
                     {suspicious > 0 && (
                       <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2">
-                        <Icon name="alert" size={16} /> {rub(suspicious)} под проверкой — не переводите
+                        <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
                       </div>
                     )}
                     {frozen > 0 && (

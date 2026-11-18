@@ -79,7 +79,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
           <div className="rounded-3xl p-5" style={{ background: 'color-mix(in srgb, var(--color-risk-high) 8%, var(--color-surface))' }}>
             <div className="text-sm text-muted">Пришло от «{incoming.counterparty}»</div>
             <div className="text-[34px] font-extrabold leading-tight text-risk-low">+{rub(incoming.amount)}</div>
-            <div className="mt-1 text-sm font-semibold text-risk-high">Сумма помечена банком — под проверкой</div>
+            <div className="mt-1 text-sm font-semibold text-risk-high">Деньги от незнакомого человека — не тратьте и не переводите</div>
           </div>
         )}
         {live && live.signals.length > 0 && (

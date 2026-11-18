@@ -102,7 +102,7 @@ export function BalanceCard({
               <Enter kind="fade" style={styles.flag}>
                 <Icon name="alert" size={16} color="#fff" />
                 <T variant="small" color="#fff" style={{ fontFamily: fonts.semibold, flex: 1 }}>
-                  {rub(suspicious)} под проверкой — не переводите
+                  {rub(suspicious)} от незнакомого человека — не переводите
                 </T>
               </Enter>
             ) : null}
