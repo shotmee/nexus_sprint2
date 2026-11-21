@@ -8,7 +8,7 @@
 
 **Видео-демо:** [docs/video/demo_montage.mp4](docs/video/demo_montage.mp4) (2:58) ·
 **Презентация:** [Старт_презентация.pptx](Старт_презентация.pptx) ·
-**Мобильное приложение:** [mobile/](mobile/README.md) — Expo, модели и сценарии работают на телефоне без сервера; как открыть на iPhone — [docs/iphone.md](docs/iphone.md)
+**Мобильное приложение:** [mobile/](mobile/README.md) — Expo, модели и сценарии работают на телефоне без сервера; как открыть на iPhone — [docs/iphone.md](docs/iphone.md), на Android — [docs/android.md](docs/android.md)
 
 Академия Финтеха 2026 · трек «Финтех без границ: банк будущего для бизнеса и клиентов» · команда nexus
 

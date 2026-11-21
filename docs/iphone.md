@@ -55,3 +55,4 @@
 Веб-версия собирается вместе со стендом из `mobile/`. Чтобы обновить её на сервере:
 `git pull && docker compose -f docker-compose.prod.yml up -d --build` (нужен Docker Compose 2.17+,
 [deploy.md](deploy.md)). Как она устроена — [mobile/README.md](../mobile/README.md), раздел «Веб-версия для iPhone».
+Инструкция для Android (APK и та же веб-версия из Chrome) — [android.md](android.md).
