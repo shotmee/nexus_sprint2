@@ -1,4 +1,4 @@
-import type { RiskLevel, Transaction } from './api/types'
+import type { Persona, RiskLevel, Transaction } from './api/types'
 
 export const rub = (x: number) => `${Math.round(x).toLocaleString('ru-RU')} ₽`
 
@@ -43,6 +43,34 @@ export const AVATAR_GRADIENT: Record<string, string> = {
   katya: 'linear-gradient(135deg, #22b07d, #c8f135)',
   sonya: 'linear-gradient(135deg, #ff9f43, #ff5fa2)',
   lev: 'linear-gradient(135deg, #16171d, #5b3df5)',
+}
+
+// Карты героя. Основная — «Старт» или «Детский банк»; «Пушкинская карта» показывается рядом, если она есть.
+// У Льва сначала только «Пушкинская»; после «Открыть карту „Старт“» из витрины она остаётся — карт становится две.
+// Та же логика в приложении — mobile/src/engine/cards.ts.
+export interface HeroCard {
+  kind: 'start' | 'kids' | 'pushkin'
+  title: string
+  amount: number
+  note?: string
+}
+
+/** Карты героя: первая — основная (крупная на главной), остальные — под ней. */
+export function heroCards(p: Persona): [HeroCard, ...HeroCard[]] {
+  const pushkin: HeroCard = { kind: 'pushkin', title: '«Пушкинская карта»', amount: p.pushkin_balance ?? 0, note: 'на театр, кино и концерты' }
+  if (p.segment === 'pushkin') return [pushkin]
+  const main: HeroCard =
+    p.segment === 'kids'
+      ? { kind: 'kids', title: '«Детский банк» · карта к счёту мамы', amount: p.balance }
+      : { kind: 'start', title: 'Карта «Старт» · •• 4821', amount: p.balance }
+  return p.pushkin_balance != null ? [main, pushkin] : [main]
+}
+
+/** Цвета карт — как в приложении: «Старт» фирменный, «Детский банк» голубой, «Пушкинская» оранжево-розовая */
+export const CARD_GRADIENT: Record<HeroCard['kind'], string> = {
+  start: 'linear-gradient(135deg, #5b3df5 0%, #8b3df5 55%, #ff5fa2 120%)',
+  kids: 'linear-gradient(135deg, #3cc3f0 0%, #5b3df5 55%, #ff9f43 120%)',
+  pushkin: 'linear-gradient(135deg, #ff9f43 0%, #ff5fa2 55%, #8b3df5 120%)',
 }
 
 // Файл → data URL (для скриншотов: Щит и доказательства)

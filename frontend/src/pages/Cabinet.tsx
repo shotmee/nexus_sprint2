@@ -33,7 +33,7 @@ import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopup
 import Spending from '../components/Spending'
 import ThemeToggle from '../components/ThemeToggle'
 import { StoriesRow, StoryViewer } from '../components/Stories'
-import { AVATAR_GRADIENT, greeting, rub } from '../lib'
+import { AVATAR_GRADIENT, CARD_GRADIENT, greeting, heroCards, rub } from '../lib'
 
 type ModalState =
   | { kind: 'topup' }
@@ -481,9 +481,8 @@ export default function Cabinet() {
     { icon: 'bag', title: 'Оплатить', sub: 'Одежда, еда, кино, подписки', onClick: () => setModal({ kind: 'pay' }) },
     { icon: 'lifebuoy', title: 'Я влип — что делать?', sub: 'Безопасный выход: план по шагам', onClick: () => setModal({ kind: 'sos' }), accent: true },
   ]
-  const cardLabel =
-    persona.segment === 'kids' ? '«Детский банк» · карта к счёту мамы' : persona.segment === 'pushkin' ? '«Пушкинская карта»' : 'Карта «Старт» · •• 4821'
-  const cardAmount = persona.segment === 'pushkin' ? persona.pushkin_balance ?? 0 : persona.balance
+  // Карты героя: основная крупно, остальные полосой под ней (у Льва после «Открыть карту „Старт“» — ещё «Пушкинская»)
+  const [mainCard, ...moreCards] = heroCards(persona)
   const mainGoal = goals[0]
 
   return (
@@ -535,13 +534,13 @@ export default function Cabinet() {
         <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
           {/* ---------- Левая колонка ---------- */}
           <div className="space-y-5">
-            <div className="relative overflow-hidden rounded-[28px] p-6 text-white" style={{ background: 'linear-gradient(135deg, #5b3df5 0%, #8b3df5 55%, #ff5fa2 120%)', boxShadow: 'var(--shadow-card)' }}>
+            <div className="relative overflow-hidden rounded-[28px] p-6 text-white" style={{ background: CARD_GRADIENT[mainCard.kind], boxShadow: 'var(--shadow-card)' }}>
               <div className="absolute -right-10 -top-12 size-44 rounded-full bg-white/10" />
               <div className="absolute -bottom-16 right-10 size-36 rounded-full bg-lime/20" />
               <div className="relative">
-                <div className="text-sm text-white/75">{cardLabel}</div>
-                <div className="mt-2 text-[38px] font-extrabold leading-none tracking-tight">{rub(cardAmount)}</div>
-                {persona.segment === 'pushkin' && <div className="mt-1 text-sm text-white/75">на театр, кино и концерты</div>}
+                <div className="text-sm text-white/75">{mainCard.title}</div>
+                <div className="mt-2 text-[38px] font-extrabold leading-none tracking-tight">{rub(mainCard.amount)}</div>
+                {mainCard.note && <div className="mt-1 text-sm text-white/75">{mainCard.note}</div>}
                 {(suspicious > 0 || frozen > 0) && (
                   <div className="mt-4 space-y-1.5 text-sm">
                     {suspicious > 0 && (
@@ -558,6 +557,20 @@ export default function Cabinet() {
                 )}
               </div>
             </div>
+
+            {moreCards.map((card) => (
+              <div
+                key={card.kind}
+                className="flex items-center gap-4 rounded-[22px] px-5 py-4 text-white"
+                style={{ background: CARD_GRADIENT[card.kind], boxShadow: 'var(--shadow-card)' }}
+              >
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold text-white/85">{card.title}</div>
+                  {card.note && <div className="text-xs text-white/75">{card.note}</div>}
+                </div>
+                <div className="text-2xl font-extrabold tracking-tight">{rub(card.amount)}</div>
+              </div>
+            ))}
 
             <button onClick={() => setModal({ kind: 'profile' })} className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5">
               <span className="grid size-12 place-items-center rounded-2xl bg-lime text-ink">

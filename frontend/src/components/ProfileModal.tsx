@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { Lesson, Persona, Progress } from '../api/types'
-import { AVATAR_GRADIENT } from '../lib'
+import { AVATAR_GRADIENT, CARD_GRADIENT, heroCards, rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
 import StoryArt, { storyBackground } from './StoryArt'
@@ -54,6 +54,21 @@ export default function ProfileModal({ persona, progress, stories, onClose, onOp
         <div className="mt-4 h-2.5 overflow-hidden rounded-full bg-white/25">
           <div className="h-full rounded-full bg-lime transition-all duration-700" style={{ width: `${progress.xp % 100}%` }} />
         </div>
+      </div>
+
+      {/* Все карты героя: у Льва после оформления «Старта» их две — «Старт» и «Пушкинская» */}
+      <h3 className="mt-7 text-lg font-bold">Карты</h3>
+      <div className="mt-3 space-y-2.5">
+        {heroCards(persona).map((card) => (
+          <div key={card.kind} className="flex items-center gap-4 rounded-2xl border border-line p-3.5">
+            <span className="h-9 w-14 shrink-0 rounded-lg" style={{ background: CARD_GRADIENT[card.kind] }} />
+            <div className="min-w-0 flex-1">
+              <div className="truncate font-semibold">{card.title}</div>
+              {card.note && <div className="text-sm text-muted">{card.note}</div>}
+            </div>
+            <div className="font-bold tabular-nums">{rub(card.amount)}</div>
+          </div>
+        ))}
       </div>
 
       <h3 className="mt-7 text-lg font-bold">Бейджи</h3>

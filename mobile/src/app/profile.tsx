@@ -1,10 +1,11 @@
-// Профиль: уровень и XP, бейджи, истории, настройки безопасности, тема, сброс и смена героя.
+// Профиль: уровень и XP, карты героя, бейджи, истории, настройки безопасности, тема, сброс и смена героя.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Switch, View } from 'react-native'
 
 import { errorText } from '@/api/client'
+import { CARD_COLORS } from '@/components/balance-card'
 import { CatAvatar } from '@/components/cat-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { StoryArt, storyTheme } from '@/components/story-art'
@@ -13,7 +14,9 @@ import { Icon } from '@/components/ui/icon'
 import { Button, Progress } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
+import { heroCards } from '@/engine/cards'
 import { LESSONS, QUEST } from '@/engine/content'
+import { rub } from '@/engine/format'
 import { useAccount, useApp } from '@/store/app-store'
 import { resetCurrent } from '@/store/session'
 import { useUi } from '@/store/ui-store'
@@ -78,6 +81,33 @@ export default function Profile() {
           <Progress value={(acc.xp % 100) / 100} color={c.lime} track="rgba(255,255,255,0.25)" height={10} />
         </View>
       </Enter>
+
+      {/* Все карты героя: у Льва после оформления «Старта» их две — «Старт» и «Пушкинская» */}
+      <T variant="h3" style={styles.h}>
+        Карты
+      </T>
+      <View style={{ gap: 10 }}>
+        {heroCards(p).map((card) => (
+          <View key={card.kind} style={[styles.cardRow, { borderColor: c.line, backgroundColor: c.surface }]}>
+            <View style={styles.cardThumb}>
+              <LinearGradient colors={CARD_COLORS[card.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <T variant="title" numberOfLines={1}>
+                {card.title}
+              </T>
+              {card.note ? (
+                <T variant="caption" muted>
+                  {card.note}
+                </T>
+              ) : null}
+            </View>
+            <T variant="title" style={{ fontVariant: ['tabular-nums'] }}>
+              {rub(card.amount)}
+            </T>
+          </View>
+        ))}
+      </View>
 
       <T variant="h3" style={styles.h}>
         Бейджи
@@ -202,6 +232,8 @@ const styles = StyleSheet.create({
   levelRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
   levelNum: { fontFamily: fonts.display, fontSize: 46, lineHeight: 52, color: '#fff' },
   h: { marginTop: 26, marginBottom: 12 },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 18, padding: 14 },
+  cardThumb: { width: 52, height: 34, borderRadius: 8, overflow: 'hidden' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   badge: { width: '47.8%', borderWidth: 1.5, borderRadius: 20, padding: 14, alignItems: 'center' },
   badgeIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
