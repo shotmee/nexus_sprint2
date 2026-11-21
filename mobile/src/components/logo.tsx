@@ -1,5 +1,6 @@
-// Знак раздела «Старт»: стрелка вверх в скруглённом квадрате с градиентом (как favicon сайта),
-// и анимированная заставка при запуске.
+// Знак раздела «Старт»: стрелка вверх в скруглённом квадрате с градиентом — в шапках экранов.
+// Анимированная заставка при запуске — с иконкой приложения, знаком команды nexus (nexus-mark.tsx): та же картинка
+// стоит на системной заставке (assets/images/splash-icon.png), поэтому запуск выглядит единым.
 import { LinearGradient } from 'expo-linear-gradient'
 import { useEffect, useId } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -12,8 +13,15 @@ import { fonts, gradients } from '@/theme/tokens'
 import { T } from './ui/text'
 import { EASE_OUT, EASE_EMPHASIS } from '@/theme/motion'
 
+import { NEXUS_GRADIENT, NEXUS_TAILS } from './nexus-mark'
+
 const ARROW = 'M12 19V5M6 11l6-6 6 6'
-const ARROW_LEN = 32 // длина пути стрелки в единицах viewBox 24×24 (14 + 2 × 8,5)
+// Хвосты знака nexus появляются по очереди (левый, правый, центральный) — доли общего прогресса draw
+const TAIL_WINDOWS = [
+  [0, 0.45],
+  [0.25, 0.7],
+  [0.5, 0.95],
+] as const
 
 const AnimatedPath = Animated.createAnimatedComponent(Path)
 
@@ -59,7 +67,8 @@ function Letter({ ch, index, progress }: { ch: string; index: number; progress: 
   )
 }
 
-/** Заставка при запуске: знак влетает с пружиной, стрелка рисуется и «взлетает», буквы появляются по одной */
+/** Заставка при запуске: иконка nexus влетает с пружиной, хвосты знака появляются по одному и качаются на ветру,
+ * буквы «Старт» появляются по одной */
 export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   const reduce = useReducedMotion()
   const mark = useSharedValue(0)
@@ -90,8 +99,12 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
       { rotate: `${interpolate(mark.get(), [0, 1], [-8, 0])}deg` },
     ],
   }))
-  const arrowStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() * 8 }] }))
-  const arrowProps = useAnimatedProps(() => ({ strokeDashoffset: ARROW_LEN * (1 - draw.get()) }))
+  // Наклон по ветру: знак коротко клонится и возвращается
+  const signStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-lift.get() * 6}deg` }] }))
+  const tailLeft = useAnimatedProps(() => ({ opacity: interpolate(draw.get(), TAIL_WINDOWS[0], [0, 1], 'clamp') }))
+  const tailRight = useAnimatedProps(() => ({ opacity: interpolate(draw.get(), TAIL_WINDOWS[1], [0, 1], 'clamp') }))
+  const tailCenter = useAnimatedProps(() => ({ opacity: interpolate(draw.get(), TAIL_WINDOWS[2], [0, 1], 'clamp') }))
+  const tails = [tailLeft, tailRight, tailCenter]
   const glowStyle = useAnimatedStyle(() => ({
     opacity: interpolate(draw.get(), [0.6, 1], [0, 0.55], 'clamp') * (1 - out.get()),
     transform: [{ scale: interpolate(word.get(), [0, 1], [0.6, 1.25]) }],
@@ -109,8 +122,8 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         <Svg width="100%" height="100%" viewBox="0 0 100 100">
           <Defs>
             <RadialGradient id="splash-glow" cx="50%" cy="50%" r="50%">
-              <Stop offset="0" stopColor="#ff5fa2" stopOpacity="0.9" />
-              <Stop offset="0.45" stopColor="#8b3df5" stopOpacity="0.45" />
+              <Stop offset="0" stopColor="#2ec5ff" stopOpacity="0.85" />
+              <Stop offset="0.45" stopColor="#2b3cff" stopOpacity="0.45" />
               <Stop offset="1" stopColor="#5b3df5" stopOpacity="0" />
             </RadialGradient>
           </Defs>
@@ -118,19 +131,12 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         </Svg>
       </Animated.View>
       <Animated.View style={[styles.mark, markStyle]}>
-        <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-        <Animated.View style={arrowStyle}>
-          <Svg width={64} height={64} viewBox="0 0 24 24">
-            <AnimatedPath
-              d={ARROW}
-              stroke="#fff"
-              strokeWidth={2.6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              strokeDasharray={[ARROW_LEN, ARROW_LEN]}
-              animatedProps={arrowProps}
-            />
+        <LinearGradient colors={NEXUS_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <Animated.View style={signStyle}>
+          <Svg width={MARK} height={MARK} viewBox="0 0 1024 1024">
+            {NEXUS_TAILS.map((d, i) => (
+              <AnimatedPath key={i} d={d} fill="#ffffff" animatedProps={tails[i]} />
+            ))}
           </Svg>
         </Animated.View>
       </Animated.View>
@@ -148,18 +154,20 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   )
 }
 
+const MARK = 120 // как imageWidth системной заставки в app.json
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   splash: { alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
   glow: { position: 'absolute', width: 420, height: 420 },
   mark: {
-    width: 112,
-    height: 112,
-    borderRadius: 36,
+    width: MARK,
+    height: MARK,
+    borderRadius: MARK * 0.23, // скругление 23 %, как у иконки приложения
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#ff5fa2',
+    shadowColor: '#2b80ff',
     shadowOpacity: 0.5,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 12 },
