@@ -56,6 +56,13 @@ sudo systemctl reload caddy
 
 # 5. Файрвол: снаружи только SSH и HTTPS (и 80 — Caddy нужен для выпуска сертификата)
 sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw enable
+
+# 6. SSH — только по ключу: пароли root подбирают боты (на нашем стенде — 37 попыток за первые сутки)
+printf 'PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin prohibit-password
+MaxAuthTries 3
+' \n  | sudo tee /etc/ssh/sshd_config.d/00-hardening.conf && sudo sshd -t && sudo systemctl reload ssh
 ```
 
 Сайт: `https://start.example.ru/` → страница входа → после входа — демо.
