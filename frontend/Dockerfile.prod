@@ -7,7 +7,12 @@ COPY . .
 RUN npm run build
 
 # nginx-unprivileged: процесс работает от пользователя nginx (uid 101), а не от root, и слушает 8080 (C36)
-FROM nginxinc/nginx-unprivileged:1.27-alpine
+# 1.31 + обновление пакетов Alpine: Trivy без CRITICAL и HIGH с доступным исправлением (Б7, 21.11.2026);
+# в 1.27 было 3 CRITICAL в brotli и openssl, в 1.30 — 4 CRITICAL в самом nginx
+FROM nginxinc/nginx-unprivileged:1.31-alpine
+USER root
+RUN apk upgrade --no-cache
+USER 101
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /srv/dist /usr/share/nginx/html
 EXPOSE 8080

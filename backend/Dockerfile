@@ -4,6 +4,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     EASYOCR_MODULE_PATH=/opt/easyocr \
     AUDIT_PATH=/var/lib/start-audit/audit.jsonl
 WORKDIR /srv
+# Исправления безопасности базового образа и свежие pip/setuptools/wheel (Trivy, Б7: были HIGH в zlib, wheel, jaraco.context)
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* \
+    && pip install --no-cache-dir -U pip setuptools wheel
 COPY requirements.txt requirements-ocr.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 # Распознавание скриншотов в Щите (≈1 ГБ): docker compose build --build-arg WITH_OCR=1 backend
