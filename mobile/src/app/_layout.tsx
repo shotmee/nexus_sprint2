@@ -20,6 +20,7 @@ import { AnimatedSplash } from '@/components/logo'
 import { PushHost } from '@/components/push-host'
 import { ScenarioDock } from '@/components/scenario-dock'
 import { ToastHost } from '@/components/toast-host'
+import { UpdatePrompt } from '@/components/update-prompt'
 import { useApp } from '@/store/app-store'
 import { closePopup, flush, setChatOpen, useScenario } from '@/store/scenario-store'
 import { applyApiUrl } from '@/store/session'
@@ -129,6 +130,7 @@ export default function RootLayout() {
           <PushHost />
           <ToastHost />
           <Celebrate />
+          <UpdatePrompt />
           {intro ? <AnimatedSplash onDone={endIntro} /> : null}
         </ThemeProvider>
       </SafeAreaProvider>

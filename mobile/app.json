@@ -3,6 +3,12 @@
     "name": "Старт",
     "slug": "start-mobile",
     "version": "1.0.0",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/0c075d65-8308-4986-9765-c420ed291338"
+    },
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "startbank",
