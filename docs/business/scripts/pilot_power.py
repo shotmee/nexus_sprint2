@@ -19,7 +19,7 @@ DESIGNS = [(3, 150_000), (6, 150_000), (MONTHS, N_GROUP)]  # прежние ва
 ALPHA, POWER = 0.05, 0.80
 BASE_EFFECT, STOP_EFFECT = 0.15, 0.08  # базовое допущение N-E01 и прежний стоп-критерий
 EFFECTS = {"пессимистичный": 0.08, "базовый": 0.15, "оптимистичный": 0.25}  # N-E01: 8% / 15% / 25%
-THRESHOLD = 0.177  # порог безубыточности N-F14 (Э4; пересчёт 21.11 под A/B в Q2–Q3): 18% (17,7%)
+THRESHOLD = 0.1766  # порог безубыточности N-F14 из finmodel.xlsx (лист «Итоги», база; пересчёт 21.11 под A/B в Q2–Q3): 18% (17,7%)
 
 
 def p_period(months: int) -> float:
@@ -68,6 +68,15 @@ def decision(p0: float, effect: float, n: float, threshold: float = THRESHOLD, a
     return {"запуск": launch, "стоп": stop, "продлить": 1 - launch - stop}
 
 
+def shares(d: dict[str, float]) -> dict[str, int]:
+    """Проценты исходов с округлением по наибольшему остатку — в сумме ровно 100."""
+    pct = {k: v * 100 for k, v in d.items()}
+    out = {k: int(v) for k, v in pct.items()}
+    for k in sorted(pct, key=lambda k: pct[k] - out[k], reverse=True)[:100 - sum(out.values())]:
+        out[k] += 1
+    return out
+
+
 def num(x: float) -> str:
     return f"{x:,.0f}".replace(",", " ")
 
@@ -87,7 +96,7 @@ def main() -> None:
         print(f"- Правило по порогу {THRESHOLD:.1%} при {num(n)} в группе:")
         for name, eff in EFFECTS.items():
             d = decision(p0, eff, n)
-            print(f"  - истинное снижение {eff:.0%} ({name}): " + ", ".join(f"{k} {v:.0%}" for k, v in d.items()))
+            print(f"  - истинное снижение {eff:.0%} ({name}): " + ", ".join(f"{k} {v}%" for k, v in shares(d).items()))
         print(f"- Подтвердить «выше порога» при истинных 25% (мощность 80%): "
               f"{num(n_separate(p0, THRESHOLD, EFFECTS['оптимистичный']))} клиентов в группе")
         print(f"- Остановить при истинных 8% (мощность 80%): "
