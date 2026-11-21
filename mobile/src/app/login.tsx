@@ -12,7 +12,9 @@ import { Field, Label } from '@/components/forms'
 import { Glow } from '@/components/glow'
 import { LogoMark } from '@/components/logo'
 import { Enter } from '@/components/ui/enter'
+import { Icon } from '@/components/ui/icon'
 import { Button, TextButton } from '@/components/ui/kit'
+import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { useApp } from '@/store/app-store'
 import { chooseOffline, continueStand, resumeStand, standLogin } from '@/store/session'
@@ -28,6 +30,8 @@ export default function Login() {
   const [showUrl, setShowUrl] = useState(false)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
+  // «Глаз» в поле пароля — посмотреть, что набрано; после входа поле снова скрыто
+  const [showPassword, setShowPassword] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // Веб-версия на стенде: вход на сайт уже выполнен — предлагаем продолжить без пароля
@@ -55,6 +59,7 @@ export default function Login() {
     try {
       await standLogin(normalizeUrl(url), username, password)
       setPassword('')
+      setShowPassword(false)
       router.replace('/welcome')
     } catch (e) {
       setError(errorText(e))
@@ -136,18 +141,29 @@ export default function Login() {
               </View>
               <View>
                 <Label>Пароль</Label>
-                <Field
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  autoComplete="password"
-                  textContentType="password"
-                  placeholder="Пароль от стенда"
-                  returnKeyType="go"
-                  onSubmitEditing={() => (canLogin ? submit() : undefined)}
-                />
+                <View>
+                  <Field
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="password"
+                    textContentType="password"
+                    placeholder="Пароль от стенда"
+                    returnKeyType="go"
+                    onSubmitEditing={() => (canLogin ? submit() : undefined)}
+                    style={styles.passwordField}
+                  />
+                  <PressableScale
+                    onPress={() => setShowPassword((v) => !v)}
+                    style={styles.reveal}
+                    accessibilityRole="button"
+                    accessibilityLabel={showPassword ? 'Скрыть пароль' : 'Показать пароль'}
+                  >
+                    <Icon name={showPassword ? 'eyeOff' : 'eye'} size={20} color={c.muted} />
+                  </PressableScale>
+                </View>
               </View>
               {showUrl ? (
                 <View>
@@ -205,4 +221,6 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   error: { marginTop: 12, borderRadius: 14, padding: 12 },
+  passwordField: { paddingRight: 52 },
+  reveal: { position: 'absolute', top: 0, right: 4, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center' },
 })

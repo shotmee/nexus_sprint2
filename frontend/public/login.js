@@ -3,7 +3,19 @@
 ;(function () {
   var form = document.getElementById('login')
   var error = document.getElementById('error')
-  var button = form.querySelector('button')
+  var button = form.querySelector('button[type="submit"]')
+  var reveal = document.getElementById('reveal')
+
+  // «Показать» — посмотреть набранный пароль. Перед отправкой поле снова скрываем: так браузер узнаёт пароль
+  // и предлагает его сохранить, а на экране он не остаётся
+  function setShown(shown) {
+    form.password.type = shown ? 'text' : 'password'
+    reveal.textContent = shown ? 'Скрыть' : 'Показать'
+  }
+  reveal.addEventListener('click', function () {
+    setShown(form.password.type === 'password')
+    form.password.focus()
+  })
 
   // Куда вернуть после входа: только путь на этом же сайте. URL разбираем так же, как браузер при переходе,
   // а потом схлопываем ведущие слэши: путь «//чужой.сайт» (получается из «/.//чужой.сайт», «/..//…»,
@@ -39,6 +51,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault()
+    setShown(false)
     var username = form.username.value.trim()
     var password = form.password.value
     if (!username || !password) return fail('Введите логин и пароль')

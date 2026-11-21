@@ -85,6 +85,28 @@ button:focus-visible {
 input:focus {
   border-color: var(--brand);
 }
+/* Поле пароля с кнопкой «Показать» внутри справа */
+.password {
+  position: relative;
+  display: grid;
+  margin-bottom: 16px;
+}
+.password input {
+  margin-bottom: 0;
+  padding-right: 104px;
+}
+button.reveal {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  bottom: 6px;
+  min-height: 0;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--brand);
+  font-size: 14px;
+}
 .error {
   min-height: 1.5em;
   margin: 0 0 12px;
