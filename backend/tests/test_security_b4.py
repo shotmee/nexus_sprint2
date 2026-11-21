@@ -14,8 +14,9 @@ from fastapi.testclient import TestClient
 
 from app.main import app
 from app.services import llm
+from tests.helpers import demo_client
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев: без сессии данные героя закрыты (C30)
 
 
 # ---------- Генерация валидных номеров по алгоритмам ----------

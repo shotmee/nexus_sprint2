@@ -1,5 +1,6 @@
 import type {
   AssistantReply,
+  AuthStatus,
   DemoState,
   Goal,
   LegalItem,
@@ -8,6 +9,7 @@ import type {
   MetricsSummary,
   OperationResponse,
   Persona,
+  PersonaCard,
   Progress,
   Quest,
   ScenarioInfo,
@@ -17,25 +19,68 @@ import type {
   TransferResponse,
 } from './types'
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message)
+  }
+}
+
+// ---- Вход на стенд: без него API отвечает 401 auth_required — ведём на страницу входа ----
+function goToLogin() {
+  const next = window.location.pathname + window.location.search
+  window.location.assign(`/login.html?next=${encodeURIComponent(next)}`)
+}
+
+// ---- Сессия демо (Б5): к данным героя сервер пускает только с cookie сессии этого героя ----
+const sessions = new Map<string, Promise<void>>()
+let currentPersona: string | null = null
+
+async function request<T>(path: string, init?: RequestInit, retried = false): Promise<T> {
   const res = await fetch(path, {
     headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
     ...init,
   })
   if (!res.ok) {
-    let detail = `${res.status}`
+    let body: { detail?: unknown; code?: string } = {}
     try {
-      detail = (await res.json()).detail ?? detail
+      body = await res.json()
     } catch {
       /* не JSON */
     }
-    throw new Error(typeof detail === 'string' ? detail : 'Ошибка запроса')
+    if (res.status === 401 && body.code === 'auth_required') {
+      // Страница уходит на вход: запрос просто не завершается, чтобы экраны не мигали ошибками
+      goToLogin()
+      return new Promise<T>(() => {})
+    }
+    // Сессия героя истекла или сервер перезапускали — открываем её заново и повторяем запрос один раз
+    if (res.status === 401 && (body.code === 'session_required' || body.code === 'session_expired') && currentPersona && !retried) {
+      sessions.delete(currentPersona)
+      await openSession(currentPersona)
+      return request<T>(path, init, true)
+    }
+    const detail =
+      typeof body.detail === 'string' ? body.detail : res.status === 422 ? 'Проверьте введённые данные' : `Ошибка ${res.status}`
+    throw new ApiError(detail, res.status, body.code)
   }
+  if (res.status === 204) return undefined as T
   return res.json() as Promise<T>
 }
 
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined })
+
+/** Открыть сессию героя (при выборе героя и при входе в кабинет). Повторный вызов в той же вкладке — без запроса. */
+export function openSession(personaId: string): Promise<void> {
+  currentPersona = personaId
+  let pending = sessions.get(personaId)
+  if (!pending) {
+    pending = post<unknown>('/api/session', { persona_id: personaId }).then(() => undefined)
+    pending.catch(() => sessions.delete(personaId))
+    sessions.set(personaId, pending)
+  }
+  return pending
+}
 
 export const api = {
   scenarios: () => request<ScenarioInfo[]>('/api/demo/scenarios'),
@@ -43,7 +88,9 @@ export const api = {
   demoReset: (id: string) => post<DemoState>(`/api/demo/${id}/reset`),
   demoNext: (id: string) => post<DemoState>(`/api/demo/${id}/next`),
 
-  personas: () => request<Persona[]>('/api/personas'),
+  // Экран выбора: публичные карточки без баланса; данные героя — только с его сессией
+  personas: () => request<PersonaCard[]>('/api/personas'),
+  persona: (personaId: string) => request<Persona>(`/api/personas/${personaId}`),
   resetPersona: (personaId: string) => post<Persona>(`/api/personas/${personaId}/reset`),
   transactions: (personaId: string) => request<Transaction[]>(`/api/personas/${personaId}/transactions`),
   liveRisk: (personaId: string) => request<LiveRisk>(`/api/risk/${personaId}/live`),
@@ -99,4 +146,7 @@ export const api = {
 
   assistant: (personaId: string, message: string, history: { role: string; text: string }[]) =>
     post<AssistantReply>('/api/assistant/chat', { persona_id: personaId, message, history }),
+
+  authStatus: () => request<AuthStatus>('/api/auth/status'),
+  logout: () => post<{ ok: boolean }>('/api/auth/logout'),
 }

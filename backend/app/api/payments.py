@@ -1,15 +1,17 @@
 import random
 from datetime import datetime
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app import content
+from app.api.params import PathId
 from app.schemas import (
     Intercept,
     LiveRisk,
     OperationResponse,
     PaymentRequest,
     Persona,
+    PersonaCard,
     Profile,
     Risk,
     TopUpRequest,
@@ -17,6 +19,7 @@ from app.schemas import (
     TransferRequest,
     TransferResponse,
 )
+from app.security import access
 from app.services import metrics
 from app.services import risk as risk_service
 from app.services.bank import bank
@@ -39,35 +42,47 @@ def _check(persona_id: str) -> None:
         raise HTTPException(404, f"Нет персонажа {persona_id}")
 
 
-@router.get("/personas", response_model=list[Persona])
+@router.get("/personas", response_model=list[PersonaCard])
 def personas():
-    return [bank.get(pid).persona for pid in content.personas()]
+    """Экран выбора героя: только публичные карточки из content/personas.json — без баланса и операций (C53)."""
+    return [PersonaCard(**{k: raw[k] for k in PersonaCard.model_fields if k in raw}) for raw in content.personas().values()]
+
+
+@router.get("/personas/{persona_id}", response_model=Persona)
+def persona(persona_id: PathId, request: Request):
+    _check(persona_id)
+    access.require(request, persona_id)
+    return bank.get(persona_id).persona
 
 
 @router.post("/personas/{persona_id}/reset", response_model=Persona)
-def reset_persona(persona_id: str):
+def reset_persona(persona_id: PathId, request: Request):
     _check(persona_id)
+    access.require(request, persona_id)
     persona = bank.reset(persona_id).persona
     engine.publish_for_persona(persona_id)
     return persona
 
 
 @router.get("/personas/{persona_id}/transactions", response_model=list[Transaction])
-def transactions(persona_id: str):
+def transactions(persona_id: PathId, request: Request):
     _check(persona_id)
+    access.require(request, persona_id)
     return bank.get(persona_id).transactions
 
 
 @router.get("/personas/{persona_id}/profile", response_model=Profile)
-def persona_profile(persona_id: str):
+def persona_profile(persona_id: PathId, request: Request):
     _check(persona_id)
+    access.require(request, persona_id)
     return risk_service.profile(bank.get(persona_id))
 
 
 @router.post("/payments/topup", response_model=OperationResponse)
-def topup(req: TopUpRequest):
+def topup(req: TopUpRequest, request: Request):
     """Этап 1 алгоритма: зачисление проходит всегда, но подозрительное — помечается."""
     _check(req.persona_id)
+    access.require(request, req.persona_id)
     account = bank.get(req.persona_id)
     is_new = req.sender not in risk_service.profile(account).known_senders
     sender = random.choice(STRANGER_NAMES) if req.sender == "Неизвестный" else req.sender
@@ -90,9 +105,10 @@ def topup(req: TopUpRequest):
 
 
 @router.post("/payments/pay", response_model=OperationResponse)
-def pay(req: PaymentRequest):
+def pay(req: PaymentRequest, request: Request):
     """Оплата покупки картой. Покупки в магазинах — не транзит, отдельного скоринга не требуют."""
     _check(req.persona_id)
+    access.require(request, req.persona_id)
     account = bank.get(req.persona_id)
     empty = Risk(score=0, level="low", reasons=[])
     if req.amount > bank.available(req.persona_id):
@@ -103,9 +119,10 @@ def pay(req: PaymentRequest):
 
 
 @router.post("/payments/transfer", response_model=TransferResponse)
-def transfer(req: TransferRequest):
+def transfer(req: TransferRequest, request: Request):
     """Этап 2 алгоритма: перевод подозрительных денег дальше перехватывается."""
     _check(req.persona_id)
+    access.require(request, req.persona_id)
     account = bank.get(req.persona_id)
     if account.outgoing_paused_until and account.outgoing_paused_until > datetime.now():
         raise HTTPException(423, "Исходящие переводы на паузе по вашей просьбе")
@@ -139,6 +156,7 @@ def transfer(req: TransferRequest):
 
 
 @router.get("/risk/{persona_id}/live", response_model=LiveRisk)
-def live(persona_id: str):
+def live(persona_id: PathId, request: Request):
     _check(persona_id)
+    access.require(request, persona_id)
     return risk_service.live_risk(bank.get(persona_id))

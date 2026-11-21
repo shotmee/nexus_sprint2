@@ -2,19 +2,21 @@
 
     pip install playwright && playwright install chromium ffmpeg
     docker compose up                       # сайт на http://localhost:5173
+    # стенд закрыт входом? STAND_USER=jury STAND_PASSWORD=... BASE_URL=https://... python docs/video/record_demo.py ...
     python docs/video/record_demo.py docs/video/raw
     ffmpeg -i docs/video/raw/*.webm -c:v libx264 -crf 26 -pix_fmt yuv420p -movflags +faststart docs/video/demo.mp4
 
 Сценарии проигрываются сами: в окнах жмётся главная кнопка, на экране перехвата — пауза, к «Безопасному выходу»
 прикрепляется chat_evidence.png. Тексты подписей — в вызовах play() ниже.
 """
+import os
 import sys
 import time
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:5173"
+BASE = os.environ.get("BASE_URL", "http://localhost:5173")
 OUT = Path(sys.argv[1])
 OUT.mkdir(exist_ok=True)
 W, H = 1440, 900
@@ -42,9 +44,24 @@ def cap(page, text):
     page.evaluate(CAPTION_JS, text)
 
 
+def open_hero(page, pid, base=None):
+    """Сессия героя (Б5) и сброс аккаунта. Если стенд закрыт входом — логин из STAND_USER и STAND_PASSWORD."""
+    base = base or BASE
+    r = page.request.post(f"{base}/api/session", data={"persona_id": pid})
+    if r.status == 401 and os.environ.get("STAND_USER"):
+        login = page.request.post(
+            f"{base}/api/auth/login",
+            data={"username": os.environ["STAND_USER"], "password": os.environ.get("STAND_PASSWORD", "")},
+        )
+        assert login.ok, f"Вход на стенд не удался: {login.status}"
+        r = page.request.post(f"{base}/api/session", data={"persona_id": pid})
+    assert r.ok, f"Не открылась сессия героя {pid}: {r.status} {r.text()[:200]}"
+    page.request.post(f"{base}/api/personas/{pid}/reset")
+
+
 def play(page, pid, captions, max_s, skip_quest=True):
     """Проигрываем сценарий: в окнах жмём главную кнопку с паузой, сторис листаем, квест закрываем."""
-    page.request.post(f"{BASE}/api/personas/{pid}/reset")
+    open_hero(page, pid)
     page.goto(f"{BASE}/u/{pid}")
     page.wait_for_timeout(600)
     cap(page, captions.get("start", ""))
@@ -165,7 +182,7 @@ with sync_playwright() as p:
     }, max_s=45)
 
     # Что видит банк: полные метрики профиля после перехвата
-    page.request.post(f"{BASE}/api/personas/artem/reset")
+    open_hero(page, "artem")
     page.request.post(f"{BASE}/api/payments/topup", data={"persona_id": "artem", "sender": "Неизвестный", "amount": 30000})
     page.goto(f"{BASE}/u/artem")
     page.wait_for_timeout(800)

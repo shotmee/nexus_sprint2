@@ -15,8 +15,9 @@ from app.main import app
 from app.services import llm, shield
 from app.services.bank import bank
 from app.services.store import to_state
+from tests.helpers import demo_client
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев: без сессии данные героя закрыты (C30)
 
 # Уникальная строка, которую легко найти где угодно в состоянии банка
 MARKER = "ПРОВЕРКА-ХРАНЕНИЯ-7f3a9c"

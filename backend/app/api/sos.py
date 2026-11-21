@@ -3,7 +3,7 @@ import binascii
 import uuid
 from datetime import datetime, timedelta
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app import content
 from app.schemas import (
@@ -15,7 +15,8 @@ from app.schemas import (
     ReturnFundsResponse,
     SosActionRequest,
 )
-from app.services import metrics
+from app.security import access
+from app.services import metrics, shield
 from app.services.bank import bank
 from app.services.demo import engine
 
@@ -37,7 +38,8 @@ def legal():
 
 
 @router.post("/return-funds", response_model=ReturnFundsResponse)
-def return_funds(req: ReturnFundsRequest):
+def return_funds(req: ReturnFundsRequest, request: Request):
+    access.require(request, req.persona_id)
     tx = bank.freeze(req.persona_id, req.operation_id)
     engine.publish_for_persona(req.persona_id)
     if tx:
@@ -48,20 +50,24 @@ def return_funds(req: ReturnFundsRequest):
 
 
 @router.post("/evidence")
-def evidence(req: EvidenceRequest):
+def evidence(req: EvidenceRequest, request: Request):
     """Прикрепить скриншоты переписки к обращению.
 
     В демо картинки только проверяем и считаем, но не храним (PLAN.md, раздел 15). В реальной версии они
     шифруются и уходят в банк вместе с обращением, только по согласию клиента.
     """
+    access.require(request, req.persona_id)
     if not 1 <= len(req.images_base64) <= MAX_EVIDENCE_IMAGES:
         raise HTTPException(422, f"Прикрепите от 1 до {MAX_EVIDENCE_IMAGES} скриншотов")
     total = 0
     for image in req.images_base64:
         try:
-            total += len(base64.b64decode(image.split(",", 1)[-1], validate=True))
+            raw = base64.b64decode(image.split(",", 1)[-1], validate=True)
         except (binascii.Error, ValueError):
             raise HTTPException(422, "Файл не похож на картинку") from None
+        if not shield.is_image(raw):  # PNG, JPEG, GIF или WebP — по сигнатуре файла (C52)
+            raise HTTPException(422, "Файл не похож на картинку")
+        total += len(raw)
     if total > MAX_EVIDENCE_BYTES:
         raise HTTPException(422, "Скриншоты вместе больше 7 МБ — прикрепите меньше")
     account = bank.get(req.persona_id)
@@ -79,7 +85,8 @@ def _attachments(persona_id: str) -> str:
 
 
 @router.post("/pause-outgoing")
-def pause_outgoing(req: PersonaRequest):
+def pause_outgoing(req: PersonaRequest, request: Request):
+    access.require(request, req.persona_id)
     account = bank.get(req.persona_id)
     account.outgoing_paused_until = datetime.now() + timedelta(hours=24)
     metrics.log(account, "safe_exit_action", action="pause_outgoing")
@@ -127,7 +134,8 @@ def draft(persona_id: str, kind: str, branch: str | None) -> str | None:
 
 
 @router.post("/action")
-def action(req: SosActionRequest):
+def action(req: SosActionRequest, request: Request):
+    access.require(request, req.persona_id)
     metrics.log(bank.get(req.persona_id), "safe_exit_action", action=req.action)
     engine.publish_for_persona(req.persona_id)
     result = {"action": req.action, "result": ACTION_RESULTS.get(req.action, "Готово")}
@@ -137,8 +145,9 @@ def action(req: SosActionRequest):
 
 
 @router.post("/report", response_model=ReportResponse)
-def report(req: ReportRequest):
+def report(req: ReportRequest, request: Request):
     """Черновик обращения в банк по ветке (как в /action с report_bank) — для прямого вызова."""
+    access.require(request, req.persona_id)
     account = bank.get(req.persona_id)
     lines = []
     for t in account.transactions[-10:]:

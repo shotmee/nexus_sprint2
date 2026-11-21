@@ -2,6 +2,9 @@
 
 LLM только ОБЪЯСНЯЕТ решение модели. Если провайдер недоступен или ответ невалиден —
 возвращаем None, и вызывающий код использует шаблон.
+
+Всё, что уходит провайдеру, сначала проходит маскирование ПДн (services/pii.py, C15): номера карт, телефоны,
+email и т. п. заменяются метками. Ответ проверяет вызывающий код через services/llm_guard.py (C14, C51).
 """
 import json
 import re
@@ -11,6 +14,7 @@ import uuid
 import httpx
 
 from app.config import settings
+from app.services import pii
 
 GIGACHAT_OAUTH = "https://ngw.devices.sberbank.ru:9443/api/v2/oauth"
 GIGACHAT_CHAT = "https://gigachat.devices.sberbank.ru/api/v1/chat/completions"
@@ -93,6 +97,6 @@ def complete_json(system: str, user: str, timeout: float = 20.0) -> dict | None:
     if not call:
         return None
     try:
-        return call(system, user, timeout)
+        return call(pii.mask(system), pii.mask(user), timeout)
     except (httpx.HTTPError, KeyError, ValueError):
         return None

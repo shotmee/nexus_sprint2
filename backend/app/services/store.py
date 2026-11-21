@@ -54,7 +54,7 @@ def enabled() -> bool:
     """Доступна ли база. Проверяем один раз: при первой ошибке остаёмся в памяти до перезапуска."""
     global _enabled
     if _enabled is None:
-        if not settings.persist_state:
+        if not settings.persist_state or settings.db_url is None:
             _enabled = False
             return False
         try:

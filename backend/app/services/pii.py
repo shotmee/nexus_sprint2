@@ -5,8 +5,12 @@
 от имени банка, не должно быть чужих контактов и успокаивающих формулировок при найденной схеме (C14).
 
 Маскирование заменяет найденное метками ([КАРТА], [ТЕЛЕФОН] …). Номера карт, ИНН и СНИЛС проверяются по контрольным
-суммам, чтобы не трогать суммы, даты и прочие числа.
+суммам, чтобы не трогать суммы, даты и прочие числа. Коды из СМС, CVC и PIN маскируются по слову рядом («код 4821»).
+
+Те же правила — для журнала приложения: install_log_filter() маскирует каждую запись лога (свои логгеры, uvicorn,
+библиотеки, текст исключений) до того, как её увидит обработчик (docs/security/claims.md, C50).
 """
+import logging
 import re
 
 # ---------- Контрольные суммы ----------
@@ -72,6 +76,10 @@ _INN = re.compile(r"(?<!\d)(?:\d{12}|\d{10})(?!\d)")
 _PHONE = re.compile(r"(?<![\d+])(?:\+7|8)[\s(-]*\d{3}[\s)-]*\d{3}[\s-]*\d{2}[\s-]*\d{2}(?!\d)")
 # Серия и номер рядом со словом «паспорт»: «паспорт 4519 736281», «паспорт серия 45 19 номер 736281»
 _PASSPORT = re.compile(r"(паспорт\w*\D{0,30}?)(\d{2}\s?\d{2}\D{0,12}?\d{6})(?!\d)", re.I)
+# Коды: «код 4821», «код из смс: 4821», «CVC 123», «пин-код 1234» — маскируем цифры после слова
+_CODE = re.compile(
+    r"(?i)\b(код\w*(?:\s+из\s+(?:смс|sms|сообщения))?|cvc2?|cvv2?|пин(?:-?код)?|pin|пароль)(\W{0,3})(\d{3,8})(?!\d)"
+)
 
 
 def mask(text: str) -> str:
@@ -87,7 +95,12 @@ def mask(text: str) -> str:
     t = _INN.sub(lambda m: "[ИНН]" if inn_ok(m.group()) else m.group(), t)
     t = _PHONE.sub("[ТЕЛЕФОН]", t)
     t = _PASSPORT.sub(lambda m: m.group(1) + "[ПАСПОРТ]", t)
+    t = _CODE.sub(lambda m: f"{m.group(1)}{m.group(2)}[КОД]", t)
     return t
+
+
+def contains_pii(text: str) -> bool:
+    return bool(text) and mask(text) != text
 
 
 # ---------- Проверка ответа LLM ----------
@@ -132,3 +145,33 @@ def llm_text_acceptable(parts: list[str], scheme_found: bool) -> bool:
     if has_foreign_contacts(joined):
         return False
     return not (scheme_found and reassures(joined))
+
+
+# ---------- Журнал приложения ----------
+class _MaskingFactory:
+    """Обёртка над фабрикой записей лога: текст записи и исключения маскируются сразу при создании."""
+
+    def __init__(self, base) -> None:
+        self.base = base
+
+    def __call__(self, *args, **kwargs) -> logging.LogRecord:
+        record = self.base(*args, **kwargs)
+        try:
+            message = record.getMessage()
+        except Exception:  # noqa: BLE001 — кривой формат в чужом логе не должен ронять запрос
+            return record
+        masked = mask(message)
+        if masked != message:
+            record.msg, record.args = masked, None
+        # Текст исключения и стек форматируются позже, в обработчике, — маскируем их заранее (Formatter берёт exc_text)
+        if record.exc_info and record.exc_info[0] is not None and not record.exc_text:
+            record.exc_text = mask(logging.Formatter().formatException(record.exc_info))
+        if record.stack_info:
+            record.stack_info = mask(record.stack_info)
+        return record
+
+
+def install_log_filter() -> None:
+    factory = logging.getLogRecordFactory()
+    if not isinstance(factory, _MaskingFactory):
+        logging.setLogRecordFactory(_MaskingFactory(factory))

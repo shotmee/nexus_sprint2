@@ -1,3 +1,6 @@
+# Разработка: docker compose up → http://localhost:5173
+# Порты открыты только на этом компьютере (127.0.0.1) — из локальной сети и интернета их не видно.
+# Пароль базы здесь учебный и работает только внутри этого компьютера; на сервере — docker-compose.prod.yml.
 services:
   db:
     image: postgres:16-alpine
@@ -20,7 +23,10 @@ services:
       args:
         WITH_OCR: ${WITH_OCR:-0}
     environment:
-      DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://nexus:nexus@db:5432/nexus}
+      POSTGRES_USER: ${POSTGRES_USER:-nexus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+      POSTGRES_DB: ${POSTGRES_DB:-nexus}
+      POSTGRES_HOST: db
       CONTENT_DIR: /content
       WATCHFILES_FORCE_POLLING: "true"   # --reload в Docker на Windows/macOS: иначе правки не подхватываются
       LLM_PROVIDER: ${LLM_PROVIDER:-none}
@@ -29,6 +35,12 @@ services:
       GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
       GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
       GIGACHAT_CA_BUNDLE: ${GIGACHAT_CA_BUNDLE:-}
+      # Локально вход на стенд выключен; проверить его: SITE_AUTH=true и SITE_USERS в .env
+      SITE_AUTH: ${SITE_AUTH:-false}
+      SITE_USERS: ${SITE_USERS:-}
+      AUTH_SECRET: ${AUTH_SECRET:-}
+      COOKIE_SECURE: "false"   # http://localhost без сертификата
+      # Swagger: http://localhost:8000/docs (ENV=dev по умолчанию; в prod выключен)
     volumes:
       - ./content:/content:ro
       - ./backend/app:/srv/app
@@ -48,7 +60,7 @@ services:
       - ./frontend/public:/srv/public
       - ./frontend/index.html:/srv/index.html
     ports:
-      - "5173:5173"
+      - "127.0.0.1:5173:5173"
     depends_on:
       - backend
 

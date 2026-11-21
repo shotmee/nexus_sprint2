@@ -6,7 +6,7 @@
 """
 from app import content
 from app.schemas import AssistantResponse
-from app.services import llm, pii
+from app.services import llm, llm_guard, pii
 from app.services.bank import Account
 from app.services.risk import live_risk
 
@@ -140,13 +140,15 @@ def reply(account: Account, message: str, history: list[dict]) -> AssistantRespo
     context = _state_summary(account) + "\n\nПодсказка из базы знаний:\n" + base.reply
     # В LLM — без номеров карт, телефонов и документов (docs/security/claims.md, C15)
     dialog = "\n".join(f"{m.get('role')}: {pii.mask(str(m.get('text', '')))}" for m in history[-6:])
-    data = llm.complete_json(SYSTEM, f"{context}\n\nДиалог:\n{dialog}\n\nСообщение: {pii.mask(message)}")
+    prompt = f"{context}\n\nДиалог:\n{dialog}\n\nСообщение: {pii.mask(message)}"
+    data = llm.complete_json(SYSTEM, prompt)
     if data and isinstance(data.get("reply"), str):
         suggestions = data.get("suggestions") if isinstance(data.get("suggestions"), list) else base.suggestions
         suggestions = [str(s) for s in suggestions][:4]
-        # Ответ ассистента — от имени банка: без чужих контактов; при риске у клиента — без успокаивания (C14)
+        # Ответ — от имени банка: без чужих контактов, выдуманных чисел и законов; при риске у клиента —
+        # без успокаивания (C14, C51)
         at_risk = base.action == "open_sos"
-        if pii.llm_text_acceptable([data["reply"], *suggestions], scheme_found=at_risk):
+        if llm_guard.acceptable([data["reply"], *suggestions], prompt, verdict="at_risk" if at_risk else None):
             return AssistantResponse(reply=data["reply"], suggestions=suggestions, action=base.action, source="llm")
     return base
 

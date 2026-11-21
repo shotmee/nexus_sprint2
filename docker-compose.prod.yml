@@ -1,5 +1,8 @@
-# Продакшен-стенд для жюри: docker compose -f docker-compose.prod.yml up -d --build
-# Сайт — на порту ${PORT:-80}. Инструкция: docs/deploy.md
+# Продакшен-стенд: docker compose -f docker-compose.prod.yml up -d --build
+# Инструкция: docs/deploy.md. Без .env с паролем базы, пользователями и ключом подписи стенд не стартует.
+#
+# Наружу открыт только nginx (порт ${PORT:-80}); база и бэкенд доступны лишь внутри сети Docker.
+# Весь сайт закрыт входом (SITE_AUTH) — смотреть демо могут только те, кому выдали логин.
 services:
   db:
     image: postgres:16-alpine
@@ -21,8 +24,9 @@ services:
       context: ./backend
       args:
         WITH_OCR: ${WITH_OCR:-0}
-    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--no-server-header"]
     environment:
+      # Пароль — только из .env, без значения по умолчанию (C36). Пароль без символов @ : / — openssl rand -hex 24
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-nexus}:${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}@db:5432/${POSTGRES_DB:-nexus}
       ENV: prod
       CORS_ORIGINS: ""
@@ -33,11 +37,20 @@ services:
       GIGACHAT_CREDENTIALS: ${GIGACHAT_CREDENTIALS:-}
       GIGACHAT_SCOPE: ${GIGACHAT_SCOPE:-GIGACHAT_API_PERS}
       GIGACHAT_CA_BUNDLE: ${GIGACHAT_CA_BUNDLE:-}
+      # Вход на стенд: обязателен
+      SITE_AUTH: "true"
+      SITE_USERS: ${SITE_USERS:?Создайте пользователя - см. docs/deploy.md, шаг 3}
+      AUTH_SECRET: ${AUTH_SECRET:?Задайте AUTH_SECRET - см. docs/deploy.md, шаг 3}
+      # true — cookie только по HTTPS (Caddy из deploy.md). false — только если сертификата нет совсем
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY: "true"      # бэкенд закрыт от внешнего мира: IP клиента берём из X-Real-IP от nginx
     volumes:
       - ./content:/content:ro
     depends_on:
       db:
         condition: service_healthy
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
   frontend:
@@ -45,9 +58,12 @@ services:
       context: ./frontend
       dockerfile: Dockerfile.prod
     ports:
-      - "${PORT:-80}:80"
+      # С Caddy на этом же сервере: BIND=127.0.0.1 PORT=8080 — тогда снаружи открыт только HTTPS Caddy
+      - "${BIND:-0.0.0.0}:${PORT:-80}:8080"
     depends_on:
       - backend
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
 volumes:

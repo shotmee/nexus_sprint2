@@ -1,9 +1,19 @@
 """Загрузка контента (сценарии, уроки, юр. тексты) из папки content/."""
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 
 from app.config import settings
+
+# Имя файла контента собирается из идентификатора из запроса — пускаем только [a-z0-9_], без «..» и «/»
+_SAFE_ID = re.compile(r"^[a-z0-9_]{1,64}$")
+
+
+def _safe(item_id: str) -> str:
+    if not isinstance(item_id, str) or not _SAFE_ID.match(item_id):
+        raise FileNotFoundError(item_id)
+    return item_id
 
 
 def _read(path: Path):
@@ -18,7 +28,7 @@ def personas() -> dict:
 
 @lru_cache
 def scenario(scenario_id: str) -> dict:
-    return _read(settings.content_dir / "scenarios" / f"{scenario_id}.json")
+    return _read(settings.content_dir / "scenarios" / f"{_safe(scenario_id)}.json")
 
 
 def scenario_ids() -> list[str]:
@@ -42,7 +52,9 @@ def report_templates() -> dict:
 
 @lru_cache
 def lesson(lesson_id: str) -> dict:
-    return _read(settings.content_dir / "lessons" / f"{lesson_id}.json")
+    if lesson_id == "triggers":  # служебный файл, а не урок
+        raise FileNotFoundError(lesson_id)
+    return _read(settings.content_dir / "lessons" / f"{_safe(lesson_id)}.json")
 
 
 @lru_cache
@@ -52,7 +64,7 @@ def lesson_triggers() -> list[dict]:
 
 @lru_cache
 def quest(quest_id: str) -> dict:
-    return _read(settings.content_dir / "quest" / f"{quest_id}.json")
+    return _read(settings.content_dir / "quest" / f"{_safe(quest_id)}.json")
 
 
 def lessons() -> list[dict]:

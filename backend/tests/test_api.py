@@ -1,8 +1,7 @@
-from fastapi.testclient import TestClient
-
 from app.main import app
+from tests.helpers import demo_client
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев (Б5)
 
 
 def test_health():
