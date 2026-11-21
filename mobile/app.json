@@ -18,7 +18,7 @@
     "android": {
       "package": "com.nexus.startbank",
       "adaptiveIcon": {
-        "backgroundColor": "#5b3df5",
+        "backgroundColor": "#2c80ff",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"

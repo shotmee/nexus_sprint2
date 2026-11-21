@@ -293,7 +293,12 @@ function Scenarios() {
           )
         })}
       </div>
-      <p className="mt-8 text-center text-xs text-muted">
+      {/* Логотип команды: на светлой теме — с тёмной надписью, на тёмной — с белой (index.css, .logo-on-*) */}
+      <div className="mt-8 flex justify-center">
+        <img src="/brand/nexus-horizontal.png" alt="nexus" width={132} height={40} className="logo-on-light h-10 w-auto" />
+        <img src="/brand/nexus-horizontal-on-dark.png" alt="nexus" width={132} height={40} className="logo-on-dark h-10 w-auto" />
+      </div>
+      <p className="mt-2 text-center text-xs text-muted">
         «Старт» — концепт молодёжного раздела для ВТБ Онлайн, команда nexus. Данные в демо синтетические. Это не юридическая консультация.
       </p>
     </Screen>

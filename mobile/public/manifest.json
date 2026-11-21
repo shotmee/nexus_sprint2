@@ -4,7 +4,7 @@
   "description": "Концепт команды nexus: защита подростков от вербовки в дропы. Данные синтетические.",
   "lang": "ru",
   "start_url": "/app/",
-  "scope": "/app/",
+  "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#120b2e",
@@ -12,6 +12,7 @@
   "icons": [
     { "src": "/app/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/app/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/app/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "/app/icons/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
   ]
 }

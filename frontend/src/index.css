@@ -263,3 +263,8 @@ body {
   .scn-row2-a { grid-column: 2 / span 2; }
   .scn-row2-b { grid-column: 4 / span 2; }
 }
+
+/* Логотип команды nexus: версия для светлой и для тёмной темы (страница выбора героя) */
+.logo-on-dark { display: none; }
+:root[data-theme='dark'] .logo-on-light { display: none; }
+:root[data-theme='dark'] .logo-on-dark { display: block; }
