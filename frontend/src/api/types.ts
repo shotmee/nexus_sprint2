@@ -108,6 +108,7 @@ export interface DemoState {
   step: DemoStep
   chat_history: ChatMessage[]
   risk: LiveRisk
+  completed?: boolean // сценарий дошёл до финала в этом проходе
 }
 
 export interface ScenarioInfo {

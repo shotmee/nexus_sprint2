@@ -189,6 +189,7 @@ class DemoState(BaseModel):
     step: DemoStep
     chat_history: list[ChatMessage]
     risk: LiveRisk
+    completed: bool = False  # сценарий дошёл до финала хотя бы раз в этом проходе
 
 
 class ScenarioInfo(BaseModel):

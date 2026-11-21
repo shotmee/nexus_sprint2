@@ -2,7 +2,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { StyleSheet, Switch, View } from 'react-native'
+import { Alert, Platform, StyleSheet, Switch, View } from 'react-native'
 
 import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
@@ -24,6 +24,20 @@ import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { STAGGER_MS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
+
+// Прогресс героя сохраняется между входами — сброс стирает его, поэтому спрашиваем
+function confirmReset(run: () => void) {
+  const title = 'Сбросить счёт героя?'
+  const text = 'Счёт, опыт, пройденные истории и сценарий вернутся к началу.'
+  if (Platform.OS === 'web') {
+    if (window.confirm(`${title} ${text}`)) run()
+    return
+  }
+  Alert.alert(title, text, [
+    { text: 'Отмена', style: 'cancel' },
+    { text: 'Сбросить', style: 'destructive', onPress: run },
+  ])
+}
 
 export default function Profile() {
   const { c } = useTheme()
@@ -195,10 +209,12 @@ export default function Profile() {
           kind="ghost"
           icon="reset"
           title="Сбросить счёт героя"
-          onPress={() => {
-            resetCurrent().catch((e) => useUi.getState().notify(errorText(e)))
-            router.back()
-          }}
+          onPress={() =>
+            confirmReset(() => {
+              resetCurrent().catch((e) => useUi.getState().notify(errorText(e)))
+              router.back()
+            })
+          }
         />
         <Button kind="ghost" icon="users" title="Сменить героя" onPress={() => router.replace('/accounts')} />
       </View>

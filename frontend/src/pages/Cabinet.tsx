@@ -460,6 +460,8 @@ export default function Cabinet() {
   }
 
   const resetAccount = async () => {
+    // Прогресс героя сохраняется между входами — сброс стирает его, поэтому спрашиваем
+    if (!window.confirm('Сбросить аккаунт? Счёт, опыт, пройденные истории и сценарий вернутся к началу.')) return
     await api.resetPersona(personaId)
     clearFlow()
     setScenario(null)
@@ -497,10 +499,11 @@ export default function Cabinet() {
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {!scenario && (
               <button className="btn-primary px-4 py-2.5 text-sm" onClick={startScenario}>
-                <Icon name="play" size={16} /> <span className="hidden sm:inline">Проиграть сценарий</span>
+                <Icon name="play" size={16} />{' '}
+                <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
               </button>
             )}
-            <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт">
+            <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу">
               <Icon name="reset" size={16} />
             </button>
             <ThemeToggle />

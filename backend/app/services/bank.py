@@ -2,8 +2,12 @@
 
 Работаем с аккаунтами в памяти; после изменяющих запросов они сохраняются в PostgreSQL
 (services/store.py) и переживают перезапуск бэкенда. Без базы — только память.
+
+У каждого логина стенда (jury, maria, …) свои копии героев: аккаунт ищется по паре (владелец, герой).
+Владельца на время запроса ставит main.py (set_owner) из cookie входа; без входа на стенд — «local».
 """
 import uuid
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
@@ -44,6 +48,8 @@ class Account:
     evidence: dict[str, int] = field(default_factory=dict)
     # Продуктовые события для метрик демо (services/metrics.py)
     events: list[dict] = field(default_factory=list)
+    # Проходы сценариев (services/demo.py): id сценария → шаг, «пройден» и снимок счёта до начала прохода
+    scenarios: dict[str, dict] = field(default_factory=dict)
 
     @property
     def balance(self) -> float:
@@ -53,15 +59,41 @@ class Account:
         return {t.counterparty for t in self.transactions}
 
 
+DEFAULT_OWNER = "local"
+_owner: ContextVar[str] = ContextVar("bank_owner", default=DEFAULT_OWNER)
+
+
+def set_owner(owner: str | None):
+    """Чьи копии героев читает и меняет текущий запрос. Возвращает токен для _owner.reset()."""
+    return _owner.set(owner or DEFAULT_OWNER)
+
+
+def current_owner() -> str:
+    return _owner.get()
+
+
+Key = tuple[str, str]  # (владелец, герой)
+
+
 class FakeBank:
     def __init__(self) -> None:
-        self._accounts: dict[str, Account] = {}
-        self._touched: set[str] = set()  # аккаунты, к которым обращались с последнего сохранения
+        self._accounts: dict[Key, Account] = {}
+        self._touched: set[Key] = set()  # аккаунты, к которым обращались с последнего сохранения
 
-    def take_touched(self) -> dict[str, Account]:
+    @staticmethod
+    def _key(persona_id: str) -> Key:
+        return current_owner(), persona_id
+
+    def take_touched(self) -> dict[Key, Account]:
         """Аккаунты для сохранения после запроса (и сброс списка)."""
         touched, self._touched = self._touched, set()
-        return {pid: self._accounts[pid] for pid in touched if pid in self._accounts}
+        return {key: self._accounts[key] for key in touched if key in self._accounts}
+
+    def save_now(self, persona_id: str) -> None:
+        """Сохранить аккаунт сразу, не дожидаясь конца запроса (нужно для GET, которые меняют счёт)."""
+        key = self._key(persona_id)
+        if key in self._accounts:
+            store.save({key: self._accounts[key]})
 
     def reset(self, persona_id: str) -> Account:
         raw = content.personas()[persona_id]
@@ -86,8 +118,9 @@ class FakeBank:
                     category=_category(h),
                 )
             )
-        self._accounts[persona_id] = account
-        self._touched.add(persona_id)
+        key = self._key(persona_id)
+        self._accounts[key] = account
+        self._touched.add(key)
         return account
 
     def loaded(self) -> list[Account]:
@@ -95,13 +128,14 @@ class FakeBank:
         return list(self._accounts.values())
 
     def get(self, persona_id: str) -> Account:
-        if persona_id not in self._accounts:
-            saved = store.load(persona_id)
+        key = self._key(persona_id)
+        if key not in self._accounts:
+            saved = store.load(*key)
             if saved is None:
                 return self.reset(persona_id)
-            self._accounts[persona_id] = saved
-        self._touched.add(persona_id)
-        return self._accounts[persona_id]
+            self._accounts[key] = saved
+        self._touched.add(key)
+        return self._accounts[key]
 
     def incoming(
         self, persona_id: str, amount: float, counterparty: str, is_new: bool, flagged: bool | None = None

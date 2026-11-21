@@ -65,6 +65,15 @@ export interface Account {
   lastIntercept: Risk | null // последний перехваченный перевод — для «Что видит банк»
   goals: Goal[]
   evidence: Record<string, number> // пакет скриншотов → сколько штук
+  // Проходы сценариев без сети: снимок счёта перед проходом (для «Пройти заново») и «пройден»
+  scenarios?: Record<string, ScenarioRun>
+}
+
+export type AccountSnapshot = Pick<Account, 'persona' | 'transactions' | 'outgoingPausedUntil' | 'lastIntercept' | 'goals' | 'evidence'>
+
+export interface ScenarioRun {
+  before: AccountSnapshot
+  completed: boolean
 }
 
 export interface ChatMessage {

@@ -56,8 +56,8 @@ export const useApp = create<AppState>()(
       setHydrated: () => set({ hydrated: true }),
       setMode: (mode, standUser = null) => set({ mode, standUser, personaId: null }),
       setApiUrl: (apiUrl) => set({ apiUrl }),
-      // Каждый вход — с чистого листа, как на сайте: история из content/personas.json (на стенде — сброс на сервере)
-      choosePersona: (id) => set((s) => ({ personaId: id, accounts: { ...s.accounts, [id]: newAccount(id) } })),
+      // Счёт и прогресс героя сохраняются между входами, как на сайте; новый счёт — только если его ещё нет
+      choosePersona: (id) => set((s) => ({ personaId: id, accounts: { ...s.accounts, [id]: s.accounts[id] ?? newAccount(id) } })),
       setAccount: (id, account) => set((s) => ({ accounts: { ...s.accounts, [id]: account } })),
       logout: () => set({ personaId: null }),
       resetPersona: (id) => set((s) => ({ accounts: { ...s.accounts, [id]: newAccount(id) } })),
