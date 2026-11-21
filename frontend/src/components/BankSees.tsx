@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { LiveRisk } from '../api/types'
+import { STOP_COST, type CostLine } from '../data/stopCost'
 import { RISK_COLOR, RISK_LABEL, rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
@@ -74,6 +75,12 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
               : 'Операции совпадают с вашим обычным поведением'}
           </span>
         </div>
+        {live.level === 'high' && (
+          <div className="mt-3 text-[14px]">
+            Стоимость кейса для банка: <s className="text-muted">{rub(STOP_COST.without.total)}</s>{' '}
+            <b className="text-risk-low">{rub(STOP_COST.withStart.total)}</b> со «Стартом»
+          </div>
+        )}
         <div className="mt-3 flex items-center gap-1 text-[15px] font-semibold text-brand">
           Подробнее <Icon name="chevron" size={16} />
         </div>
@@ -112,6 +119,8 @@ function BankSeesModal({ live, onClose }: { live: LiveRisk; onClose: () => void 
           <span className="rounded-xl bg-surface/70 p-2"><b className="text-risk-high">от 0.7</b> — перевод останавливается</span>
         </div>
       </div>
+
+      {live.level === 'high' && <StopCostBlock />}
 
       {/* Сигналы */}
       <h4 className="mt-7 text-lg font-bold">Что насторожило</h4>
@@ -165,6 +174,55 @@ function BankSeesModal({ live, onClose }: { live: LiveRisk; onClose: () => void 
         <RuleList title="2. Деньги уходят дальше" sub="От 0.7 — перевод остановлен" rules={RULES.transfer} />
       </div>
     </Modal>
+  )
+}
+
+// Сколько стоит банку остановка дроп-перевода без «Старта» и со «Стартом» (П5). Числа — STOP_COST, ID — из реестра чисел.
+function StopCostBlock() {
+  const { without, withStart, averageWithStart } = STOP_COST
+  return (
+    <>
+      <h4 className="mt-7 text-lg font-bold">Сколько стоит банку этот кейс</h4>
+      <p className="mt-1 text-[14px] text-muted">
+        Остановка антифрода банка (симуляция): перевод останавливает антифрод, «Старт» показывает экран с объяснением.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        <CostColumn title="Без «Старта»" sub="Стандартное окно — кейс случается" total={without.total} lines={without.lines} tone="high" />
+        <CostColumn title="Со «Стартом»" sub="Экран и «Безопасный выход» — перевод отменён" total={withStart.total} lines={withStart.lines} tone="low" />
+      </div>
+      <p className="mt-2 text-xs leading-snug text-muted">
+        Оценка по финмодели, базовый сценарий; номера — строки реестра чисел. Не каждый подросток отменит перевод: в среднем по всем
+        остановкам со «Стартом» — {rub(averageWithStart)} вместо {rub(without.total)} (N-C11).
+      </p>
+    </>
+  )
+}
+
+function CostColumn({ title, sub, total, lines, tone }: {
+  title: string
+  sub: string
+  total: number
+  lines: CostLine[]
+  tone: 'high' | 'low'
+}) {
+  const color = tone === 'high' ? 'var(--color-risk-high)' : 'var(--color-risk-low)'
+  return (
+    <div className="rounded-2xl border border-line p-4">
+      <div className="font-bold">{title}</div>
+      <div className="text-xs text-muted">{sub}</div>
+      <ul className="mt-3 space-y-1.5 text-[13px]">
+        {lines.map((l) => (
+          <li key={l.label} className="flex justify-between gap-3">
+            <span>{l.label} <span className="text-[11px] text-muted">{l.id}</span></span>
+            <b className="shrink-0">{rub(l.rub)}</b>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex items-end justify-between border-t border-line pt-2">
+        <span className="text-sm text-muted">Итого</span>
+        <span className="text-xl font-extrabold" style={{ color }}>{rub(total)}</span>
+      </div>
+    </div>
   )
 }
 
