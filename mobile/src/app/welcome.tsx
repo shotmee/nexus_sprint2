@@ -1,13 +1,14 @@
 // Выбор героя: тёмный экран как у заставки и карусель карточек с котиками.
 // Активная карточка крупная и яркая, соседние уменьшены и приглушены — всё привязано к прокрутке.
 import { LinearGradient } from 'expo-linear-gradient'
-import { router, useFocusEffect } from 'expo-router'
+import { Redirect, router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
 import { useCallback, useRef, useState, type ComponentRef } from 'react'
-import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
+import { ActivityIndicator, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { apiBaseUrl, errorText } from '@/api/client'
 import { ACCUSATIVE, CatAvatar } from '@/components/cat-avatar'
 import { Glow } from '@/components/glow'
 import { LogoMark } from '@/components/logo'
@@ -15,7 +16,9 @@ import { Icon } from '@/components/ui/icon'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { PERSONA_IDS, PERSONA_TAGS, RAW_PERSONAS, SCENARIOS } from '@/engine/content'
-import { enterAs } from '@/store/session'
+import { useApp } from '@/store/app-store'
+import { enterAs, leaveMode } from '@/store/session'
+import { useUi } from '@/store/ui-store'
 import { stagger } from '@/theme/motion'
 import { fonts, gradients, personaTint } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
@@ -43,6 +46,21 @@ function HeroCard({
 }) {
   const p = RAW_PERSONAS[id]
   const scenario = SCENARIOS[id]
+  const [busy, setBusy] = useState(false)
+
+  // На стенде вход за героя — сессия и сброс счёта на сервере, это сетевые запросы
+  const play = async () => {
+    if (busy) return
+    setBusy(true)
+    try {
+      await enterAs(id)
+      router.replace('/')
+    } catch (e) {
+      useUi.getState().notify(errorText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   const style = useAnimatedStyle(() => {
     const d = Math.abs(x.get() / step - index)
@@ -87,17 +105,16 @@ function HeroCard({
           </View>
           <PressableScale
             haptic
-            onPress={() => {
-              enterAs(id)
-              router.replace('/')
-            }}
+            onPress={play}
+            disabled={busy}
             style={styles.play}
           >
             <LinearGradient colors={gradients.brand} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            {busy ? <ActivityIndicator color="#ffffff" /> : null}
             <T variant="title" color="#ffffff">
-              Играть за {ACCUSATIVE[id]}
+              {busy ? 'Открываем счёт…' : `Играть за ${ACCUSATIVE[id]}`}
             </T>
-            <Icon name="send" size={18} color="#ffffff" strokeWidth={2.3} />
+            {busy ? null : <Icon name="send" size={18} color="#ffffff" strokeWidth={2.3} />}
           </PressableScale>
         </View>
       </Pressable>
@@ -126,6 +143,8 @@ export default function Welcome() {
   const x = useSharedValue(0)
   const scroller = useRef<ComponentRef<typeof Animated.ScrollView>>(null)
   const [index, setIndex] = useState(0)
+  const mode = useApp((s) => s.mode)
+  const standUser = useApp((s) => s.standUser)
 
   // Экран тёмный в любой теме — значит, статус-бар светлый
   useFocusEffect(
@@ -145,6 +164,13 @@ export default function Welcome() {
     scroller.current?.scrollTo({ x: i * step, animated: true })
     setIndex(i)
   }
+
+  const changeMode = async () => {
+    await leaveMode()
+    router.replace('/login')
+  }
+
+  if (!mode) return <Redirect href="/login" />
 
   return (
     <View style={styles.root}>
@@ -213,8 +239,15 @@ export default function Welcome() {
           ) : null}
         </View>
         <T variant="caption" color={alpha('#ffffff', 0.55)} center style={{ marginTop: 12, paddingHorizontal: 28 }}>
-          Концепт команды nexus. Данные синтетические, всё считается на телефоне. Это не юридическая консультация.
+          {mode === 'stand'
+            ? `Стенд ${apiBaseUrl().replace(/^https?:\/\//, '')}${standUser ? ` · ${standUser}` : ''}. Счёт и проверки — на сервере, Щит — на телефоне. Данные синтетические.`
+            : 'Концепт команды nexus. Данные синтетические, всё считается на телефоне. Это не юридическая консультация.'}
         </T>
+        <PressableScale onPress={changeMode} style={styles.modeLink}>
+          <T variant="caption" color={alpha('#ffffff', 0.8)} center style={{ fontFamily: fonts.bold }}>
+            {mode === 'stand' ? 'Выйти со стенда' : 'Сменить режим'}
+          </T>
+        </PressableScale>
       </Enter>
     </View>
   )
@@ -258,5 +291,6 @@ const styles = StyleSheet.create({
   dotsRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 18 },
   dots: { flexDirection: 'row', gap: 6, alignItems: 'center' },
   dot: { height: 8, borderRadius: 4, backgroundColor: '#ffffff' },
+  modeLink: { alignSelf: 'center', paddingHorizontal: 14, paddingVertical: 8, marginTop: 2 },
   arrow: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center' },
 })
