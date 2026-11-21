@@ -1,17 +1,22 @@
 // Проигрывание сценария героя. Порт логики сайта (frontend/src/pages/Cabinet.tsx + ScenarioPanel.tsx):
 // переписка приходит по сообщению → уведомление банка → окно банка → ждём решения или идём дальше сами.
 // На телефоне сообщения вербовщика приходят пушами «мессенджера», а окна банка — нативными шторками.
+// Без сети зачисления и списания шага применяет движок на телефоне; на стенде — сервер (POST /api/demo/{id}/reset
+// для шага 0 и /next для следующих, как на сайте), после чего счёт перечитывается. Переписка, окна и таймеры —
+// здесь же в обоих режимах: шаги берутся из того же content/scenarios, что и на сервере.
 import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
 import { create } from 'zustand'
 
+import { api, errorText } from '@/api/client'
+import { refreshAccount } from '@/bank'
 import * as bank from '@/engine/bank'
 import { SCENARIOS } from '@/engine/content'
 import { rub } from '@/engine/format'
 import type { ChatMessage, DemoStep, ScenarioPopup } from '@/engine/types'
 
-import { useApp } from './app-store'
+import { isStand, useApp } from './app-store'
 import { useUi } from './ui-store'
 
 const TYPE_MS = 1100
@@ -82,12 +87,27 @@ export const currentStep = (): DemoStep | null => {
 export const expects = (action: string) => currentStep()?.expect?.action === action
 
 // ---------- шаги ----------
-function applyStep(index: number) {
+// Запросы шагов на стенд идут строго по очереди: «Пропустить» и «к финалу» могут запросить несколько шагов подряд
+let serverQueue: Promise<void> = Promise.resolve()
+
+function serverStep(scenarioId: string, personaId: string, index: number): Promise<void> {
+  const run = async () => {
+    if (index === 0) await api.demoReset(scenarioId)
+    else await api.demoNext(scenarioId)
+    await refreshAccount(personaId)
+  }
+  serverQueue = serverQueue.then(run, run).catch((e) => useUi.getState().notify(errorText(e)))
+  return serverQueue
+}
+
+/** Переписка шага — сразу, деньги шага — движком на телефоне или сервером. Промис — когда счёт обновлён. */
+function applyStep(index: number): Promise<void> {
   const s = S()
-  if (!s.scenarioId) return
+  if (!s.scenarioId) return Promise.resolve()
   const step = SCENARIOS[s.scenarioId].steps[index]
   set({ chat: [...s.chat, ...(step.chat ?? [])] })
   const personaId = SCENARIOS[s.scenarioId].persona_id
+  if (isStand()) return serverStep(s.scenarioId, personaId, index)
   useApp.getState().mutate((acc) => {
     for (const ev of step.bank_events ?? []) {
       if (ev.type === 'incoming' && ev.amount)
@@ -102,6 +122,7 @@ function applyStep(index: number) {
         )
     }
   }, personaId)
+  return Promise.resolve()
 }
 
 // Сообщения появляются по одному с «печатает…». Если чат закрыт — приходит пуш мессенджера
@@ -207,7 +228,7 @@ export function startScenario() {
   if (!personaId || !SCENARIOS[personaId]) return
   clearTimers()
   handledStep = -1
-  useApp.getState().resetPersona(personaId)
+  if (!isStand()) useApp.getState().resetPersona(personaId) // на стенде счёт сбрасывает /api/demo/{id}/reset
   set({
     scenarioId: personaId,
     stepIndex: 0,
@@ -221,8 +242,7 @@ export function startScenario() {
     unread: 0,
     expanded: true,
   })
-  applyStep(0)
-  reveal()
+  applyStep(0).then(() => S().scenarioId === personaId && reveal())
 }
 
 export function advance() {
@@ -230,9 +250,9 @@ export function advance() {
   if (!s.scenarioId) return
   set({ waiting: null, pending: null })
   if (s.stepIndex >= s.stepsCount - 1) return
+  const id = s.scenarioId
   set({ stepIndex: s.stepIndex + 1 })
-  applyStep(s.stepIndex + 1)
-  reveal()
+  applyStep(s.stepIndex + 1).then(() => S().scenarioId === id && reveal())
 }
 
 /** «Пропустить шаг» */
@@ -248,13 +268,15 @@ export function finishScenario() {
   if (!s.scenarioId) return
   set({ pending: null, popup: null })
   let i = s.stepIndex
+  let applied: Promise<void> = Promise.resolve()
   while (i < s.stepsCount - 1) {
     i += 1
     set({ stepIndex: i })
-    applyStep(i)
+    applied = applyStep(i)
   }
   set({ waiting: null })
-  reveal()
+  const id = s.scenarioId
+  applied.then(() => S().scenarioId === id && reveal())
 }
 
 export function stopScenario() {

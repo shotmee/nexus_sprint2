@@ -36,6 +36,9 @@ export default function Sos() {
   const [errors, setErrors] = useState<Record<number, string>>({})
   const branch = SOS_BRANCHES.find((b) => b.id === branchId)
 
+  // Открытие «Безопасного выхода» — знаменатель safe_exit_conversion в метриках стенда (docs/business/metrics.md)
+  useEffect(() => bank.metric('safe_exit_opened'), [])
+
   if (!branch) {
     return (
       <SheetScreen title="Безопасный выход" icon="lifebuoy" iconColor={c.coral}>
