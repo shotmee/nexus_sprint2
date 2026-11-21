@@ -302,6 +302,10 @@ def fake_ollama(monkeypatch):
         server.server_close()
 
 
+# CI запускает pytest --disable-socket (pytest-socket): поддельному Ollama нужен настоящий сокет, но только на 127.0.0.1 —
+# как у тестов C60 в test_auth.py. Внешние адреса по-прежнему закрыты: allow_hosts и запрет сети из conftest.py
+@pytest.mark.enable_socket
+@pytest.mark.allow_hosts(["127.0.0.1"])
 def test_c63_request_to_provider_has_no_names(fake_ollama):
     reset("dima")
     ask_all("dima")
