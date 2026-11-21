@@ -4,6 +4,8 @@ tz.txt
 
 # Секреты
 .env
+# логины и пароли стенда — только на своём компьютере
+stand_logins_*.txt
 
 # Python
 __pycache__/
