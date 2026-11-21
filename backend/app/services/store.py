@@ -1,7 +1,8 @@
 """Сохранение фейкового банка в PostgreSQL.
 
 Аккаунты живут в памяти (services/bank.py), после каждого изменяющего запроса затронутые аккаунты
-записываются снимком в таблицу account_state, а после перезапуска бэкенда читаются оттуда.
+записываются снимком в таблицу owner_account_state (ключ — логин стенда и герой), а после перезапуска
+бэкенда читаются оттуда.
 Если база недоступна (локальный запуск без Docker, тесты), работаем только в памяти, как раньше.
 """
 import logging
@@ -29,6 +30,7 @@ def to_state(account) -> dict:
         "goals": [g.model_dump(mode="json") for g in account.goals],
         "evidence": account.evidence,
         "events": account.events,
+        "scenarios": account.scenarios,
     }
 
 
@@ -47,6 +49,7 @@ def from_state(state: dict):
         goals=[Goal(**g) for g in state.get("goals", [])],
         evidence=state.get("evidence", {}),
         events=state.get("events", []),
+        scenarios=state.get("scenarios", {}),
     )
 
 
@@ -70,16 +73,16 @@ def enabled() -> bool:
     return _enabled
 
 
-def load(persona_id: str):
-    """Аккаунт из базы или None."""
+def load(owner: str, persona_id: str):
+    """Аккаунт владельца из базы или None."""
     if not enabled():
         return None
-    from app.db.models import AccountState
+    from app.db.models import OwnerAccountState
     from app.db.session import SessionLocal
 
     try:
         with SessionLocal() as s:
-            row = s.get(AccountState, persona_id)
+            row = s.get(OwnerAccountState, (owner, persona_id))
             return from_state(row.state) if row else None
     except (SQLAlchemyError, ValueError, KeyError) as e:
         # повреждённый или устаревший снимок — начинаем аккаунт заново, а не роняем демо
@@ -88,15 +91,17 @@ def load(persona_id: str):
 
 
 def save(accounts: dict) -> None:
-    """Записать снимки аккаунтов {persona_id: Account}."""
+    """Записать снимки аккаунтов {(владелец, persona_id): Account}."""
     if not accounts or not enabled():
         return
-    from app.db.models import AccountState
+    from app.db.models import OwnerAccountState
     from app.db.session import SessionLocal
 
-    rows = [{"persona_id": pid, "state": to_state(acc)} for pid, acc in accounts.items()]
-    stmt = insert(AccountState).values(rows)
-    stmt = stmt.on_conflict_do_update(index_elements=["persona_id"], set_={"state": stmt.excluded.state, "updated_at": datetime.now()})
+    rows = [{"owner": owner, "persona_id": pid, "state": to_state(acc)} for (owner, pid), acc in accounts.items()]
+    stmt = insert(OwnerAccountState).values(rows)
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["owner", "persona_id"], set_={"state": stmt.excluded.state, "updated_at": datetime.now()}
+    )
     try:
         with SessionLocal() as s, s.begin():
             s.execute(stmt)

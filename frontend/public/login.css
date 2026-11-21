@@ -1,6 +1,7 @@
 /* Страница входа на стенд. Системные шрифты: до входа сайт ничего не грузит со сторонних серверов. */
 :root {
-  --page: #f4f2fb;
+  --page: #f3f4f7; /* как --color-page на главной */
+  --dot: rgb(22 23 29 / 0.07);
   --surface: #ffffff;
   --text: #1b1530;
   --muted: #5d5873;
@@ -11,7 +12,8 @@
   color-scheme: light;
 }
 :root[data-theme='dark'] {
-  --page: #120f1d;
+  --page: #0e0f14;
+  --dot: rgb(255 255 255 / 0.06);
   --surface: #1d1830;
   --text: #f1eefb;
   --muted: #b3acc9;
@@ -30,7 +32,10 @@ body {
   display: grid;
   place-items: center;
   padding: 24px 16px;
-  background: var(--page);
+  background-color: var(--page);
+  /* Точечный фон — как на первом экране главной (.deck-screen::before в src/index.css) */
+  background-image: radial-gradient(var(--dot) 1.6px, transparent 1.7px);
+  background-size: 14px 14px;
   color: var(--text);
   font: 16px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }

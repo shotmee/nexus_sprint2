@@ -14,9 +14,13 @@ class Base(DeclarativeBase):
     pass
 
 
-class AccountState(Base):
-    __tablename__ = "account_state"
+class OwnerAccountState(Base):
+    """Счёт героя у конкретного логина стенда: у жюри и у каждого из команды свои копии героев.
 
+    Прежняя таблица account_state (общий счёт героя на всех) больше не используется."""
+    __tablename__ = "owner_account_state"
+
+    owner: Mapped[str] = mapped_column(String(64), primary_key=True)
     persona_id: Mapped[str] = mapped_column(String(32), primary_key=True)
     state: Mapped[dict] = mapped_column(JSONB)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())

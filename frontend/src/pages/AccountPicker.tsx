@@ -206,10 +206,11 @@ function Algorithm() {
         </div>
         <div className="rounded-[28px] p-6 text-white sm:p-8" style={{ background: 'linear-gradient(135deg, #5b3df5, #ff5fa2)' }}>
           <div className="text-sm font-bold text-white/85">Этап 2 · Перевод</div>
-          <h3 className="mt-2 text-xl font-bold">Ловим транзит</h3>
+          <h3 className="mt-2 text-xl font-bold">Банк останавливает — «Старт» объясняет</h3>
           <p className="mt-3 text-[15px] leading-relaxed text-white/90">
-            Модель CatBoost оценивает перевод: сколько пришло от незнакомцев, какую долю пересылают и как быстро. Риск от 0,7 — перевод
-            останавливается, причины объясняются человеческим языком.
+            Перевод чужих денег останавливает антифрод банка, как и сейчас. «Старт» заменяет непонятное окно экраном: почему
+            остановили, чем грозит и как выйти. Рядом в теневом режиме работает модель CatBoost — ищет транзиты, которые антифрод
+            пропустил. В демо её оценка от 0,7 играет роль остановки антифрода.
           </p>
         </div>
       </div>
@@ -217,7 +218,7 @@ function Algorithm() {
         {[
           ['shield', 'Решают модели', 'Языковая модель только объясняет; без неё — готовые тексты.'],
           ['eye', 'Честно про данные', 'Демо на синтетике. В банке модели дообучаются на подтверждённых случаях.'],
-          ['lock', 'В контуре банка', 'Данные клиентов наружу не уходят.'],
+          ['lock', 'В контуре банка', 'Рассчитан на работу внутри банка: модели on-prem, без облачных сервисов.'],
         ].map(([icon, title, text]) => (
           <div key={title} className="card flex gap-3 p-5">
             <Icon name={icon} className="mt-0.5 shrink-0 text-brand" />
@@ -257,6 +258,9 @@ function Scenarios() {
         <p className="mx-auto mt-2 max-w-[560px] text-[15px] text-muted sm:text-base">
           Нажмите «Проиграть сценарий» в кабинете — или пополняйте, переводите и платите сами.
         </p>
+        <p className="mx-auto mt-3 inline-block rounded-full bg-brand-soft px-4 py-1.5 text-[14px] font-semibold text-brand">
+          Впервые здесь? Начните с Артёма — за 2 минуты он покажет всю идею
+        </p>
       </div>
       {error && <div className="card mt-6 p-5 text-risk-high">{error}</div>}
       <div className="scn-grid mt-7 sm:mt-9">
@@ -266,10 +270,10 @@ function Scenarios() {
             <button
               key={p.id}
               onClick={async () => {
-                // Выбор героя открывает его сессию (Б5), и каждый вход — с чистого листа: история из content/personas.json
+                // Выбор героя открывает его сессию (Б5). Счёт, пройденные истории и сценарий сохраняются между входами;
+                // начать с чистого листа — кнопка «Сбросить аккаунт» в кабинете
                 try {
                   await openSession(p.id)
-                  await api.resetPersona(p.id)
                 } catch {
                   return setError('Не удалось открыть кабинет. Обновите страницу и попробуйте ещё раз.')
                 }
@@ -286,7 +290,7 @@ function Scenarios() {
               </div>
               {scenario && <span className="scn-bubble">{scenario.title}</span>}
               <span className="mt-auto flex items-center justify-between gap-3 pt-4">
-                <span className="text-xs font-semibold text-muted">{scenario ? `${scenario.steps_count} шагов` : ''}</span>
+                <span className="text-xs font-semibold text-muted">{scenario ? `${scenario.steps_count} ${scenario.steps_count % 10 >= 2 && scenario.steps_count % 10 <= 4 && (scenario.steps_count < 10 || scenario.steps_count > 20) ? 'шага' : 'шагов'}` : ''}</span>
                 <span className="scn-go">Войти <Icon name="send" size={16} /></span>
               </span>
             </button>

@@ -1,5 +1,6 @@
 // Вход на стенд, вход за героя, сброс. В режиме «Стенд» — как на сайте (AccountPicker.tsx): сессия героя
-// (POST /api/session, C30/C53) и сброс его счёта на сервере; в режиме «Демо без сети» — сброс на телефоне.
+// (POST /api/session, C30/C53), счёт и прогресс героя живут на сервере у своего логина стенда; в режиме
+// «Демо без сети» — на телефоне. Вход за героя ничего не стирает, начать заново — «Сбросить счёт героя».
 import { router } from 'expo-router'
 import { Platform } from 'react-native'
 
@@ -69,13 +70,12 @@ function greet(id: string) {
   )
 }
 
-/** Вход за героя с чистого листа. На стенде — сессия героя, сброс его счёта на сервере и загрузка копии. */
+/** Вход за героя: прогресс с прошлого раза сохраняется. На стенде — сессия героя и загрузка копии его счёта. */
 export async function enterAs(id: string): Promise<void> {
   stopScenario()
   const app = useApp.getState()
   if (app.mode === 'stand') {
     await openSession(id)
-    await api.resetPersona(id)
     const account = await fetchAccount(id)
     app.setAccount(id, account)
     useApp.setState({ personaId: id })

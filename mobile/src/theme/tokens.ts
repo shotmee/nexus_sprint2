@@ -58,6 +58,7 @@ export const dark: Colors = {
 export const gradients = {
   brand: ['#5b3df5', '#8b3df5', '#ff5fa2'] as const,
   logo: ['#5b3df5', '#ff5fa2'] as const,
+  nexus: ['#2b3cff', '#2ec5ff'] as const, // знак команды nexus «ультрамарин» — как иконка приложения
   danger: ['#f0443a', '#ff5fa2'] as const,
   good: ['#22b07d', '#3cc3f0'] as const,
   lime: ['#c8f135', '#3cc3f0'] as const,

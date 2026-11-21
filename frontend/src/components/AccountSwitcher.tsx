@@ -7,7 +7,7 @@ import { AVATAR_GRADIENT, PERSONA_TAGS } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
 
-// Быстрая смена героя из кабинета: список всех доступных аккаунтов, вход — с чистого листа, как с главной
+// Быстрая смена героя из кабинета: список всех доступных аккаунтов. Прогресс героя сохраняется, как и с главной
 export default function AccountSwitcher({ currentId, onClose }: { currentId: string; onClose: () => void }) {
   const navigate = useNavigate()
   const [personas, setPersonas] = useState<PersonaCard[]>([])
@@ -22,8 +22,8 @@ export default function AccountSwitcher({ currentId, onClose }: { currentId: str
   const open = async (id: string) => {
     if (id === currentId) return onClose()
     setBusy(id)
-    // Новый герой — своя сессия (Б5); вход с чистого листа, как с главной
-    await openSession(id).then(() => api.resetPersona(id)).catch(() => null)
+    // Новый герой — своя сессия (Б5); счёт и прогресс героя остаются с прошлого раза
+    await openSession(id).catch(() => null)
     onClose()
     navigate(`/u/${id}`)
   }

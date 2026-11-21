@@ -64,7 +64,7 @@ function HeroCard({
   const avatar = Math.max(72, Math.min(160, topH - 58))
   const ring = avatar + 8
 
-  // На стенде вход за героя — сессия и сброс счёта на сервере, это сетевые запросы
+  // На стенде вход за героя — сессия и загрузка его счёта с сервера, это сетевые запросы
   const play = async () => {
     if (busy) return
     setBusy(true)

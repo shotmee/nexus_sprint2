@@ -12,7 +12,7 @@ from app.api import assistant, channels, demo, learning, metrics, payments, sess
 from app.config import settings
 from app.security import AccessDenied, access_denied_handler, auth, denied_response
 from app.services import pii, store
-from app.services.bank import bank
+from app.services.bank import bank, set_owner
 
 pii.install_log_filter()  # ПДн не попадают в журнал приложения (docs/security/claims.md)
 
@@ -56,7 +56,8 @@ UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 
 @app.middleware("http")
 async def persist_bank(request: Request, call_next):
-    """После изменяющего запроса сохраняем затронутые аккаунты в PostgreSQL."""
+    """Запрос работает с копиями героев своего логина стенда; после изменяющего запроса сохраняем их в PostgreSQL."""
+    set_owner(auth.current_user(request))
     response = await call_next(request)
     if request.method != "GET":
         await run_in_threadpool(store.save, bank.take_touched())

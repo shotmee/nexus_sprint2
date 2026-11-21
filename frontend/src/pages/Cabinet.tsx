@@ -64,6 +64,7 @@ export default function Cabinet() {
   const [switching, setSwitching] = useState(false)
   const [scenario, setScenario] = useState<DemoState | null>(null)
   const [nudge, setNudge] = useState<Nudge | null>(null)
+  const [assistantRun, setAssistantRun] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
   const [stories, setStories] = useState<Lesson[]>([])
   const [story, setStory] = useState<number | null>(null)
@@ -195,7 +196,7 @@ export default function Cabinet() {
       setModal({ kind: 'intercept', result: r, to, amount })
       if (scenarioOn.current && scenario?.step.expect?.action === 'transfer') advance()
       say(
-        'Я остановил этот перевод. Похоже, вам пришли чужие деньги, и их просят переслать дальше — это классическая схема с дропами. Ничего страшного ещё не произошло: можно отменить перевод и спокойно вернуть деньги через банк.',
+        'Банк остановил этот перевод, а я объясню, что происходит. Похоже, вам пришли чужие деньги, и их просят переслать дальше — это классическая схема с дропами. Ничего страшного ещё не произошло: можно отменить перевод и спокойно вернуть деньги через банк.',
         ['Открыть «Безопасный выход»', 'Что мне грозит?', 'Как устроен алгоритм?'],
       )
     } else {
@@ -258,6 +259,8 @@ export default function Cabinet() {
     handledStep.current = -1
     clearFlow()
     setModal(null)
+    setNudge(null)
+    setAssistantRun((n) => n + 1) // «Сначала»: реплики ассистента из прошлого прохода не остаются на экране
     setScenario(await api.demoReset(personaId))
     await refresh()
   }
@@ -462,6 +465,8 @@ export default function Cabinet() {
   }
 
   const resetAccount = async () => {
+    // Прогресс героя сохраняется между входами — сброс стирает его, поэтому спрашиваем
+    if (!window.confirm('Сбросить аккаунт? Счёт, опыт, пройденные истории и сценарий вернутся к началу.')) return
     await api.resetPersona(personaId)
     clearFlow()
     setScenario(null)
@@ -499,10 +504,11 @@ export default function Cabinet() {
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {!scenario && (
               <button className="btn-primary px-4 py-2.5 text-sm" onClick={startScenario}>
-                <Icon name="play" size={16} /> <span className="hidden sm:inline">Проиграть сценарий</span>
+                <Icon name="play" size={16} />{' '}
+                <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
               </button>
             )}
-            <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт">
+            <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу">
               <Icon name="reset" size={16} />
             </button>
             <ThemeToggle />
@@ -728,6 +734,10 @@ export default function Cabinet() {
           initialBranch={modal.branch}
           onClose={() => setModal(null)}
           onChanged={refresh}
+          onKeyAction={() => {
+            // В сценарии жюри не обязано проходить все шаги ветки: деньги вернули — шаг «Безопасный выход» засчитан
+            if (scenarioOn.current && scenario?.step.expect?.action === 'sos') finishScenario()
+          }}
           onComplete={() => {
             api.progress(personaId, { action: 'safe_exit' }).then(setProgress)
             if (scenarioOn.current) finishScenario()
@@ -793,7 +803,7 @@ export default function Cabinet() {
         </div>
       )}
 
-      <Assistant key={personaId} personaId={personaId} personaName={persona.name} nudge={nudge} ask={ask} onAction={onAssistantAction} shifted={Boolean(scenario)} />
+      <Assistant key={`${personaId}-${assistantRun}`} personaId={personaId} personaName={persona.name} nudge={nudge} ask={ask} onAction={onAssistantAction} shifted={Boolean(scenario)} />
     </div>
   )
 }

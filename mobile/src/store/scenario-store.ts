@@ -15,7 +15,7 @@ import { refreshAccount } from '@/bank'
 import * as bank from '@/engine/bank'
 import { SCENARIOS } from '@/engine/content'
 import { rub } from '@/engine/format'
-import type { ChatMessage, DemoStep, ScenarioPopup } from '@/engine/types'
+import type { Account, AccountSnapshot, ChatMessage, DemoStep, ScenarioPopup } from '@/engine/types'
 
 import { isStand, useApp } from './app-store'
 import { useUi } from './ui-store'
@@ -245,13 +245,46 @@ export function flush() {
   }
 }
 
+// ---------- прогресс прохода (без сети; на стенде то же делает сервер, services/demo.py) ----------
+const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v))
+const snapshot = (acc: Account): AccountSnapshot =>
+  clone({
+    persona: acc.persona,
+    transactions: acc.transactions,
+    outgoingPausedUntil: acc.outgoingPausedUntil,
+    lastIntercept: acc.lastIntercept,
+    goals: acc.goals,
+    evidence: acc.evidence,
+  })
+
+/** «Пройти заново»: счёт — к снимку перед прошлым проходом, опыт и пройденные истории остаются; новый снимок. */
+function beginLocalRun(scenarioId: string, personaId: string) {
+  useApp.getState().mutate((acc) => {
+    const prev = acc.scenarios?.[scenarioId]
+    if (prev?.before) Object.assign(acc, clone(prev.before))
+    acc.scenarios = { ...(acc.scenarios ?? {}), [scenarioId]: { before: snapshot(acc), completed: false } }
+  }, personaId)
+}
+
+/** Сценарий дошёл до финала: отметка «пройден» остаётся в счёте героя. */
+function markCompleted(scenarioId: string, personaId: string) {
+  if (isStand()) return // на стенде отметку ставит сервер, счёт перечитывается после шага
+  useApp.getState().mutate((acc) => {
+    const run = acc.scenarios?.[scenarioId]
+    if (run) run.completed = true
+    const key = `scenario:${scenarioId}`
+    if (!acc.done.includes(key)) acc.done.push(key)
+  }, personaId)
+}
+
 // ---------- управление ----------
 export function startScenario() {
   const personaId = useApp.getState().personaId
   if (!personaId || !SCENARIOS[personaId]) return
   clearTimers()
   handledStep = -1
-  if (!isStand()) useApp.getState().resetPersona(personaId) // на стенде счёт сбрасывает /api/demo/{id}/reset
+  // Деньги прошлого прохода откатываются, опыт и уровни остаются. На стенде — /api/demo/{id}/reset
+  if (!isStand()) beginLocalRun(personaId, personaId)
   set({
     scenarioId: personaId,
     stepIndex: 0,
@@ -276,8 +309,10 @@ export function advance() {
   set({ waiting: null, pending: null, ready: false })
   if (s.stepIndex >= s.stepsCount - 1) return
   const id = s.scenarioId
-  set({ stepIndex: s.stepIndex + 1 })
-  applyStep(s.stepIndex + 1).then(() => S().scenarioId === id && reveal())
+  const next = s.stepIndex + 1
+  set({ stepIndex: next })
+  applyStep(next).then(() => S().scenarioId === id && reveal())
+  if (next >= s.stepsCount - 1) markCompleted(id, SCENARIOS[id].persona_id)
 }
 
 /** «Пропустить шаг» */
@@ -302,6 +337,7 @@ export function finishScenario() {
   set({ waiting: null })
   const id = s.scenarioId
   applied.then(() => S().scenarioId === id && reveal())
+  markCompleted(id, SCENARIOS[id].persona_id) // дошли до финала раньше — сценарий тоже пройден
 }
 
 export function stopScenario() {

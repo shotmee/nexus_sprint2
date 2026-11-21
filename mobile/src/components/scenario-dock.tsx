@@ -66,14 +66,15 @@ export function ScenarioDock() {
   const messages = s.chat.slice(0, s.shown)
   const chatTitle = CHAT_TITLE[s.scenarioId] ?? 'Мессенджер'
 
-  // Главная кнопка: показать оставшиеся сообщения → «Дальше» → пропустить шаг, который ждёт действия
+  // Главная кнопка: показать оставшиеся сообщения → «Дальше». «Дальше» и для шага, который ждёт действия, —
+  // так понятнее, чем «Пропустить шаг» (как на сайте)
   const primary = revealing
     ? { label: 'Показать сразу', icon: 'next', onPress: revealAll, disabled: false }
     : canGoOn
       ? { label: 'Дальше', icon: 'send', onPress: advance, disabled: false }
       : last
         ? { label: 'Сценарий пройден', icon: 'check', onPress: () => {}, disabled: true }
-        : { label: 'Пропустить шаг', icon: 'next', onPress: skipStep, disabled: false }
+        : { label: 'Дальше', icon: 'next', onPress: skipStep, disabled: false }
 
   return (
     <Enter style={[styles.wrap, { top: insets.top + 6 }]}>

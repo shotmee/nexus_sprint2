@@ -1,4 +1,4 @@
-// Смена героя — шторка со всеми пятью персонажами. Вход за героя сбрасывает его счёт к исходному.
+// Смена героя — шторка со всеми пятью персонажами. Счёт и прогресс героя сохраняются между входами (сброс — в профиле).
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
@@ -39,7 +39,7 @@ export default function Accounts() {
     <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={[styles.root, { paddingBottom: insets.bottom + 18 }]}>
       <T variant="h2">Сменить героя</T>
       <T variant="small" muted style={{ marginTop: 4, marginBottom: 14 }}>
-        У каждого героя свой сценарий. Счёт при входе начинается с чистого листа.
+        У каждого героя свой сценарий. Счёт, опыт и пройденные истории сохраняются между входами.
       </T>
       {PERSONA_IDS.map((id, i) => {
         const p = RAW_PERSONAS[id]

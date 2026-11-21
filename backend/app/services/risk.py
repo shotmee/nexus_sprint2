@@ -187,5 +187,6 @@ def live_risk(account: Account) -> LiveRisk:
 
     score = round(min(score, 1.0), 2)
     return LiveRisk(
-        persona_id=account.persona.id, score=score, level=_level(score), signals=signals, profile=profile(account)
+        persona_id=account.persona.id, score=score, level=_level(score), signals=signals, profile=profile(account),
+        case_stopped=bool(account.last_intercept or frozen),
     )

@@ -150,8 +150,9 @@ export default function ScenarioPanel({ state, live, waiting, ready, onNext, onR
             Показать сразу <Icon name="next" size={18} />
           </button>
         ) : (
+          // «Дальше» и для шага, который ждёт действия (решение ariasokuss): так понятнее жюри, чем «Пропустить шаг»
           <button className="btn-primary flex-1" onClick={onNext} disabled={last}>
-            {last ? 'Сценарий пройден' : canGoOn ? 'Дальше' : 'Пропустить шаг'} {!last && <Icon name={canGoOn ? 'send' : 'next'} size={18} />}
+            {last ? 'Сценарий пройден' : 'Дальше'} {!last && <Icon name={canGoOn ? 'send' : 'next'} size={18} />}
           </button>
         )}
       </div>

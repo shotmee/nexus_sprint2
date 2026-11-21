@@ -75,7 +75,7 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
               : 'Операции совпадают с вашим обычным поведением'}
           </span>
         </div>
-        {live.level === 'high' && (
+        {live.case_stopped && (
           <div className="mt-3 text-[14px]">
             Стоимость кейса для банка: <s className="text-muted">{rub(STOP_COST.without.total)}</s>{' '}
             <b className="text-risk-low">{rub(STOP_COST.withStart.total)}</b> со «Стартом»
@@ -94,11 +94,13 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
 function BankSeesModal({ live, onClose }: { live: LiveRisk; onClose: () => void }) {
   const color = RISK_COLOR[live.level]
   const p = live.profile
-  const verdict = {
-    low: 'Всё спокойно: ваши операции похожи на обычные. Банк ничего не ограничивает.',
-    medium: 'Есть необычные операции. Банк предупреждает вас, но ничего не блокирует.',
-    high: 'Похоже на схему с дропами. Перевод таких денег дальше будет остановлен.',
-  }[live.level]
+  const verdict = live.case_stopped && live.level !== 'high'
+    ? 'Перевод остановлен, чужие деньги заморожены для возврата отправителю. Опасность миновала.'
+    : {
+        low: 'Всё спокойно: ваши операции похожи на обычные. Банк ничего не ограничивает.',
+        medium: 'Есть необычные операции. Банк предупреждает вас, но ничего не блокирует.',
+        high: 'Похоже на схему с дропами. Антифрод банка остановит перевод таких денег дальше.',
+      }[live.level]
 
   return (
     <Modal title="Что видит банк" onClose={onClose} width="max-w-[640px]">
@@ -120,7 +122,7 @@ function BankSeesModal({ live, onClose }: { live: LiveRisk; onClose: () => void 
         </div>
       </div>
 
-      {live.level === 'high' && <StopCostBlock />}
+      {live.case_stopped && <StopCostBlock />}
 
       {/* Сигналы */}
       <h4 className="mt-7 text-lg font-bold">Что насторожило</h4>
@@ -165,9 +167,10 @@ function BankSeesModal({ live, onClose }: { live: LiveRisk; onClose: () => void 
       )}
 
       {/* Правила */}
-      <h4 className="mt-7 text-lg font-bold">Как считается оценка</h4>
+      <h4 className="mt-7 text-lg font-bold">Какие сигналы видит банк</h4>
       <p className="mt-1 text-[14px] text-muted">
-        Баллы за каждое сработавшее правило складываются. Решение принимает алгоритм, а ассистент только объясняет его.
+        Оценку перевода считает модель CatBoost по этим и другим признакам; таблица — понятное объяснение сигналов
+        (и правила, на которых работает запасной режим без модели). Решение принимает алгоритм, ассистент только объясняет.
       </p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <RuleList title="1. Деньги пришли" sub="Помечаем, но не блокируем" rules={RULES.incoming} />

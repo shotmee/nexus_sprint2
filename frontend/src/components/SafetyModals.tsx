@@ -76,7 +76,9 @@ export function InterceptModal({ result, to, amount, onAction, onClose }: {
         <b>{rub(amount)}</b>
         <span className="text-muted"> → {to}</span>
       </div>
-      <p className="mt-4 text-[17px] font-semibold leading-snug">{it.text}</p>
+      {/* Вариант А (docs/tech/architecture_choice.md): останавливает антифрод банка, «Старт» объясняет и ведёт к выходу */}
+      <p className="mt-2 text-xs text-muted">Перевод остановил антифрод банка — «Старт» объясняет, что делать. В демо остановка — симуляция.</p>
+      <p className="mt-3 text-[17px] font-semibold leading-snug">{it.text}</p>
 
       {it.consequences.length > 0 && (
         <ul className="mt-3 space-y-1 rounded-2xl p-3.5 text-[14px] leading-snug" style={{ background: 'color-mix(in srgb, var(--color-risk-high) 8%, var(--color-surface))' }}>
@@ -220,13 +222,14 @@ const ACTION_LABEL: Record<string, string> = {
   logout_all: 'Выйти со всех устройств',
 }
 
-export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onComplete }: {
+export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onComplete, onKeyAction }: {
   persona: Persona
   txs: Transaction[]
   initialBranch?: SosBranch['id']
   onClose: () => void
   onChanged: () => void
   onComplete: () => void
+  onKeyAction?: (action: string) => void // главное действие выполнено (вернуть деньги) — сценарий может идти к итогу
 }) {
   const [branches, setBranches] = useState<SosBranch[]>([])
   const [branchId, setBranchId] = useState<SosBranch['id'] | null>(initialBranch ?? null)
@@ -270,6 +273,7 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
       }
       setDone((d) => ({ ...d, [i]: text }))
       onChanged()
+      if (action === 'return_funds' && !text.startsWith('Подозрительных')) onKeyAction?.(action)
     } catch (e) {
       setErrors((x) => ({ ...x, [i]: (e as Error).message }))
     } finally {
