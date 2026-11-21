@@ -6,6 +6,8 @@
 from datetime import datetime
 from statistics import median
 
+from app.services import audit
+
 # Названия событий — как в docs/business/metrics.md
 EVENTS = {
     "intercept_shown",  # показан экран перехвата
@@ -25,6 +27,9 @@ def log(account, name: str, **data) -> None:
     if name not in EVENTS:
         raise ValueError(f"Неизвестное событие {name}")
     account.events.append({"name": name, "at": datetime.now().isoformat(), "data": data})
+    # Журнал действий с цепочкой HMAC (Б6, C32): только тип, герой, уровень и код действия — без сумм и текста
+    level = "high" if name.startswith("intercept_") else data.get("risk")
+    audit.record(name, persona=account.persona.id, level=level, action=data.get("action"))
 
 
 def _rate(part: int, whole: int) -> float | None:

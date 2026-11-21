@@ -20,7 +20,7 @@ from app.schemas import (
     TransferResponse,
 )
 from app.security import access
-from app.services import metrics
+from app.services import audit, metrics
 from app.services import risk as risk_service
 from app.services.bank import bank
 from app.services.demo import engine
@@ -60,6 +60,7 @@ def reset_persona(persona_id: PathId, request: Request):
     _check(persona_id)
     access.require(request, persona_id)
     persona = bank.reset(persona_id).persona
+    audit.record("persona_reset", persona=persona_id)
     engine.publish_for_persona(persona_id)
     return persona
 

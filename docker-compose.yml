@@ -39,6 +39,7 @@ services:
       SITE_AUTH: ${SITE_AUTH:-false}
       SITE_USERS: ${SITE_USERS:-}
       AUTH_SECRET: ${AUTH_SECRET:-}
+      AUDIT_KEY: ${AUDIT_KEY:-}   # журнал действий (C32); пусто — случайный ключ до перезапуска
       COOKIE_SECURE: "false"   # http://localhost без сертификата
       # Swagger: http://localhost:8000/docs (ENV=dev по умолчанию; в prod выключен)
     volumes:
