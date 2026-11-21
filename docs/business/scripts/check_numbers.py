@@ -26,7 +26,7 @@ DEFAULT_TARGETS = [
     "README.md",
     "docs/pitch/sprint2_report.md",  # текст формы (Э9)
     "docs/pitch/form_answers.md",
-    "Старт_презентация.pptx",  # лежит в корне репозитория
+    "docs/pitch/Старт_презентация.pptx",
 ]
 # Устаревшие значения из плана Спринта 2 (П7). Числа — с границами, чтобы «1299» и «66,55» не ловились
 STALE = {
@@ -37,10 +37,11 @@ STALE = {
     "втрое": r"(?i)втрое",
     "миллисекунд": r"(?i)миллисекунд",
 }
-ID_RE = r"[A-ZА-ЯЁ]{1,4}(?:-[A-ZА-ЯЁ]{1,2})?-?\d{1,4}"  # N12, N-F04, N-C10 (формат numbers.md)
-ID_TAG = re.compile(rf"\[(?P<id>{ID_RE})\]")
+# ID реестра: «N-P01», «N-F14» (раздел и номер); короткий вид «N12», «C30» тоже принимаем
+ID = r"[A-ZА-ЯЁ]{1,4}(?:-[A-ZА-ЯЁ]{1,3})?-?\d{1,4}"
+ID_TAG = re.compile(rf"\[(?P<id>{ID})\]")
 NUMBER = r"\d{1,3}(?:[  ]\d{3})+(?:[,.]\d+)?|\d+(?:[,.]\d+)?"
-NUM_WITH_ID = re.compile(rf"(?P<num>{NUMBER})[^\[\n\d]{{0,25}}\[(?P<id>{ID_RE})\]")
+NUM_WITH_ID = re.compile(rf"(?P<num>{NUMBER})[^\[\n\d]{{0,25}}\[(?P<id>{ID})\]")
 NUM_WITH_UNIT = re.compile(rf"(?P<num>{NUMBER})\s?(?:%|₽|млн|млрд|тыс|раз|п\.\s?п\.)")
 
 
@@ -50,24 +51,29 @@ def norm(value: str) -> str:
     return v.rstrip("0").rstrip(".") if "." in v else v
 
 
-KNOWN: set[str] = set()  # все значения реестра, включая пессимистичный и оптимистичный сценарии
+def _value_columns(header: list[str]) -> list[int]:
+    """Столбцы со значением: «Значение», «Значение (П / Б / О)» или три сценария финмодели."""
+    cols = [i for i, h in enumerate(header) if h.lower().startswith(("значение", "пессимист", "базов", "оптимист"))]
+    return cols or [1]
 
 
-def load_registry(path: Path) -> dict[str, str]:
+def load_registry(path: Path) -> dict[str, set[str]]:
+    """ID → все числа из столбцов значения. В строке их бывает несколько («0,70 → 0,998», «27% → 2,3%»,
+    три сценария финмодели) — число рядом с ID должно совпасть с одним из них."""
     if not path.exists():
         return {}
-    registry = {}
+    registry: dict[str, set[str]] = {}
+    value_cols = [1]
     for line in path.read_text(encoding="utf-8").splitlines():
-        raw = [c.strip() for c in line.strip().strip("|").split("|")]
-        if len(raw) < 2 or not re.fullmatch(ID_RE, raw[0].strip("*`")):
+        cells = [c.strip().strip("*`").strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0] == "ID":
+            value_cols = _value_columns(cells)
             continue
-        # В таблицах «Пессимистичный | Базовый | Оптимистичный» актуальное значение — базовое, выделенное **жирным**
-        value_cell = next((c for c in raw[1:4] if c.startswith("**")), raw[1]).strip("*`")
-        m = re.search(NUMBER, value_cell)
-        if m:
-            registry[raw[0].strip("*`")] = norm(m.group(0))
-        for c in raw[1:4]:
-            KNOWN.update(norm(x) for x in re.findall(NUMBER, c.strip("*`")))
+        if len(cells) < 2 or not re.fullmatch(ID, cells[0]):
+            continue
+        values = {norm(m.group(0)) for i in value_cols if i < len(cells) for m in re.finditer(NUMBER, cells[i])}
+        if values:
+            registry[cells[0]] = values
     return registry
 
 
@@ -95,7 +101,7 @@ def read_text(path: Path) -> list[str]:
 
 
 def check(paths: list[Path], registry: dict[str, str], strict: bool) -> int:
-    current = set(registry.values()) | KNOWN
+    current = set().union(*registry.values()) if registry else set()
     problems = 0
     for path in paths:
         if not path.exists():
@@ -114,9 +120,9 @@ def check(paths: list[Path], registry: dict[str, str], strict: bool) -> int:
                 if want is None:
                     problems += 1
                     print(f"НЕТ ID    {rel}:{n}: [{m.group('id')}] нет в реестре → {line.strip()[:140]}")
-                elif norm(m.group("num")) != want:
+                elif norm(m.group("num")) not in want:
                     problems += 1
-                    print(f"РАСХОДИТСЯ {rel}:{n}: {m.group('num')} [{m.group('id')}], в реестре {want}")
+                    print(f"РАСХОДИТСЯ {rel}:{n}: {m.group('num')} [{m.group('id')}], в реестре {' / '.join(sorted(v.replace('.', ',') for v in want))}")
             if strict and registry:
                 for m in NUM_WITH_UNIT.finditer(line):
                     if norm(m.group("num")) not in current:
@@ -133,7 +139,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     registry = load_registry(args.registry)
-    if not registry:
+    if registry:
+        print(f"Реестр: {len(registry)} ID", file=sys.stderr)
+    else:
         print(f"! Реестр {args.registry} пуст или не найден — проверяю только устаревшие значения", file=sys.stderr)
     paths = [Path(f).resolve() for f in args.files] if args.files else [ROOT / f for f in DEFAULT_TARGETS]
     problems = check(paths, registry, args.strict)
