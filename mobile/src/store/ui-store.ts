@@ -16,6 +16,8 @@ export interface PushData {
 export interface BitMessage {
   role: 'bot' | 'user'
   text: string
+  /** Ответ сервера (режим «Стенд»). Только такие реплики Бита уходят обратно в историю диалога — см. bank.ask */
+  server?: boolean
 }
 
 export interface InterceptPayload {

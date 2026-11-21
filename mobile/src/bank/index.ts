@@ -5,12 +5,14 @@
 // Щит сюда не входит: он всегда на телефоне (engine/shield), текст переписки не покидает устройство.
 import { fetchAccount } from '@/api/account'
 import { api, ApiError } from '@/api/client'
+import { reply } from '@/engine/assistant'
 import { suspiciousIncoming } from '@/engine/bank'
 import { QUEST } from '@/engine/content'
 import { liveRisk as localLiveRisk } from '@/engine/risk'
 import * as svc from '@/engine/services'
-import type { Account, Goal, Lesson, LiveRisk, OperationResult, TransferResult } from '@/engine/types'
+import type { Account, AssistantReply, Goal, Lesson, LiveRisk, OperationResult, TransferResult } from '@/engine/types'
 import { getAccount, useApp } from '@/store/app-store'
+import type { BitMessage } from '@/store/ui-store'
 
 const isStand = () => useApp.getState().mode === 'stand'
 
@@ -191,6 +193,25 @@ export async function activatePushkin(): Promise<{ message: string; gained: numb
   if (!isStand()) return local((acc) => svc.activatePushkin(acc))
   const { r, gained } = await remote((id) => api.pushkinActivate(id))
   return { message: r.message, gained }
+}
+
+// ---------- Бит ----------
+/**
+ * Ответ Бита. Без сети — правила на телефоне; на стенде — POST /api/assistant/chat: правила или LLM в контуре
+ * с маскированием и проверкой ответа (C14, C15, C51), без имён в контексте (C63).
+ * В историю уходят только реплики клиента и прежние ответы сервера, не больше 6 (C38). Реплики, которые написало само
+ * приложение, — приветствие с именем героя, «Вам пришло … от «Иван К.»» — остаются на телефоне: иначе имена
+ * попали бы в LLM через историю.
+ */
+export async function ask(text: string, history: BitMessage[]): Promise<AssistantReply> {
+  const acc = getAccount()
+  if (!acc) return { reply: 'Сначала выберите героя.', suggestions: [], action: null }
+  if (!isStand()) return reply(acc, text)
+  const past = history
+    .filter((m) => m.role === 'user' || m.server)
+    .map((m) => ({ role: m.role === 'user' ? ('user' as const) : ('assistant' as const), text: m.text }))
+  const r = await api.assistant(acc.persona.id, text, past)
+  return { reply: r.reply, suggestions: r.suggestions, action: r.action }
 }
 
 // ---------- Риск «прямо сейчас» и метрики ----------

@@ -1,4 +1,5 @@
 // Щит: проверка подозрительного сообщения прямо на телефоне — классификатор TF-IDF + логрег и признаки схемы.
+// В обоих режимах, и на стенде тоже: текст переписки не уходит на сервер (сюда намеренно не подключён src/api).
 import * as Clipboard from 'expo-clipboard'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'

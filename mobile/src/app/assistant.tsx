@@ -1,15 +1,17 @@
-// Бит — помощник раздела «Старт». Отвечает по правилам на телефоне: без сети и без LLM.
+// Бит — помощник раздела «Старт». Без сети отвечает по правилам на телефоне, на стенде — сервер (src/bank: ask).
 import { router } from 'expo-router'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { Bubble, ChatHeader, TypingDots } from '@/components/chat'
 import { Mascot } from '@/components/mascot'
 import { Icon } from '@/components/ui/icon'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
-import { reply } from '@/engine/assistant'
-import { getAccount } from '@/store/app-store'
+import type { AssistantReply } from '@/engine/types'
+import { isStand, useApp } from '@/store/app-store'
 import { lastRecruiterMessage } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { fonts } from '@/theme/tokens'
@@ -32,6 +34,7 @@ export default function Assistant() {
   const ask = useUi((s) => s.bitAsk)
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
+  const stand = useApp((s) => s.mode === 'stand')
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null)
 
   useEffect(() => {
@@ -42,18 +45,26 @@ export default function Assistant() {
     if (!text.trim()) return
     if (ACTIONS[text]) return openAction(ACTIONS[text])
     const ui = useUi.getState()
+    const history = ui.bit // до текущего вопроса
     ui.addBit({ role: 'user', text })
     setInput('')
     setTyping(true)
-    setTimeout(() => {
-      const acc = getAccount()
-      const r = acc ? reply(acc, text) : { reply: 'Сначала выберите героя.', suggestions: [], action: null }
-      setTyping(false)
-      ui.addBit({ role: 'bot', text: r.reply })
-      ui.setBitSuggestions(
-        r.action === 'open_sos' ? ['Открыть «Безопасный выход»', ...r.suggestions.filter((s) => !s.startsWith('Открыть'))] : r.suggestions,
-      )
-    }, 650)
+    const started = Date.now()
+    const fromServer = isStand()
+    bank
+      .ask(text, history)
+      .then((r) => ({ r, server: fromServer }))
+      .catch((e): { r: AssistantReply; server: boolean } => ({ r: { reply: errorText(e), suggestions: [], action: null }, server: false }))
+      .then(({ r, server }) => {
+        // «Печатает…» хотя бы 650 мс — ответ по правилам приходит мгновенно
+        setTimeout(() => {
+          setTyping(false)
+          ui.addBit({ role: 'bot', text: r.reply, server })
+          ui.setBitSuggestions(
+            r.action === 'open_sos' ? ['Открыть «Безопасный выход»', ...r.suggestions.filter((s) => !s.startsWith('Открыть'))] : r.suggestions,
+          )
+        }, Math.max(0, 650 - (Date.now() - started)))
+      })
   }
 
   // Вопрос «Спросить Бита» из окна сценария — задаём его сразу
@@ -71,7 +82,7 @@ export default function Assistant() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: c.page }]}>
-      <ChatHeader title="Бит" subtitle="Помощник «Старта» · отвечает сразу" avatar={<Mascot size={40} />} />
+      <ChatHeader title="Бит" subtitle={stand ? 'Помощник «Старта» · отвечает стенд' : 'Помощник «Старта» · отвечает сразу'} avatar={<Mascot size={40} />} />
       <ScrollView ref={scroll} contentContainerStyle={styles.list}>
         {messages.map((m, i) => (
           <Bubble key={i} mine={m.role === 'user'} tint={m.role === 'user' ? c.brand : undefined}>
