@@ -3,6 +3,8 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { AmountInput, Label } from '@/components/forms'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Icon } from '@/components/ui/icon'
@@ -10,8 +12,6 @@ import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { rub } from '@/engine/format'
-import * as svc from '@/engine/services'
-import { useApp } from '@/store/app-store'
 import { useUi } from '@/store/ui-store'
 import { alpha, useTheme } from '@/theme/use-theme'
 
@@ -29,9 +29,18 @@ export default function Pay() {
   const [shop, setShop] = useState(SHOPS[0])
   const [amount, setAmount] = useState(String(SHOPS[0].amount))
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
 
-  const submit = () => {
-    const r = useApp.getState().mutate((acc) => svc.pay(acc, shop.merchant, shop.category, Number(amount)))
+  const submit = async () => {
+    setBusy(true)
+    let r: Awaited<ReturnType<typeof bank.pay>>
+    try {
+      r = await bank.pay(shop.merchant, shop.category, Number(amount))
+    } catch (e) {
+      return setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
     if (r.status === 'rejected') return setError(r.message)
     router.back()
     useUi.getState().notify(`Оплачено: ${shop.merchant}, ${rub(Number(amount))}`)
@@ -41,7 +50,7 @@ export default function Pay() {
     <SheetScreen
       title="Оплатить покупку"
       icon="bag"
-      footer={<Button title={`Оплатить ${Number(amount) ? rub(Number(amount)) : ''}`} disabled={!Number(amount)} onPress={submit} />}
+      footer={<Button title={`Оплатить ${Number(amount) ? rub(Number(amount)) : ''}`} disabled={!Number(amount)} loading={busy} onPress={submit} />}
     >
       <Label>Где</Label>
       <View style={styles.grid}>

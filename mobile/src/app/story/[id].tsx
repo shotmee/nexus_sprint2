@@ -9,6 +9,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useS
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
+import * as bank from '@/bank'
 import { Glow } from '@/components/glow'
 import { StoryArt, storyTheme } from '@/components/story-art'
 import { Icon } from '@/components/ui/icon'
@@ -16,7 +17,6 @@ import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { LESSONS } from '@/engine/content'
-import * as svc from '@/engine/services'
 import { useApp } from '@/store/app-store'
 import { onStoryFinished } from '@/store/scenario-store'
 import { fonts, palette } from '@/theme/tokens'
@@ -79,10 +79,15 @@ export default function StoryViewer() {
   // На финальном слайде начисляем XP один раз за историю
   useEffect(() => {
     if (!isFinal || gained !== null) return
-    const xp = useApp.getState().mutate((acc) => svc.awardLesson(acc, story))
-    setGained(xp)
-    if (xp && Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
-    onStoryFinished()
+    setGained(0) // начисление идёт один раз, даже пока стенд отвечает
+    bank
+      .awardLesson(story)
+      .catch(() => 0)
+      .then((xp) => {
+        setGained(xp)
+        if (xp && Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {})
+        onStoryFinished()
+      })
   }, [gained, isFinal, story])
 
   // Иллюстрация «парит»; на вопросе и награде уменьшается

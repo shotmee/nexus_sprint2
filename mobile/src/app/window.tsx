@@ -7,15 +7,17 @@ import { ActivityIndicator, Platform, ScrollView, StyleSheet, View } from 'react
 import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
+import { useLiveRisk } from '@/bank/use-live-risk'
 import { Icon } from '@/components/ui/icon'
 import { Button, Progress, TextButton } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
 import { suspiciousIncoming } from '@/engine/bank'
 import { rub } from '@/engine/format'
-import { liveRisk } from '@/engine/risk'
 import * as svc from '@/engine/services'
 import type { Goal, ScenarioPopup } from '@/engine/types'
-import { useAccount, useApp } from '@/store/app-store'
+import { useAccount } from '@/store/app-store'
 import {
   closePopup,
   consumePopup,
@@ -92,15 +94,16 @@ export default function ScenarioWindowScreen() {
   const popup = useScenario((s) => s.popup)
   const acc = useAccount()
   const [stage, setStage] = useState<'offer' | 'waiting' | 'error'>('offer')
+  const liveNow = useLiveRisk()
 
   // Если окно закрыть жестом или крестиком, сценарий решает, что дальше (RouteWatcher в _layout.tsx)
 
-  if (!popup || !acc) return null
+  if (!popup || !acc || !liveNow) return null
   const ui = useUi.getState()
-  const live = liveRisk(acc)
+  const live = liveNow
   const incoming = suspiciousIncoming(acc)
 
-  const go = (fn: () => void) => {
+  const go = (fn: () => void | Promise<void>) => {
     consumePopup()
     fn()
   }
@@ -108,12 +111,16 @@ export default function ScenarioWindowScreen() {
 
   const act = {
     returnFunds: () =>
-      go(() => {
-        const r = useApp.getState().mutate((a) => svc.returnFunds(a))
-        const gained = useApp.getState().mutate((a) => svc.awardAction(a, 'safe_exit'))
+      go(async () => {
         router.back()
-        if (r) ui.notify(`Заморожено ${rub(r.frozen)} — банк вернёт деньги отправителю`)
-        ui.celebrateXp(gained)
+        try {
+          const r = await bank.returnFunds()
+          const gained = await bank.awardAction('safe_exit')
+          if (r) ui.notify(`Заморожено ${rub(r.frozen)} — банк вернёт деньги отправителю`)
+          ui.celebrateXp(gained)
+        } catch (e) {
+          ui.notify(errorText(e))
+        }
         finishScenario()
       }),
     openTransfer: () =>
@@ -148,7 +155,7 @@ export default function ScenarioWindowScreen() {
     // В демо родитель «подтверждает» сам через секунду; в ВТБ — запрос в его ВТБ Онлайн
     await new Promise((r) => setTimeout(r, 1300))
     try {
-      const r = useApp.getState().mutate((a) => svc.migrateBridge(a))
+      const r = await bank.migrateBridge(true)
       go(() => {
         router.back()
         ui.notify(r.message)
@@ -160,9 +167,9 @@ export default function ScenarioWindowScreen() {
     }
   }
 
-  const activatePushkin = () => {
+  const activatePushkin = async () => {
     try {
-      const r = useApp.getState().mutate((a) => svc.activatePushkin(a))
+      const r = await bank.activatePushkin()
       go(() => {
         router.back()
         ui.notify(r.message)
@@ -170,7 +177,7 @@ export default function ScenarioWindowScreen() {
         onChannelAction('pushkin')
       })
     } catch (e) {
-      ui.notify((e as Error).message)
+      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -185,13 +192,10 @@ export default function ScenarioWindowScreen() {
     }
   }
 
-  const depositGoal = () => {
+  const depositGoal = async () => {
     const p = plan()
     try {
-      const r = useApp.getState().mutate((a) => {
-        const goal = a.goals.find((g) => g.title === p.title) ?? svc.createGoal(a, p.title, p.target)
-        return svc.deposit(a, goal.id, p.amount)
-      })
+      const r = await bank.depositToGoal(p.title, p.target, p.amount)
       go(() => {
         router.back()
         ui.notify(r.message)
@@ -199,7 +203,7 @@ export default function ScenarioWindowScreen() {
         onChannelAction('goal')
       })
     } catch (e) {
-      ui.notify((e as Error).message)
+      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 

@@ -1,9 +1,9 @@
 // Забота: «Безопасный выход», Щит, Бит, «Что видит банк» и что грозит по закону — помощь 24/7.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useLiveRisk } from '@/bank/use-live-risk'
 import { BankSeesCard } from '@/components/finance'
 import { LegalNote } from '@/components/legal-note'
 import { Mascot } from '@/components/mascot'
@@ -13,7 +13,6 @@ import { Card, SectionHeader } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { LEGAL } from '@/engine/content'
-import { liveRisk } from '@/engine/risk'
 import { useAccount } from '@/store/app-store'
 import { lastRecruiterMessage } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
@@ -26,7 +25,7 @@ export default function Care() {
   const acc = useAccount()
   const bit = useUi((s) => s.bit)
   const unread = useUi((s) => s.bitUnread)
-  const live = useMemo(() => (acc ? liveRisk(acc) : null), [acc])
+  const live = useLiveRisk()
   if (!acc || !live) return null
   const lastBot = [...bit].reverse().find((m) => m.role === 'bot')?.text
 

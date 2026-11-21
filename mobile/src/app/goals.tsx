@@ -2,6 +2,8 @@
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { Field, Label } from '@/components/forms'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Icon } from '@/components/ui/icon'
@@ -9,8 +11,7 @@ import { Button, Progress } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { rub } from '@/engine/format'
-import * as svc from '@/engine/services'
-import { useAccount, useApp } from '@/store/app-store'
+import { useAccount } from '@/store/app-store'
 import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
@@ -24,21 +25,25 @@ export default function Goals() {
   if (!acc) return null
   const ui = useUi.getState()
 
-  const put = (goalId: string, amount: number) => {
+  const put = async (goalId: string, amount: number) => {
     try {
-      const r = useApp.getState().mutate((a) => svc.deposit(a, goalId, amount))
+      const r = await bank.deposit(goalId, amount)
       ui.notify(r.message)
       ui.celebrateXp(r.gained)
     } catch (e) {
-      ui.notify((e as Error).message)
+      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
-  const create = () => {
+  const create = async () => {
     if (!title.trim() || !(Number(target) > 0)) return
-    useApp.getState().mutate((a) => svc.createGoal(a, title.trim(), Number(target)))
-    setTitle('')
-    setTarget('')
+    try {
+      await bank.createGoal(title.trim(), Number(target))
+      setTitle('')
+      setTarget('')
+    } catch (e) {
+      ui.notify(errorText(e))
+    }
   }
 
   return (
