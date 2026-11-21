@@ -3,7 +3,7 @@
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -15,7 +15,7 @@ import { Enter } from '@/components/ui/enter'
 import { Button, TextButton } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
 import { useApp } from '@/store/app-store'
-import { chooseOffline, standLogin } from '@/store/session'
+import { chooseOffline, continueStand, resumeStand, standLogin } from '@/store/session'
 import { stagger } from '@/theme/motion'
 import { fonts } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
@@ -30,6 +30,14 @@ export default function Login() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // Веб-версия на стенде: вход на сайт уже выполнен — предлагаем продолжить без пароля
+  const [already, setAlready] = useState<{ user: string | null } | null>(null)
+  const web = Platform.OS === 'web'
+
+  useEffect(() => {
+    if (!web) return
+    resumeStand().then((user) => user !== undefined && setAlready({ user }))
+  }, [web])
 
   // Экран тёмный в любой теме — значит, статус-бар светлый
   useFocusEffect(
@@ -86,7 +94,27 @@ export default function Login() {
             </T>
           </Enter>
 
-          <Enter delay={stagger(1)} style={[styles.card, { backgroundColor: cardBg }]}>
+          {already ? (
+            <Enter delay={stagger(1)} style={[styles.card, { backgroundColor: cardBg }]}>
+              <T variant="h3">Вы уже на стенде</T>
+              <T variant="small" muted style={{ marginTop: 4 }}>
+                {already.user ? `Вход выполнен: ${already.user}.` : 'Вход на этом стенде не нужен.'} Счёт и проверки — на сервере, Щит — на
+                телефоне.
+              </T>
+              <Button
+                kind="gradient"
+                title="Продолжить"
+                icon="send"
+                style={{ marginTop: 14 }}
+                onPress={() => {
+                  continueStand(already.user)
+                  router.replace('/welcome')
+                }}
+              />
+            </Enter>
+          ) : null}
+
+          <Enter delay={stagger(1)} style={[styles.card, { backgroundColor: cardBg }, already ? { display: 'none' } : null]}>
             <T variant="h3">Стенд команды</T>
             <T variant="small" muted style={{ marginTop: 4 }}>
               Деньги, перехват, «Безопасный выход», Бит и сценарий — на сервере. Щит проверяет переписку на телефоне: её текст
@@ -136,7 +164,9 @@ export default function Login() {
               </View>
             ) : null}
             <Button kind="gradient" title="Войти на стенд" icon="send" onPress={submit} disabled={!canLogin} loading={busy} style={{ marginTop: 14 }} />
-            <TextButton title={showUrl ? 'Скрыть адрес стенда' : `Стенд: ${url.replace(/^https?:\/\//, '')} · изменить`} onPress={() => setShowUrl((v) => !v)} />
+            {web ? null : (
+              <TextButton title={showUrl ? 'Скрыть адрес стенда' : `Стенд: ${url.replace(/^https?:\/\//, '')} · изменить`} onPress={() => setShowUrl((v) => !v)} />
+            )}
           </Enter>
 
           <Enter delay={stagger(2)} style={[styles.card, { backgroundColor: cardBg }]}>
@@ -148,7 +178,9 @@ export default function Login() {
           </Enter>
 
           <T variant="caption" color={alpha('#ffffff', 0.55)} center style={{ marginTop: 16, paddingHorizontal: 12 }}>
-            Пароль не сохраняется на телефоне, вход живёт до закрытия приложения. Данные синтетические. Это не юридическая консультация.
+            {web
+              ? 'Пароль не сохраняется. Вход на стенд действует 12 часов или до «Выйти». Данные синтетические. Это не юридическая консультация.'
+              : 'Пароль не сохраняется на телефоне, вход живёт до закрытия приложения. Данные синтетические. Это не юридическая консультация.'}
           </T>
         </ScrollView>
       </KeyboardAvoidingView>

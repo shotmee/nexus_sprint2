@@ -1,0 +1,30 @@
+<!doctype html>
+<!--
+  Шаблон веб-версии приложения (npx expo export --platform web). Она раздаётся со стенда по адресу /app/ — для iPhone
+  как приложение на экране «Домой» (PWA), см. mobile/README.md. Пути — от /app/, сборка с EXPO_WEB_BASE_URL=/app.
+  Встроенных <style> и <script> нет: CSP стенда разрешает только файлы с того же адреса (C36), а <style>, которые
+  создаёт react-native-web, получают одноразовый nonce (nonce.js).
+-->
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>%WEB_TITLE%</title>
+    <!-- content: nginx подставляет одноразовый nonce ответа (sub_filter); nonce.js ставит его на <style> из react-native-web -->
+    <meta name="csp-nonce" content="__CSP_NONCE__" />
+    <script src="/app/nonce.js"></script>
+    <link rel="stylesheet" href="/app/web.css" />
+    <link rel="manifest" href="/app/manifest.json" crossorigin="use-credentials" />
+    <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Старт" />
+    <meta name="format-detection" content="telephone=no" />
+  </head>
+
+  <body>
+    <noscript>Чтобы открыть «Старт», включите JavaScript.</noscript>
+    <div id="root"></div>
+  </body>
+</html>

@@ -1,0 +1,8 @@
+# Docker-сборка веб-версии (frontend/Dockerfile.prod): зависимости ставит npm ci, чужие сборки и .env не нужны
+node_modules
+.expo
+dist
+web-build
+.env
+.env.*
+!.env.example

@@ -1,9 +1,10 @@
 // Вход на стенд, вход за героя, сброс. В режиме «Стенд» — как на сайте (AccountPicker.tsx): сессия героя
 // (POST /api/session, C30/C53) и сброс его счёта на сервере; в режиме «Демо без сети» — сброс на телефоне.
 import { router } from 'expo-router'
+import { Platform } from 'react-native'
 
 import { fetchAccount } from '@/api/account'
-import { api, closeSession, configureApi, login, logout, openSession } from '@/api/client'
+import { api, closeSession, configureApi, DEFAULT_API_URL, existingLogin, login, logout, openSession } from '@/api/client'
 import { START_SUGGESTIONS } from '@/engine/assistant'
 import { RAW_PERSONAS } from '@/engine/content'
 
@@ -22,9 +23,9 @@ configureApi({
   },
 })
 
-/** Адрес стенда из настроек — до первого запроса (после чтения AsyncStorage). */
+/** Адрес стенда из настроек — до первого запроса (после чтения AsyncStorage). В браузере — всегда адрес страницы. */
 export function applyApiUrl() {
-  configureApi({ baseUrl: useApp.getState().apiUrl })
+  configureApi({ baseUrl: Platform.OS === 'web' ? DEFAULT_API_URL : useApp.getState().apiUrl })
 }
 
 /** Вход на стенд: логин и пароль уходят только в запрос входа и нигде не сохраняются. */
@@ -32,6 +33,17 @@ export async function standLogin(apiUrl: string, username: string, password: str
   useApp.getState().setApiUrl(apiUrl)
   applyApiUrl()
   const user = await login(username, password)
+  useApp.getState().setMode('stand', user)
+}
+
+/** Веб-версия: вход на сайт стенда уже выполнен — режим «Стенд» без пароля. Возвращает логин или undefined. */
+export async function resumeStand(): Promise<string | null | undefined> {
+  applyApiUrl()
+  const user = await existingLogin().catch(() => undefined)
+  return user
+}
+
+export function continueStand(user: string | null) {
   useApp.getState().setMode('stand', user)
 }
 

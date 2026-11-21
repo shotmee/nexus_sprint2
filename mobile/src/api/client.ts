@@ -5,6 +5,8 @@
 // Защита та же, что у сайта: вход на стенд (C54), сессия героя на каждый запрос к его данным (C30, C53), лимиты
 // частоты (C31). Нативный fetch не шлёт заголовок Origin, поэтому проверка CSRF (C59) приложение пропускает —
 // она защищает браузер от чужих сайтов, а у приложения нет чужих страниц.
+import { Platform } from 'react-native'
+
 import { clearCookies, cookieHeader, dropCookie, hasCookie, storeSetCookie } from './cookies'
 import type {
   AuthStatus,
@@ -27,8 +29,14 @@ import type {
 } from './types'
 import type { Lesson } from '@/engine/types'
 
-/** Адрес стенда по умолчанию: EXPO_PUBLIC_API_URL из mobile/.env (Expo подставляет при сборке), иначе — стенд команды. */
-export const DEFAULT_API_URL = normalizeUrl(process.env.EXPO_PUBLIC_API_URL || 'https://nexus-start.ru')
+// Веб-версия (PWA для iPhone) раздаётся со стенда по адресу /app/: API — на том же адресе, cookie хранит браузер
+const WEB = Platform.OS === 'web'
+
+/** Адрес стенда по умолчанию: EXPO_PUBLIC_API_URL из mobile/.env (Expo подставляет при сборке), в браузере — адрес
+ *  страницы, иначе — стенд команды. */
+export const DEFAULT_API_URL = normalizeUrl(
+  process.env.EXPO_PUBLIC_API_URL || (WEB && typeof window !== 'undefined' ? window.location.origin : 'https://nexus-start.ru'),
+)
 const TIMEOUT_MS = 15_000
 
 export function normalizeUrl(url: string): string {
@@ -37,8 +45,8 @@ export function normalizeUrl(url: string): string {
 }
 
 let baseUrl = DEFAULT_API_URL
-// true — платформа не отдала Set-Cookie, работаем через системное хранилище cookie (см. cookies.ts)
-let nativeCookies = false
+// true — cookie хранит платформа: в браузере всегда, в приложении — если она не отдала Set-Cookie (см. cookies.ts)
+let nativeCookies = WEB
 let onAuthRequired: (() => void) | null = null
 
 export function configureApi(opts: { baseUrl?: string; onAuthRequired?: () => void }) {
@@ -147,17 +155,28 @@ export const authStatus = () => get<AuthStatus>('/api/auth/status')
  */
 export async function login(username: string, password: string): Promise<string | null> {
   forgetLogin()
-  nativeCookies = false
+  nativeCookies = WEB
   const status = await authStatus()
   if (!status.enabled) return null
   const body = { username: username.trim(), password }
   const r = await post<{ user: string }>('/api/auth/login', body)
-  if (!hasCookie('start_auth')) {
+  if (!nativeCookies && !hasCookie('start_auth')) {
     // Платформа спрятала Set-Cookie: входим ещё раз, уже с системным хранилищем cookie
     nativeCookies = true
     await post<{ user: string }>('/api/auth/login', body)
   }
   return r.user
+}
+
+/**
+ * Веб-версия на стенде: если вход на сайт уже выполнен (cookie браузера), продолжаем без пароля.
+ * Возвращает логин, null — вход на стенде выключен, undefined — нужно войти. В приложении — всегда undefined.
+ */
+export async function existingLogin(): Promise<string | null | undefined> {
+  if (!WEB) return undefined
+  const status = await authStatus()
+  if (!status.enabled) return null
+  return status.user ?? undefined
 }
 
 export async function logout(): Promise<void> {

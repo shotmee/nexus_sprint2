@@ -70,6 +70,9 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile.prod
+      # Веб-версия мобильного приложения (/app/) собирается из mobile/ (Docker Compose 2.17+)
+      additional_contexts:
+        mobile: ./mobile
     ports:
       # С Caddy на этом же сервере: BIND=127.0.0.1 PORT=8080 — тогда снаружи открыт только HTTPS Caddy
       - "${BIND:-0.0.0.0}:${PORT:-80}:8080"
