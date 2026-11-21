@@ -134,7 +134,7 @@ export default function ScenarioPanel({ state, live, waiting, onNext, onRestart,
           <Icon name="reset" size={18} /> Сначала
         </button>
         <button className="btn-primary flex-1" onClick={onNext} disabled={last}>
-          {last ? 'Сценарий пройден' : 'Пропустить шаг'} {!last && <Icon name="next" size={18} />}
+          {last ? 'Сценарий пройден' : 'Дальше'} {!last && <Icon name="next" size={18} />}
         </button>
       </div>
     </aside>

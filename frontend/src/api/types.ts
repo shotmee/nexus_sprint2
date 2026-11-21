@@ -97,6 +97,7 @@ export interface LiveRisk {
   level: RiskLevel
   signals: string[]
   profile: Profile | null
+  case_stopped?: boolean // был стоп: перевод остановлен или деньги заморожены — показываем стоимость кейса (П5)
 }
 
 export interface DemoState {

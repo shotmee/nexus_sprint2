@@ -133,6 +133,8 @@ class LiveRisk(BaseModel):
     level: RiskLevel
     signals: list[str]
     profile: Profile | None = None
+    # Был ли по клиенту стоп: перевод остановлен или деньги заморожены — панель показывает стоимость кейса (П5)
+    case_stopped: bool = False
 
 
 class HistoryItem(BaseModel):
