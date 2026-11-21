@@ -873,3 +873,31 @@ def test_c60_nginx_rejects_odd_host_with_400():
     for bad in ("x?", "x#", "x/", "localhost/", "localhost?a=", "x y", "", "x:", "x:123456", "[::1]", "user@host",
                 "host\\evil", "x%2F", "x_y", "хост.рф"):
         assert not allowed.search(bad), f"nginx пропустил бы Host {bad!r}"
+
+
+# C64. «Входы на стенд записываются в журнал: успешный вход — логин и IP, выход — логин.
+# При неудачном входе логин не пишется, только IP». Проверяем, что строка доходит до вывода контейнера (stderr),
+# а не только создаётся: без настройки журнала Python молча выбрасывает записи уровня INFO.
+def test_c64_logins_reach_container_log(auth_on):
+    import io
+    import logging
+
+    handlers = [h for h in logging.getLogger("app").handlers if isinstance(h, logging.StreamHandler)]
+    assert handlers, "у журнала приложения нет вывода — записи INFO теряются"
+    assert logging.getLogger("app.security.auth").isEnabledFor(logging.INFO)
+    buf = io.StringIO()
+    old = handlers[0].setStream(buf)
+    try:
+        client = new_client()
+        assert login(client).status_code == 200
+        assert login(client, username="jury", password="неверный-пароль-c64").status_code == 401
+        client.post("/api/auth/logout")
+    finally:
+        handlers[0].setStream(old)
+    err = buf.getvalue()
+    assert "Вход на стенд: «jury»" in err, "успешный вход не попал в журнал"
+    assert "Выход со стенда: «jury»" in err, "выход не попал в журнал"
+    assert "Неудачный вход с" in err, "неудачный вход не попал в журнал"
+    assert "неверный-пароль-c64" not in err  # пароль никогда не пишется
+    failed = [line for line in err.splitlines() if "Неудачный вход" in line]
+    assert failed and all("jury" not in line for line in failed), "при неудачном входе логин не пишется"

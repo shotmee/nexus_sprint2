@@ -1,3 +1,4 @@
+import logging
 import threading
 from urllib.parse import urlsplit
 
@@ -14,6 +15,25 @@ from app.services import pii, store
 from app.services.bank import bank
 
 pii.install_log_filter()  # ПДн не попадают в журнал приложения (docs/security/claims.md)
+
+
+def _configure_app_logging() -> None:
+    """Журнал приложения в stdout контейнера, уровень INFO (C64: входы на стенд, предупреждения безопасности).
+
+    Без этого Python выводит только WARNING и выше, и строки «Вход на стенд: …» молча терялись. Маскировка ПДн
+    (C50) срабатывает раньше — при создании записи, — поэтому в вывод попадает уже маскированный текст.
+    """
+    for name in ("app", "start"):
+        logger = logging.getLogger(name)
+        if not logger.handlers:
+            handler = logging.StreamHandler()
+            handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+            logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+
+
+_configure_app_logging()
 
 # В prod схема API и Swagger не публикуются (docs/security/claims.md, C36)
 _docs = {} if settings.env != "prod" else {"docs_url": None, "redoc_url": None, "openapi_url": None}
