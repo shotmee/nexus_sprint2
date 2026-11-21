@@ -44,7 +44,14 @@ chmod 600 .env
 
 # 4. Запуск: nginx слушает только localhost:8080, наружу — HTTPS через Caddy
 docker compose -f docker-compose.prod.yml up -d --build
-echo 'start.example.ru { reverse_proxy localhost:8080 }' | sudo tee /etc/caddy/Caddyfile
+# header -Server: наружу не видно, на чём работает стенд (Caddy и nginx)
+printf 'start.example.ru {
+	header -Server
+	reverse_proxy localhost:8080 {
+		header_down -Server
+	}
+}
+' | sudo tee /etc/caddy/Caddyfile
 sudo systemctl reload caddy
 
 # 5. Файрвол: снаружи только SSH и HTTPS (и 80 — Caddy нужен для выпуска сертификата)
