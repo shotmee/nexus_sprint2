@@ -26,12 +26,12 @@ cp .env.example .env
 docker build -t start-backend backend
 docker run --rm -it start-backend python -m app.security.users add jury --generate
 #   → в консоли пароль (покажется один раз — сразу передайте жюри) и строка jury=scrypt:...
-docker run --rm -it start-backend python -m app.security.users add team --generate   # логин для команды
+docker run --rm -it start-backend python -m app.security.users add <логин> --generate  # по логину на каждого из команды
 docker run --rm start-backend python -m app.security.users secret                   # AUTH_SECRET=...
 openssl rand -hex 24                                                                  # пароль базы
 nano .env
 #   POSTGRES_PASSWORD=<openssl rand -hex 24>
-#   SITE_USERS=jury=scrypt:...,team=scrypt:...
+#   SITE_USERS=jury=scrypt:...,<логин1>=scrypt:...,<логин2>=scrypt:...
 #   AUTH_SECRET=<из команды secret>
 #   BIND=127.0.0.1
 #   PORT=8080
@@ -64,13 +64,15 @@ curl -sI https://start.example.ru/login.html | grep -i content-security-policy  
 Только для короткой проверки, не для жюри: в `.env` поставить `COOKIE_SECURE=false`, `BIND=0.0.0.0`, `PORT=80` и открыть `http://<IP>/`. Пароль в этом режиме идёт открытым текстом.
 
 ## Пользователи
+- **У каждого свой логин**: один для жюри и по одному на каждого из команды. Общий логин не заводим: с ним нельзя понять, кто входил, и нельзя забрать доступ у одного человека.
 - Добавить: `docker run --rm -it start-backend python -m app.security.users add <логин> --generate`, дописать строку в `SITE_USERS` через запятую, затем `docker compose -f docker-compose.prod.yml up -d`.
 - Забрать доступ или сменить пароль: убрать или заменить строку в `SITE_USERS` и перезапустить бэкенд. Все выданные этому логину входы сразу перестают работать.
 - Вход живёт 12 часов (`AUTH_TTL_HOURS`). Подбор пароля: после 10 ошибок с одного IP за 15 минут вход закрывается на 15 минут.
 - Пароль жюри передаём в той же форме, где сдаём ссылку на стенд, а не в публичном README.
 
 ## Обслуживание
-- Логи: `docker compose -f docker-compose.prod.yml logs -f backend`. Номера карт, телефоны и другие ПДн в логах маскируются (C50).
+- Логи: `docker compose -f docker-compose.prod.yml logs -f backend`. Номера карт, телефоны и другие ПДн в логах маскируются (C50). Хранится не больше 3 файлов по 10 МБ на сервис, старые удаляются (C62).
+- Резервных копий нет: на стенде только синтетика, после сброса или пересоздания базы она заново собирается из `content/`.
 - Обновить: `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
 - Состояние банка (операции, XP, цели) хранится в PostgreSQL и переживает перезапуск. Шаг сценария, сессии героев и счётчики лимитов живут в памяти: после перезапуска фронт сам откроет сессию героя заново, а вход на стенд сохраняется (cookie подписана `AUTH_SECRET`).
 - Один процесс бэкенда (`--workers 1`) — намеренно: аккаунты, сессии и лимиты держатся в памяти процесса, SSE сценариев тоже.
@@ -91,3 +93,10 @@ curl -sI https://start.example.ru/login.html | grep -i content-security-policy  
 - [ ] На сервере — тот же коммит, что в теге `sprint-2`
 - [ ] `.env` только на сервере, права 600; пароль жюри — только в форме сдачи
 - [ ] Стенд не трогаем после дедлайна до конца оценки
+- [ ] Известен владелец стенда: кто принимает сигнал о проблеме и может остановить стенд ([`security/schemes.md`](security/schemes.md), раздел 13)
+
+## После оценки
+Временный доступ заканчивается вместе с задачей, а не «когда вспомним» ([`security/schemes.md`](security/schemes.md), раздел 11, случай 3).
+1. Убрать `jury` из `SITE_USERS` и перезапустить бэкенд: все входы жюри сразу перестают работать (C56).
+2. Когда стенд больше не нужен: `docker compose -f docker-compose.prod.yml down -v` (контейнеры и том базы), удалить `.env` и сам сервер у провайдера; если домен больше не нужен — убрать A-запись.
+3. Отозвать deploy key в настройках репозитория, если он выдавался.

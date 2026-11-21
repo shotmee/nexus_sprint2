@@ -148,7 +148,7 @@ docs/       исследование, бизнес-модель, материа�
 | Финансовая модель (3 сценария) | [docs/business/finmodel.xlsx](docs/business/finmodel.xlsx) |
 | Гипотезы пилота | [docs/business/hypotheses.md](docs/business/hypotheses.md) |
 | Продуктовые метрики | [docs/business/metrics.md](docs/business/metrics.md) |
-| Защита данных | [docs/pitch/data_protection.md](docs/pitch/data_protection.md) |
+| Защита данных | [docs/pitch/data_protection.md](docs/pitch/data_protection.md); карта данных, матрицы доступа и применимости, чек-лист перед пилотом — [docs/security/schemes.md](docs/security/schemes.md) |
 | API | [docs/api.md](docs/api.md) |
 
 ## Принципы

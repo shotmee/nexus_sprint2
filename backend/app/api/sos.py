@@ -65,7 +65,7 @@ def evidence(req: EvidenceRequest, request: Request):
             raw = base64.b64decode(image.split(",", 1)[-1], validate=True)
         except (binascii.Error, ValueError):
             raise HTTPException(422, "Файл не похож на картинку") from None
-        if not shield.is_image(raw):  # PNG, JPEG, GIF или WebP — по сигнатуре файла (C52)
+        if not shield.is_image(raw):  # PNG, JPEG или WebP — по сигнатуре файла (C38)
             raise HTTPException(422, "Файл не похож на картинку")
         total += len(raw)
     if total > MAX_EVIDENCE_BYTES:
