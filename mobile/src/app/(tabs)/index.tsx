@@ -1,10 +1,10 @@
 // Главная: шапка, сторис, карта, быстрые действия, сценарий, уровень и копилка, «Что видит банк», траты.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
-import { useMemo } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { useLiveRisk } from '@/bank/use-live-risk'
 import { CatAvatar } from '@/components/cat-avatar'
 import { BalanceCard } from '@/components/balance-card'
 import { BankSeesCard, SpendingCard } from '@/components/finance'
@@ -16,7 +16,6 @@ import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { SCENARIOS } from '@/engine/content'
 import { greeting, rub } from '@/engine/format'
-import { liveRisk } from '@/engine/risk'
 import { useAccount } from '@/store/app-store'
 import { openWindow, startScenario, useScenario } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
@@ -33,7 +32,7 @@ export default function Home() {
   const scenarioOn = useScenario((s) => s.scenarioId !== null)
   const dockOpen = useScenario((s) => s.expanded)
   const unreadBit = useUi((s) => s.bitUnread)
-  const live = useMemo(() => (acc ? liveRisk(acc) : null), [acc])
+  const live = useLiveRisk()
   if (!acc || !live) return null
 
   const p = acc.persona

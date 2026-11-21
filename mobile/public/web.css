@@ -1,0 +1,18 @@
+/* Сброс для react-native-web (https://necolas.github.io/react-native-web/docs/setup/#root-element).
+   Файлом, а не <style> в index.html: CSP стенда запрещает встроенные стили (C36). */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  background: #120b2e; /* цвет заставки — без белой вспышки при запуске с экрана «Домой» */
+}
+body {
+  overflow: hidden; /* прокручивают ScrollView, а не страница */
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+#root {
+  display: flex;
+  height: 100%;
+  flex: 1;
+}

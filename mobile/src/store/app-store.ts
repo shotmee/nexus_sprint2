@@ -1,27 +1,42 @@
-// Состояние банка на телефоне: счета героев, выбранный герой, тема. Сохраняется между запусками (AsyncStorage).
+// Состояние банка на телефоне: режим, счета героев, выбранный герой, тема. Сохраняется между запусками (AsyncStorage).
+//
+// Два режима (экран «Вход»):
+//  - «Демо без сети» (offline) — всё считается на телефоне, как раньше;
+//  - «Стенд» (stand) — счёт живёт на сервере команды, здесь только его копия для экрана (src/api).
+// Режим «Стенд» не переживает перезапуск: cookie входа хранятся только в памяти, поэтому после перезапуска — снова вход.
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { create } from 'zustand'
 import { createJSONStorage, persist } from 'zustand/middleware'
 
+import { DEFAULT_API_URL } from '@/api/client'
 import { newAccount } from '@/engine/bank'
 import { PERSONA_IDS } from '@/engine/content'
 import type { Account } from '@/engine/types'
 
 export type ThemePref = 'system' | 'light' | 'dark'
+export type Mode = 'offline' | 'stand'
 
 interface AppState {
   hydrated: boolean
+  mode: Mode | null
+  apiUrl: string
+  standUser: string | null
   personaId: string | null
   accounts: Record<string, Account>
   theme: ThemePref
   introSeen: boolean
   setHydrated: () => void
+  /** Выбор режима на экране «Вход». null — вернуться на экран входа (герой сбрасывается). */
+  setMode: (mode: Mode | null, standUser?: string | null) => void
+  setApiUrl: (url: string) => void
   choosePersona: (id: string) => void
+  /** Копия счёта со стенда (режим «Стенд»). */
+  setAccount: (id: string, account: Account) => void
   logout: () => void
   resetPersona: (id: string) => void
   setTheme: (t: ThemePref) => void
   setIntroSeen: () => void
-  /** Меняет копию счёта текущего героя и сохраняет её. Возвращает результат функции. */
+  /** Меняет копию счёта текущего героя и сохраняет её. Возвращает результат функции. Только «Демо без сети». */
   mutate: <T>(fn: (acc: Account) => T, personaId?: string) => T
 }
 
@@ -31,13 +46,19 @@ export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       hydrated: false,
+      mode: null,
+      apiUrl: DEFAULT_API_URL,
+      standUser: null,
       personaId: null,
       accounts: freshAccounts(),
       theme: 'system',
       introSeen: false,
       setHydrated: () => set({ hydrated: true }),
-      // Каждый вход — с чистого листа, как на сайте: история из content/personas.json
+      setMode: (mode, standUser = null) => set({ mode, standUser, personaId: null }),
+      setApiUrl: (apiUrl) => set({ apiUrl }),
+      // Каждый вход — с чистого листа, как на сайте: история из content/personas.json (на стенде — сброс на сервере)
       choosePersona: (id) => set((s) => ({ personaId: id, accounts: { ...s.accounts, [id]: newAccount(id) } })),
+      setAccount: (id, account) => set((s) => ({ accounts: { ...s.accounts, [id]: account } })),
       logout: () => set({ personaId: null }),
       resetPersona: (id) => set((s) => ({ accounts: { ...s.accounts, [id]: newAccount(id) } })),
       setTheme: (theme) => set({ theme }),
@@ -55,11 +76,24 @@ export const useApp = create<AppState>()(
     {
       name: 'start-bank-v1',
       storage: createJSONStorage(() => AsyncStorage),
-      partialize: (s) => ({ personaId: s.personaId, accounts: s.accounts, theme: s.theme, introSeen: s.introSeen }),
+      partialize: (s) => {
+        const offline = s.mode === 'offline'
+        return {
+          mode: offline ? s.mode : null,
+          personaId: offline ? s.personaId : null,
+          // Копии счетов со стенда на телефоне не храним — только офлайн-счета
+          accounts: offline ? s.accounts : freshAccounts(),
+          apiUrl: s.apiUrl,
+          theme: s.theme,
+          introSeen: s.introSeen,
+        }
+      },
       onRehydrateStorage: () => (state) => state?.setHydrated(),
     },
   ),
 )
+
+export const isStand = () => useApp.getState().mode === 'stand'
 
 /** Счёт выбранного героя */
 export function useAccount(): Account | null {

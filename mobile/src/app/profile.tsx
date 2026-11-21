@@ -4,6 +4,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, Switch, View } from 'react-native'
 
+import { errorText } from '@/api/client'
 import { CatAvatar } from '@/components/cat-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { StoryArt, storyTheme } from '@/components/story-art'
@@ -13,8 +14,9 @@ import { Button, Progress } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { LESSONS, QUEST } from '@/engine/content'
-import { useAccount } from '@/store/app-store'
+import { useAccount, useApp } from '@/store/app-store'
 import { resetCurrent } from '@/store/session'
+import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { STAGGER_MS } from '@/theme/motion'
@@ -23,6 +25,7 @@ import { Enter } from '@/components/ui/enter'
 export default function Profile() {
   const { c } = useTheme()
   const acc = useAccount()
+  const mode = useApp((st) => st.mode)
   const minor = (acc?.persona.age ?? 18) < 18
   // Настройки безопасности — только демонстрация, никуда не отправляются
   const [settings, setSettings] = useState({ pauseStrangers: true, parentSignal: minor })
@@ -163,14 +166,16 @@ export default function Profile() {
           icon="reset"
           title="Сбросить счёт героя"
           onPress={() => {
-            resetCurrent()
+            resetCurrent().catch((e) => useUi.getState().notify(errorText(e)))
             router.back()
           }}
         />
         <Button kind="ghost" icon="users" title="Сменить героя" onPress={() => router.replace('/accounts')} />
       </View>
       <T variant="caption" muted center style={{ marginTop: 16 }}>
-        «Старт» · концепт команды nexus. Все расчёты — на телефоне, данные синтетические.
+        {mode === 'stand'
+          ? '«Старт» · концепт команды nexus. Счёт и проверки — на стенде команды, Щит — на телефоне. Данные синтетические.'
+          : '«Старт» · концепт команды nexus. Все расчёты — на телефоне, данные синтетические.'}
       </T>
     </SheetScreen>
   )

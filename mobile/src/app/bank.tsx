@@ -1,13 +1,12 @@
 // «Что видит банк»: оценка риска, что насторожило, обычное поведение клиента, как считается оценка.
-import { useMemo } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { useLiveRisk } from '@/bank/use-live-risk'
 import { RiskGauge, RiskPill } from '@/components/risk'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Icon } from '@/components/ui/icon'
 import { T } from '@/components/ui/text'
 import { rub } from '@/engine/format'
-import { liveRisk } from '@/engine/risk'
 import { MODEL_INFO } from '@/engine/risk-model'
 import { useAccount } from '@/store/app-store'
 import { fonts, riskColor, riskLabel } from '@/theme/tokens'
@@ -75,7 +74,7 @@ function Metric({ icon, label, value, chips, hint, alert }: { icon: string; labe
 export default function BankSees() {
   const { c } = useTheme()
   const acc = useAccount()
-  const live = useMemo(() => (acc ? liveRisk(acc) : null), [acc])
+  const live = useLiveRisk()
   if (!live) return null
   const color = riskColor[live.level]
   const p = live.profile

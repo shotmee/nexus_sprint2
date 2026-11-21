@@ -22,6 +22,7 @@ import { ScenarioDock } from '@/components/scenario-dock'
 import { ToastHost } from '@/components/toast-host'
 import { useApp } from '@/store/app-store'
 import { closePopup, flush, setChatOpen, useScenario } from '@/store/scenario-store'
+import { applyApiUrl } from '@/store/session'
 import { useUi } from '@/store/ui-store'
 import { useTheme } from '@/theme/use-theme'
 
@@ -76,6 +77,11 @@ export default function RootLayout() {
     if (ready) SplashScreen.hideAsync().catch(() => {})
   }, [ready])
 
+  // Адрес стенда — из сохранённых настроек, до первого запроса
+  useEffect(() => {
+    if (hydrated) applyApiUrl()
+  }, [hydrated])
+
   const endIntro = useCallback(() => setIntro(false), [])
 
   if (!ready) return <View style={{ flex: 1, backgroundColor: '#120b2e' }} />
@@ -99,6 +105,7 @@ export default function RootLayout() {
           <StatusBar style={intro ? 'light' : isDark ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: c.page } }}>
             <Stack.Screen name="(tabs)" />
+            <Stack.Screen name="login" options={{ animation: 'fade' }} />
             <Stack.Screen name="welcome" options={{ animation: 'fade' }} />
             <Stack.Screen name="transfer" options={sheet} />
             <Stack.Screen name="topup" options={sheet} />

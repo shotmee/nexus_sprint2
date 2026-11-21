@@ -1,8 +1,11 @@
-// Перевести: своим или по номеру. Этап 2 алгоритма — CatBoost на телефоне решает, остановить ли перевод.
+// Перевести: своим или по номеру. Этап 2 алгоритма — CatBoost решает, остановить ли перевод
+// (без сети — на телефоне, на стенде — на сервере, src/bank).
 import { router } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { AmountInput, Choice, Field, Label } from '@/components/forms'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Button } from '@/components/ui/kit'
@@ -10,8 +13,7 @@ import { T } from '@/components/ui/text'
 import { available } from '@/engine/bank'
 import { rub } from '@/engine/format'
 import { profile } from '@/engine/risk'
-import * as svc from '@/engine/services'
-import { useAccount, useApp } from '@/store/app-store'
+import { useAccount } from '@/store/app-store'
 import { onTransferIntercepted } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { useTheme } from '@/theme/use-theme'
@@ -32,13 +34,22 @@ export default function Transfer() {
   const [phone, setPhone] = useState(external ? prefill!.to! : '')
   const [amount, setAmount] = useState(prefill?.amount ? String(prefill.amount) : '')
   const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
   if (!acc) return null
   const target = byPhone ? phone.trim() : to
 
-  const submit = () => {
+  const submit = async () => {
     setError('')
     const sum = Number(amount)
-    const r = useApp.getState().mutate((a) => svc.transfer(a, target, sum))
+    setBusy(true)
+    let r: Awaited<ReturnType<typeof bank.transfer>>
+    try {
+      r = await bank.transfer(target, sum)
+    } catch (e) {
+      return setError(errorText(e))
+    } finally {
+      setBusy(false)
+    }
     if (r.status === 'error') return setError(r.message ?? 'Не получилось')
     if (r.status === 'intercepted') {
       useUi.getState().set({ intercept: { result: r, to: target, amount: sum } })
@@ -64,6 +75,7 @@ export default function Transfer() {
         <Button
           title={`Перевести ${Number(amount) ? rub(Number(amount)) : ''}`}
           disabled={!Number(amount) || !target}
+          loading={busy}
           onPress={submit}
         />
       }

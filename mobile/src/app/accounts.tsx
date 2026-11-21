@@ -1,15 +1,18 @@
 // Смена героя — шторка со всеми пятью персонажами. Вход за героя сбрасывает его счёт к исходному.
 import { router } from 'expo-router'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { useState } from 'react'
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import { errorText } from '@/api/client'
 import { CatAvatar } from '@/components/cat-avatar'
 import { Icon } from '@/components/ui/icon'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { PERSONA_IDS, PERSONA_TAGS, RAW_PERSONAS } from '@/engine/content'
 import { useApp } from '@/store/app-store'
-import { enterAs } from '@/store/session'
+import { enterAs, leaveMode } from '@/store/session'
+import { useUi } from '@/store/ui-store'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { Enter } from '@/components/ui/enter'
 
@@ -17,6 +20,21 @@ export default function Accounts() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const current = useApp((s) => s.personaId)
+  const mode = useApp((s) => s.mode)
+  const [busy, setBusy] = useState<string | null>(null)
+
+  const switchTo = async (id: string) => {
+    if (busy) return
+    setBusy(id)
+    try {
+      await enterAs(id)
+      router.dismissAll()
+    } catch (e) {
+      useUi.getState().notify(errorText(e))
+    } finally {
+      setBusy(null)
+    }
+  }
   return (
     <ScrollView style={{ backgroundColor: c.surface }} contentContainerStyle={[styles.root, { paddingBottom: insets.bottom + 18 }]}>
       <T variant="h2">Сменить героя</T>
@@ -30,10 +48,7 @@ export default function Accounts() {
           <Enter key={id}>
             <PressableScale
               haptic
-              onPress={() => {
-                enterAs(id)
-                router.dismissAll()
-              }}
+              onPress={() => switchTo(id)}
               style={[styles.row, { backgroundColor: on ? alpha(c.brand, 0.08) : 'transparent', borderColor: on ? alpha(c.brand, 0.35) : 'transparent' }]}
             >
               <CatAvatar id={id} size={52} frame="squircle" />
@@ -45,7 +60,13 @@ export default function Accounts() {
                   {PERSONA_TAGS[id]}
                 </T>
               </View>
-              {on ? <Icon name="check" size={20} color={c.brand} strokeWidth={2.6} /> : <Icon name="chevron" color={c.muted} />}
+              {busy === id ? (
+                <ActivityIndicator color={c.brand} />
+              ) : on ? (
+                <Icon name="check" size={20} color={c.brand} strokeWidth={2.6} />
+              ) : (
+                <Icon name="chevron" color={c.muted} />
+              )}
             </PressableScale>
           </Enter>
         )
@@ -61,6 +82,19 @@ export default function Accounts() {
         <Icon name="logout" size={18} color={c.muted} />
         <T variant="bodyStrong" muted>
           На экран выбора героя
+        </T>
+      </PressableScale>
+      <PressableScale
+        onPress={async () => {
+          await leaveMode()
+          router.dismissAll()
+          router.replace('/login')
+        }}
+        style={[styles.exit, { marginTop: 0 }]}
+      >
+        <Icon name="lock" size={18} color={c.muted} />
+        <T variant="bodyStrong" muted>
+          {mode === 'stand' ? 'Выйти со стенда' : 'Сменить режим'}
         </T>
       </PressableScale>
     </ScrollView>

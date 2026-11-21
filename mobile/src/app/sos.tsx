@@ -3,9 +3,11 @@ import * as Clipboard from 'expo-clipboard'
 import * as ImagePicker from 'expo-image-picker'
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { LegalNote } from '@/components/legal-note'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Icon } from '@/components/ui/icon'
@@ -14,9 +16,9 @@ import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { LEGAL, SOS_BRANCHES } from '@/engine/content'
 import { rub } from '@/engine/format'
-import * as svc from '@/engine/services'
+import { ACTION_LABEL } from '@/engine/services'
 import type { SosBranch } from '@/engine/types'
-import { useApp } from '@/store/app-store'
+import { isStand } from '@/store/app-store'
 import { onSafeExitComplete } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
@@ -33,6 +35,9 @@ export default function Sos() {
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [errors, setErrors] = useState<Record<number, string>>({})
   const branch = SOS_BRANCHES.find((b) => b.id === branchId)
+
+  // Открытие «Безопасного выхода» — знаменатель safe_exit_conversion в метриках стенда (docs/business/metrics.md)
+  useEffect(() => bank.metric('safe_exit_opened'), [])
 
   if (!branch) {
     return (
@@ -78,38 +83,45 @@ export default function Sos() {
   const finished = Object.keys(done).length >= actionable
 
   const run = async (i: number, action: string, withPhotos = false) => {
-    const mutate = useApp.getState().mutate
     try {
       let text = ''
       if (action === 'return_funds') {
-        const r = mutate((acc) => svc.returnFunds(acc))
+        const r = await bank.returnFunds()
         text = r ? `Заморожено ${rub(r.frozen)}, заявка ${r.claimId}. Банк вернёт деньги отправителю.` : 'Подозрительных зачислений не найдено'
       } else if (action === 'evidence' && withPhotos) {
-        const pick = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: true, selectionLimit: 10, quality: 0.6 })
+        const pick = await ImagePicker.launchImageLibraryAsync({
+          mediaTypes: ['images'],
+          allowsMultipleSelection: true,
+          selectionLimit: 10,
+          quality: 0.6,
+          base64: isStand(), // на стенд уходят сами картинки: сервер проверяет и считает их, но не хранит (C03)
+        })
         if (pick.canceled || !pick.assets.length) return
         // В демо картинки не храним — считаем и прикладываем номер пакета к обращению (PLAN.md, раздел 15)
-        const id = mutate((acc) => svc.addEvidence(acc, pick.assets.length))
+        const id = await bank.addEvidence(pick.assets)
         text = `Прикреплено скриншотов: ${pick.assets.length}, номер ${id}. Они попадут в обращение в банк и заявление в полицию.`
       } else if (action === 'pause_outgoing') {
-        mutate((acc) => svc.pauseOutgoing(acc))
+        await bank.pauseOutgoing()
         text = 'Исходящие переводы на паузе 24 часа'
       } else {
-        text = svc.ACTION_RESULTS[action] ?? 'Готово'
-        if (action === 'report_bank' || action === 'report_police') {
-          const d = mutate((acc) => svc.draft(acc, action, branch.id))
-          if (d) setDrafts((x) => ({ ...x, [i]: d }))
-        }
+        const r = await bank.sosAction(action, branch.id)
+        text = r.text
+        const d = r.draft
+        if (d) setDrafts((x) => ({ ...x, [i]: d }))
       }
       setDone((x) => ({ ...x, [i]: text }))
     } catch (e) {
-      setErrors((x) => ({ ...x, [i]: (e as Error).message }))
+      setErrors((x) => ({ ...x, [i]: e instanceof Error && !('status' in e) ? e.message : errorText(e) }))
     }
   }
 
-  const complete = () => {
-    const gained = useApp.getState().mutate((acc) => svc.awardAction(acc, 'safe_exit'))
-    router.back()
+  const complete = async () => {
     const ui = useUi.getState()
+    const gained = await bank.awardAction('safe_exit').catch((e) => {
+      ui.notify(errorText(e))
+      return 0
+    })
+    router.back()
     ui.celebrateXp(gained)
     onSafeExitComplete()
     ui.sayBit(
@@ -159,7 +171,7 @@ export default function Sos() {
                 ) : null}
                 {s.action && s.action !== 'evidence' && !ok ? (
                   <View style={styles.buttons}>
-                    <Button small title={svc.ACTION_LABEL[s.action] ?? 'Выполнить'} onPress={() => run(i, s.action!)} />
+                    <Button small title={ACTION_LABEL[s.action] ?? 'Выполнить'} onPress={() => run(i, s.action!)} />
                   </View>
                 ) : null}
                 {s.legal && LEGAL[s.legal] ? <LegalNote items={[LEGAL[s.legal]]} /> : null}

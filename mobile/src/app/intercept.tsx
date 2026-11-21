@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 
+import { errorText } from '@/api/client'
+import * as bank from '@/bank'
 import { LegalNote } from '@/components/legal-note'
 import { SheetScreen } from '@/components/sheet-screen'
 import { Icon } from '@/components/ui/icon'
@@ -12,8 +14,6 @@ import { Button, TextButton } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
 import { LEGAL_LIST } from '@/engine/content'
 import { rub } from '@/engine/format'
-import * as svc from '@/engine/services'
-import { useApp } from '@/store/app-store'
 import { lastRecruiterMessage } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { fonts } from '@/theme/tokens'
@@ -57,10 +57,15 @@ export default function InterceptScreen() {
     router.back()
     if (text) ui.notify(text)
   }
+  // Решение клиента после перехвата — в метрики стенда (intercept_cancel_rate, docs/business/metrics.md)
+  const cancel = (action: 'cancel' | 'offered_job' | 'call_bank', text?: string) => {
+    bank.metric('intercept_cancelled', action)
+    if (text !== undefined) close(text)
+  }
 
   if (confirming) {
     return (
-      <SheetScreen title="Вы уверены?" onBack={() => setConfirming(false)} onClose={() => close('Перевод отменён')}>
+      <SheetScreen title="Вы уверены?" onBack={() => setConfirming(false)} onClose={() => cancel('cancel', 'Перевод отменён')}>
         <T variant="body" style={{ opacity: 0.85 }}>
           Если это действительно ваши деньги — перевод можно провести. Но если вас попросили «принять и переслать», отвечать за операцию будете вы, а не
           тот, кто попросил.
@@ -79,9 +84,13 @@ export default function InterceptScreen() {
           <Button title="Вернуться, я передумал" onPress={() => setConfirming(false)} />
           <TextButton
             title={`Всё верно, перевести ${rub(amount)}`}
-            onPress={() => {
-              const r = useApp.getState().mutate((acc) => svc.transfer(acc, to, amount, true))
-              close(r.status === 'ok' ? `Переведено ${rub(amount)} → ${to}` : r.message)
+            onPress={async () => {
+              try {
+                const r = await bank.transfer(to, amount, true)
+                close(r.status === 'ok' ? `Переведено ${rub(amount)} → ${to}` : r.message)
+              } catch (e) {
+                close(errorText(e))
+              }
             }}
           />
         </View>
@@ -90,7 +99,7 @@ export default function InterceptScreen() {
   }
 
   return (
-    <SheetScreen tone="danger" title={it.title} onClose={() => close('Перевод отменён')}>
+    <SheetScreen tone="danger" title={it.title} onClose={() => cancel('cancel', 'Перевод отменён')}>
       <Enter style={styles.hero}>
         <Siren />
         <View style={[styles.amount, { backgroundColor: c.page }]}>
@@ -138,19 +147,22 @@ export default function InterceptScreen() {
       ) : null}
 
       <View style={{ gap: 8, marginTop: 22 }}>
-        <Button title="Отменить перевод" onPress={() => close('Перевод отменён')} />
+        <Button title="Отменить перевод" onPress={() => cancel('cancel', 'Перевод отменён')} />
         <Button
           kind="ghost"
           icon="lifebuoy"
           title="Мне предложили подработку"
-          onPress={() => router.replace({ pathname: '/sos', params: { branch: 'A' } })}
+          onPress={() => {
+            cancel('offered_job')
+            router.replace({ pathname: '/sos', params: { branch: 'A' } })
+          }}
         />
         <Button
           kind="ghost"
           icon="phone"
           title="Позвонить в банк"
           // 19% в опросе предпочли бы звонок банка (n = 231). В реальном приложении — звонок в поддержку с контекстом перехвата
-          onPress={() => close('Перевод не отправлен. Соединяем с банком — в демо звонок не совершается')}
+          onPress={() => cancel('call_bank', 'Перевод не отправлен. Соединяем с банком — в демо звонок не совершается')}
         />
         <Button
           kind="ghost"

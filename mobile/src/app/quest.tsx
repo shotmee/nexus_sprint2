@@ -4,15 +4,14 @@ import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
+import * as bank from '@/bank'
 import { Bubble, ChatHeader, TypingDots } from '@/components/chat'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { QUEST } from '@/engine/content'
-import * as svc from '@/engine/services'
 import type { QuestNode } from '@/engine/types'
-import { useApp } from '@/store/app-store'
 import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
@@ -46,9 +45,14 @@ export default function QuestScreen() {
         setLines((l) => [...l, { from: n.speaker === 'recruiter' ? 'them' : n.speaker, text: n.text, ending: n.ending }])
         setNode(n)
         if (n.ending === 'good') {
-          const xp = useApp.getState().mutate((acc) => svc.awardQuest(acc))
-          setGained(xp)
-          useUi.getState().celebrateXp(xp)
+          bank
+            .awardQuest()
+            .catch(() => 0)
+            .then((xp) => {
+              if (id !== run.current) return
+              setGained(xp)
+              useUi.getState().celebrateXp(xp)
+            })
         } else if (n.ending) setGained(0)
       },
       n.speaker === 'recruiter' ? 900 : 500,

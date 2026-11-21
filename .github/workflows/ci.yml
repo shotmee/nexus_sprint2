@@ -85,7 +85,7 @@ jobs:
       - name: Сборка образов, как на стенде
         run: |
           docker build -t start-backend:ci backend
-          docker build -t start-frontend:ci -f frontend/Dockerfile.prod frontend
+          docker build -t start-frontend:ci -f frontend/Dockerfile.prod --build-context mobile=mobile frontend
       # C37: сборка падает на критичной уязвимости, для которой есть исправление
       - name: Trivy — CRITICAL с исправлением роняют сборку
         run: |

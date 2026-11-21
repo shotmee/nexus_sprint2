@@ -7,6 +7,9 @@ import { useApp } from '@/store/app-store'
 // Главная · Платежи · Расти (истории, квест, копилка) · Забота (Щит, «Безопасный выход», Бит)
 export default function TabsLayout() {
   const personaId = useApp((s) => s.personaId)
+  const mode = useApp((s) => s.mode)
+  // Сначала режим (стенд или без сети), потом герой
+  if (!mode) return <Redirect href="/login" />
   if (!personaId) return <Redirect href="/welcome" />
   return <AppTabs />
 }

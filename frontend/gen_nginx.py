@@ -5,7 +5,10 @@
 """
 from pathlib import Path
 
-CSP = ("default-src 'self'; script-src 'self' 'sha256-Oi1UemRXi4JF6MKhWo4Wu2F4Ie45H3BbQlQxFYMWjUo='; style-src 'self'; "
+# style-src: свои файлы и <style> с одноразовым nonce ответа ($request_id) — их создаёт react-native-web в веб-версии
+# приложения (/app/, mobile/public/nonce.js). unsafe-inline нет ни для скриптов, ни для стилей.
+CSP = ("default-src 'self'; script-src 'self' 'sha256-Oi1UemRXi4JF6MKhWo4Wu2F4Ie45H3BbQlQxFYMWjUo='; "
+       "style-src 'self' 'nonce-$request_id'; "
        "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; "
        "form-action 'self'; frame-ancestors 'none'")
 HEADERS = [
@@ -115,6 +118,32 @@ server {{
         error_page 401 = @login;
         add_header Cache-Control "private, max-age=2592000, immutable" always;
 {headers("        ")}
+    }}
+
+    # ---------- Веб-версия мобильного приложения (/app/, PWA для iPhone) — только после входа ----------
+    # Собирается из mobile/ в frontend/Dockerfile.prod. Файлы с хешем в имени кэшируются надолго.
+    location = /app {{
+        auth_request /_auth;
+        error_page 401 = @login;
+        return 301 /app/;
+    }}
+
+    location ~ ^/app/(_expo|assets)/ {{
+        auth_request /_auth;
+        error_page 401 = @login;
+        add_header Cache-Control "private, max-age=2592000, immutable" always;
+{headers("        ")}
+    }}
+
+    location /app/ {{
+        auth_request /_auth;
+        error_page 401 = @login;
+        add_header Cache-Control "no-store" always;
+{headers("        ")}
+        # Одноразовый nonce этого ответа — в <meta name="csp-nonce"> страницы; тот же $request_id стоит в CSP
+        sub_filter '__CSP_NONCE__' '$request_id';
+        sub_filter_once on;
+        try_files $uri /app/index.html;
     }}
 
     # SPA: /u/artem и другие маршруты отдаёт index.html
