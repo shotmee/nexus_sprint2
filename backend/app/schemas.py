@@ -1,20 +1,29 @@
 """Pydantic-схемы. Это код-версия контрактов из docs/api.md — меняем вместе."""
+import json
 from datetime import datetime
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
 RiskLevel = Literal["high", "medium", "low"]
 
-# Лимиты входных данных (docs/security/claims.md, C38): длинный текст и огромные картинки — путь к отказу
+# Лимиты входных данных (docs/security/claims.md, C38, C52): длинный текст и огромные картинки — путь к отказу
 # в обслуживании (распознавание скриншотов тяжёлое), а не к работе продукта.
 MAX_ID = 32
 MAX_NAME = 64
 MAX_SHIELD_TEXT = 4000
-MAX_SHIELD_IMAGE_B64 = 7_000_000  # ≈ 5 МБ картинки в base64
+# Длина строки base64 — с запасом: точный лимит картинки (5 МБ, 25 млн пикселей) проверяет Щит и отвечает 413,
+# а запрос целиком ограничен 12 МБ (main.py)
+MAX_SHIELD_IMAGE_B64 = 10_000_000
 MAX_ASSISTANT_MESSAGE = 1000
 MAX_ASSISTANT_HISTORY = 20
 MAX_HISTORY_TEXT = 2000
+# Идентификаторы — только латиница в нижнем регистре, цифры и «_»: путь к файлу контента из них не собрать
+PersonaId = Annotated[str, Field(min_length=1, max_length=MAX_ID, pattern=r"^[a-z0-9_]+$")]
+ContentId = Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[a-z0-9_]+$")]
+Name = Annotated[str, Field(min_length=1, max_length=MAX_NAME)]
+# Сумма: положительная, конечная (без inf и NaN) и не больше 10 млн ₽ — для демо этого хватает с запасом
+Amount = Annotated[float, Field(gt=0, le=10_000_000, allow_inf_nan=False)]
 
 
 # ---------- Банк ----------
@@ -31,6 +40,24 @@ class Transaction(BaseModel):
     flagged: bool = False  # зачисление показалось алгоритму подозрительным (этап 1)
 
 
+class PersonaCard(BaseModel):
+    """Публичная карточка героя для экрана выбора: без баланса и операций (C53)."""
+    id: str
+    name: str
+    age: int
+    segment: Literal["kids", "start", "pushkin"] = "start"
+    description: str = ""
+
+
+class SessionRequest(BaseModel):
+    persona_id: PersonaId
+
+
+class SessionResponse(BaseModel):
+    persona_id: str
+    expires_at: datetime
+
+
 class Persona(BaseModel):
     id: str
     name: str
@@ -44,23 +71,23 @@ class Persona(BaseModel):
 
 
 class TransferRequest(BaseModel):
-    persona_id: str = Field(max_length=MAX_ID)
-    to: str = Field(min_length=1, max_length=MAX_NAME)
-    amount: float = Field(gt=0)
+    persona_id: PersonaId
+    to: Name
+    amount: Amount
     confirmed: bool = False  # «Это мои деньги» после перехвата — второе подтверждение
 
 
 class TopUpRequest(BaseModel):
-    persona_id: str = Field(max_length=MAX_ID)
-    sender: str = Field(min_length=1, max_length=MAX_NAME)  # «Мама», «Папа» или «Неизвестный»
-    amount: float = Field(gt=0)
+    persona_id: PersonaId
+    sender: Name  # «Мама», «Папа» или «Неизвестный»
+    amount: Amount
 
 
 class PaymentRequest(BaseModel):
-    persona_id: str = Field(max_length=MAX_ID)
-    merchant: str = Field(min_length=1, max_length=MAX_NAME)
-    category: str = Field(max_length=MAX_NAME)
-    amount: float = Field(gt=0)
+    persona_id: PersonaId
+    merchant: Name
+    category: Annotated[str, Field(min_length=1, max_length=MAX_NAME)]
+    amount: Amount
 
 
 class Profile(BaseModel):
@@ -108,17 +135,15 @@ class LiveRisk(BaseModel):
     profile: Profile | None = None
 
 
-class AssistantRequest(BaseModel):
-    persona_id: str = Field(max_length=MAX_ID)
-    message: str = Field(max_length=MAX_ASSISTANT_MESSAGE)
-    history: list[dict] = Field(default_factory=list, max_length=MAX_ASSISTANT_HISTORY)
+class HistoryItem(BaseModel):
+    role: Literal["bot", "assistant", "user"]
+    text: Annotated[str, Field(max_length=MAX_HISTORY_TEXT)]
 
-    @field_validator("history")
-    @classmethod
-    def _short_history(cls, v: list[dict]) -> list[dict]:
-        if any(len(str(m.get("text", ""))) > MAX_HISTORY_TEXT for m in v):
-            raise ValueError(f"Реплика в истории длиннее {MAX_HISTORY_TEXT} символов")
-        return v
+
+class AssistantRequest(BaseModel):
+    persona_id: PersonaId
+    message: Annotated[str, Field(min_length=1, max_length=MAX_ASSISTANT_MESSAGE)]
+    history: Annotated[list[HistoryItem], Field(max_length=MAX_ASSISTANT_HISTORY)] = []
 
 
 class AssistantResponse(BaseModel):
@@ -173,8 +198,8 @@ class ScenarioInfo(BaseModel):
 
 # ---------- Безопасный выход ----------
 class ReturnFundsRequest(BaseModel):
-    persona_id: str
-    operation_id: str
+    persona_id: PersonaId
+    operation_id: Annotated[str, Field(min_length=1, max_length=32)]
 
 
 class ReturnFundsResponse(BaseModel):
@@ -184,12 +209,12 @@ class ReturnFundsResponse(BaseModel):
 
 
 class EvidenceRequest(BaseModel):
-    persona_id: str
-    images_base64: list[str]
+    persona_id: PersonaId
+    images_base64: Annotated[list[Annotated[str, Field(max_length=MAX_SHIELD_IMAGE_B64)]], Field(max_length=10)]
 
 
 class ReportRequest(BaseModel):
-    persona_id: str
+    persona_id: PersonaId
     branch: Literal["A", "B", "C", "D"]
 
 
@@ -199,20 +224,20 @@ class ReportResponse(BaseModel):
 
 
 class SosActionRequest(BaseModel):
-    persona_id: str
-    action: str
+    persona_id: PersonaId
+    action: ContentId
     branch: Literal["A", "B", "C", "D"] | None = None  # для черновиков обращений
 
 
 class PersonaRequest(BaseModel):
-    persona_id: str
+    persona_id: PersonaId
 
 
 # ---------- Щит ----------
 class ShieldRequest(BaseModel):
-    text: str | None = Field(default=None, max_length=MAX_SHIELD_TEXT)
-    image_base64: str | None = Field(default=None, max_length=MAX_SHIELD_IMAGE_B64)
-    persona_id: str | None = Field(default=None, max_length=MAX_ID)  # чей кабинет — только для метрик демо (событие shield_checked)
+    text: Annotated[str, Field(max_length=MAX_SHIELD_TEXT)] | None = None
+    image_base64: Annotated[str, Field(max_length=MAX_SHIELD_IMAGE_B64)] | None = None
+    persona_id: PersonaId | None = None  # чей кабинет — только для метрик демо (событие shield_checked)
 
 
 class ShieldResponse(BaseModel):
@@ -229,17 +254,24 @@ class ShieldResponse(BaseModel):
 
 # ---------- Уроки / прогресс ----------
 class EventRequest(BaseModel):
-    persona_id: str
-    type: str
+    persona_id: PersonaId
+    type: ContentId
     payload: dict = {}
+
+    @field_validator("payload")
+    @classmethod
+    def _small_payload(cls, v: dict) -> dict:
+        if len(json.dumps(v, ensure_ascii=False, default=str)) > 2000:
+            raise ValueError("payload больше 2000 символов")
+        return v
 
 
 class ProgressRequest(BaseModel):
-    persona_id: str
-    lesson_id: str | None = None
-    quest_id: str | None = None
-    action: str | None = None  # правильное действие вне уроков, напр. "safe_exit"
-    result: str = "done"
+    persona_id: PersonaId
+    lesson_id: ContentId | None = None
+    quest_id: ContentId | None = None
+    action: ContentId | None = None  # правильное действие вне уроков, напр. "safe_exit"
+    result: Annotated[str, Field(max_length=32)] = "done"
 
 
 class ProgressResponse(BaseModel):
@@ -258,14 +290,14 @@ class Goal(BaseModel):
 
 
 class GoalCreate(BaseModel):
-    persona_id: str
+    persona_id: PersonaId
     title: str = Field(min_length=1, max_length=40)
-    target: float = Field(gt=0)
+    target: Amount
 
 
 class GoalDeposit(BaseModel):
-    persona_id: str
-    amount: float = Field(gt=0)
+    persona_id: PersonaId
+    amount: Amount
 
 
 class GoalResponse(BaseModel):
@@ -276,7 +308,7 @@ class GoalResponse(BaseModel):
 
 # ---------- Мост «Детский банк» → «Старт» и «Пушкинская карта» ----------
 class BridgeRequest(BaseModel):
-    persona_id: str
+    persona_id: PersonaId
     parent_consent: bool
 
 

@@ -102,7 +102,8 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- Сайт: http://localhost:5173 · API и Swagger: http://localhost:8000/docs
+- Сайт: http://localhost:5173 · API и Swagger: http://localhost:8000/docs (в prod, `ENV=prod`, Swagger выключен)
+- Локально вход на стенд выключен. На сервере сайт закрыт логином и паролем — как поднять: [`docs/deploy.md`](docs/deploy.md)
 - Распознавание скриншотов в Щите (+1 ГБ): `WITH_OCR=1 docker compose up --build`
 - Локальная LLM: `docker compose --profile llm up`, в `.env` — `LLM_PROVIDER=ollama`
 - GigaChat (облачный API, **только для демо на синтетике, не для контура банка**): `LLM_PROVIDER=gigachat` и `GIGACHAT_CREDENTIALS=<ключ>` в `.env`
@@ -111,8 +112,9 @@ docker compose up --build
 
 ```bash
 cd backend && python -m venv .venv && .venv/Scripts/activate && pip install -r requirements.txt
-uvicorn app.main:app --reload          # http://127.0.0.1:8000
-pytest -q                              # 46 автотестов
+# локально — без входа на стенд и без Secure-cookie (http); без POSTGRES_PASSWORD состояние в памяти
+SITE_AUTH=false COOKIE_SECURE=false uvicorn app.main:app --reload   # http://127.0.0.1:8000
+pytest -q                              # тесты сами выключают вход и сеть (tests/conftest.py)
 
 cd frontend && npm install && npm run dev   # http://localhost:5173
 ```

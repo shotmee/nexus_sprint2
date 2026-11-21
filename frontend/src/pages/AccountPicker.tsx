@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { api } from '../api/client'
-import type { Persona, ScenarioInfo } from '../api/types'
+import { api, openSession } from '../api/client'
+import type { PersonaCard, ScenarioInfo } from '../api/types'
 import { PAGES } from '../components/comic/Pages'
 import FlipDeck, { goToSlide, type Slide } from '../components/FlipDeck'
 import Icon from '../components/Icon'
@@ -235,17 +235,13 @@ function Algorithm() {
 // ---------- Сценарии: вход в кабинет ----------
 function Scenarios() {
   const navigate = useNavigate()
-  const [personas, setPersonas] = useState<Persona[]>([])
+  const [personas, setPersonas] = useState<PersonaCard[]>([])
   const [scenarios, setScenarios] = useState<ScenarioInfo[]>([])
   const [error, setError] = useState('')
 
   useEffect(() => {
-    // При входе аккаунт всё равно сбрасывается — показываем исходные данные, а не сохранённые после прошлого показа
+    // Карточки героев публичные (имя, возраст, описание) — данные счёта открываются только после выбора героя
     Promise.all([api.personas(), api.scenarios()])
-      .then(async ([p, s]) => {
-        await Promise.all(p.map((x) => api.resetPersona(x.id).catch(() => null)))
-        return [await api.personas(), s] as const
-      })
       .then(([p, s]) => {
         setPersonas(p)
         setScenarios(s)
@@ -270,8 +266,13 @@ function Scenarios() {
             <button
               key={p.id}
               onClick={async () => {
-                // Каждый вход — с чистого листа: история из content/personas.json
-                await api.resetPersona(p.id).catch(() => null)
+                // Выбор героя открывает его сессию (Б5), и каждый вход — с чистого листа: история из content/personas.json
+                try {
+                  await openSession(p.id)
+                  await api.resetPersona(p.id)
+                } catch {
+                  return setError('Не удалось открыть кабинет. Обновите страницу и попробуйте ещё раз.')
+                }
                 navigate(`/u/${p.id}`)
               }}
               className={`scn-card scn-${p.id} ${i === 3 ? 'scn-row2-a' : i === 4 ? 'scn-row2-b' : ''}`}

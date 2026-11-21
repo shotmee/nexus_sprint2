@@ -2,6 +2,20 @@
 
 export type RiskLevel = 'high' | 'medium' | 'low'
 
+// Публичная карточка героя на экране выбора — без баланса и операций (C53)
+export interface PersonaCard {
+  id: string
+  name: string
+  age: number
+  segment: 'kids' | 'start' | 'pushkin'
+  description: string
+}
+
+export interface AuthStatus {
+  enabled: boolean
+  user: string | null
+}
+
 export interface Persona {
   id: string
   name: string

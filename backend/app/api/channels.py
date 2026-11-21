@@ -5,9 +5,10 @@
 """
 import uuid
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from app import content
+from app.api.params import PathId
 from app.api.learning import ACTION_XP
 from app.schemas import (
     BridgeRequest,
@@ -18,6 +19,7 @@ from app.schemas import (
     GoalResponse,
     PushkinActivateResponse,
 )
+from app.security import access
 from app.services.bank import bank
 from app.services.demo import engine
 
@@ -33,9 +35,11 @@ PUSHKIN_OFFERS = [
 ]
 
 
-def _check(persona_id: str) -> None:
+def _check(persona_id: str, request: Request) -> None:
+    """Есть такой герой и запрос пришёл с его сессией (C30)."""
     if persona_id not in content.personas():
         raise HTTPException(404, f"Нет персонажа {persona_id}")
+    access.require(request, persona_id)
 
 
 def _award(account, action: str) -> int:
@@ -54,22 +58,22 @@ def _rub(x: float) -> str:
 
 # ---------- Цели и копилка ----------
 @router.get("/goals/{persona_id}", response_model=list[Goal])
-def goals(persona_id: str):
-    _check(persona_id)
+def goals(persona_id: PathId, request: Request):
+    _check(persona_id, request)
     return bank.get(persona_id).goals
 
 
 @router.post("/goals", response_model=Goal)
-def create_goal(req: GoalCreate):
-    _check(req.persona_id)
+def create_goal(req: GoalCreate, request: Request):
+    _check(req.persona_id, request)
     goal = Goal(id=uuid.uuid4().hex[:6], title=req.title, target=req.target)
     bank.get(req.persona_id).goals.append(goal)
     return goal
 
 
 @router.post("/goals/{goal_id}/deposit", response_model=GoalResponse)
-def deposit(goal_id: str, req: GoalDeposit):
-    _check(req.persona_id)
+def deposit(goal_id: PathId, req: GoalDeposit, request: Request):
+    _check(req.persona_id, request)
     account = bank.get(req.persona_id)
     goal = next((g for g in account.goals if g.id == goal_id), None)
     if not goal:
@@ -90,10 +94,10 @@ def deposit(goal_id: str, req: GoalDeposit):
 
 # ---------- Мост «Детский банк» → «Старт» ----------
 @router.post("/bridge/migrate", response_model=BridgeResponse)
-def bridge(req: BridgeRequest):
+def bridge(req: BridgeRequest, request: Request):
     """Ребёнку исполнилось 14: детский кабинет становится разделом «Старт» в одно касание.
     Цели, копилка, XP и пройденные истории сохраняются. Счёт 14–17 — только с согласия родителя (с 01.08.2025)."""
-    _check(req.persona_id)
+    _check(req.persona_id, request)
     account = bank.get(req.persona_id)
     if account.persona.segment != "kids":
         raise HTTPException(409, "Аккаунт уже в «Старте»")
@@ -120,9 +124,9 @@ def pushkin_offers():
 
 
 @router.post("/pushkin/{persona_id}/activate", response_model=PushkinActivateResponse)
-def pushkin_activate(persona_id: str):
+def pushkin_activate(persona_id: PathId, request: Request):
     """Держатель «Пушкинской карты» ВТБ открывает карту «Старт» прямо из витрины."""
-    _check(persona_id)
+    _check(persona_id, request)
     account = bank.get(persona_id)
     if account.persona.segment != "pushkin":
         raise HTTPException(409, "Карта «Старт» уже оформлена")

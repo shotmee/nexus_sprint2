@@ -22,12 +22,13 @@ import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
+from tests.helpers import demo_client
 
 ROOT = Path(__file__).resolve().parents[2]
 BACKEND = ROOT / "backend"
 FRONTEND = ROOT / "frontend"
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев: без сессии данные героя закрыты (C30)
 
 
 def _read(path: Path) -> str:

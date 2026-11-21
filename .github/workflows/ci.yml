@@ -70,6 +70,10 @@ jobs:
   secrets:
     name: Секреты в истории
     runs-on: ubuntu-latest
+    # В pull request gitleaks читает список коммитов PR через API — без pull-requests: read GitHub отвечает 403
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@v4
         with:

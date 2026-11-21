@@ -1,16 +1,15 @@
 """Цели и копилка, мост «Детский банк» → «Старт», витрина для «Пушкинской карты»."""
-from fastapi.testclient import TestClient
 
-from app.main import app
+from tests.helpers import demo_client
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев (Б5)
 
 
 def test_goal_deposit_moves_money_and_gives_xp_once():
     client.post("/api/personas/katya/reset")
     goal = client.get("/api/goals/katya").json()[0]
     assert goal["title"] == "Наушники"
-    before = next(p for p in client.get("/api/personas").json() if p["id"] == "katya")["balance"]
+    before = client.get("/api/personas/katya").json()["balance"]
 
     r = client.post(f"/api/goals/{goal['id']}/deposit", json={"persona_id": "katya", "amount": 1000}).json()
     assert r["goal"]["saved"] == goal["saved"] + 1000
@@ -36,7 +35,7 @@ def test_create_goal():
 
 def test_bridge_needs_parent_consent_and_keeps_goals_and_xp():
     client.post("/api/personas/sonya/reset")
-    sonya = next(p for p in client.get("/api/personas").json() if p["id"] == "sonya")
+    sonya = client.get("/api/personas/sonya").json()
     assert sonya["segment"] == "kids" and sonya["age"] == 13
 
     denied = client.post("/api/bridge/migrate", json={"persona_id": "sonya", "parent_consent": False})
@@ -54,7 +53,7 @@ def test_bridge_needs_parent_consent_and_keeps_goals_and_xp():
 
 def test_pushkin_holder_becomes_start_client():
     client.post("/api/personas/lev/reset")
-    lev = next(p for p in client.get("/api/personas").json() if p["id"] == "lev")
+    lev = client.get("/api/personas/lev").json()
     assert lev["segment"] == "pushkin" and lev["pushkin_balance"] == 2300
 
     r = client.post("/api/pushkin/lev/activate").json()

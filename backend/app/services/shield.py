@@ -6,13 +6,15 @@
 Скриншот → текст: EasyOCR (необязательная зависимость, requirements-ocr.txt).
 """
 import base64
+import binascii
+import io
 import re
 from functools import lru_cache
 
 from app import content
 from app.ml import shield_model
 from app.schemas import ShieldResponse
-from app.services import llm, pii
+from app.services import llm, llm_guard, pii
 
 # Признаки схемы дропа, сгруппированные по смыслу. Одна группа — слабый сигнал,
 # сочетание «вам пришлют» + «перешлите дальше» — классическая схема.
@@ -181,15 +183,58 @@ def _ocr_reader():
     return easyocr.Reader(["ru", "en"], gpu=False, verbose=False)
 
 
+# Лимиты картинки (C52): размер файла, формат по сигнатуре и число пикселей — до того, как её увидит OCR
+MAX_IMAGE_BYTES = 5 * 1024 * 1024
+MAX_IMAGE_PIXELS = 25_000_000  # ~ 5000×5000: больше — «бомба» распаковки, а не скриншот
+IMAGE_SIGNATURES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff")
+
+
+def is_image(raw: bytes) -> bool:
+    """PNG, JPEG или WebP — по первым байтам файла, а не по расширению или заголовку data:."""
+    return raw.startswith(IMAGE_SIGNATURES) or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP")
+
+
+def decode_image(image_base64: str) -> bytes:
+    """Картинка из base64 (с префиксом data: или без) с проверкой лимитов.
+
+    ValueError("too_large") — больше лимита, ValueError("not_image") — не картинка."""
+    data = image_base64.split(",", 1)[-1]
+    if len(data) > MAX_IMAGE_BYTES * 4 // 3 + 4:
+        raise ValueError("too_large")
+    try:
+        raw = base64.b64decode(data, validate=True)
+    except (binascii.Error, ValueError):
+        raise ValueError("not_image") from None
+    if len(raw) > MAX_IMAGE_BYTES:
+        raise ValueError("too_large")
+    if not is_image(raw):
+        raise ValueError("not_image")
+    try:
+        from PIL import Image  # ставится вместе с OCR; без него число пикселей ограничит сам OCR
+    except ImportError:
+        return raw
+    try:
+        with Image.open(io.BytesIO(raw)) as img:
+            width, height = img.size
+    except Image.DecompressionBombError:  # Pillow сам отказывается открывать гигантские картинки
+        raise ValueError("too_large") from None
+    except Exception:  # noqa: BLE001 — битый файл
+        raise ValueError("not_image") from None
+    if width * height > MAX_IMAGE_PIXELS:
+        raise ValueError("too_large")
+    return raw
+
+
 def ocr(image_base64: str) -> str:
     """Текст со скриншота переписки. EasyOCR — локально, картинка никуда не отправляется и не хранится."""
-    raw = base64.b64decode(image_base64.split(",", 1)[-1])
+    raw = decode_image(image_base64)
     return " ".join(_ocr_reader().readtext(raw, detail=0, paragraph=True))
 
 
 def check(text: str | None, image_base64: str | None) -> ShieldResponse:
     recognized = None
     if not text and image_base64:
+        decode_image(image_base64)  # формат и размер — до OCR: так ответ 422 честный и без установленного OCR
         text = recognized = ocr(image_base64)
     text = text or ""
     scheme, score, flags = classify(text)
@@ -201,12 +246,13 @@ def check(text: str | None, image_base64: str | None) -> ShieldResponse:
     explanation, advice = _template(scheme, risk)
     source = "classifier+template"
     if scheme != "safe":
-        # В LLM — текст без номеров карт, телефонов и документов; её ответ показываем, только если в нём нет
-        # успокаивания при найденной схеме и чужих контактов (docs/security/claims.md, C14, C15)
-        answer = llm.complete_json(SYSTEM_PROMPT, f"Сообщение: {pii.mask(text)}\nТип схемы: {scheme}\nПризнаки: {flags}")
+        # В LLM — текст без номеров карт, телефонов и документов (C15). Её ответ показываем, только если в нём нет
+        # чужих контактов, успокаивания при найденной схеме, выдуманных чисел и законов (C14, C51)
+        prompt = f"Сообщение: {pii.mask(text)}\nТип схемы: {scheme}\nПризнаки: {flags}"
+        answer = llm.complete_json(SYSTEM_PROMPT, prompt)
         if answer and isinstance(answer.get("explanation"), str) and isinstance(answer.get("advice"), list):
             llm_explanation, llm_advice = answer["explanation"], [str(a) for a in answer["advice"]]
-            if pii.llm_text_acceptable([llm_explanation, *llm_advice], scheme_found=True):
+            if llm_guard.acceptable([llm_explanation, *llm_advice], prompt, verdict=scheme):
                 explanation, advice, source = llm_explanation, llm_advice, "classifier+llm"
 
     legal = content.legal()

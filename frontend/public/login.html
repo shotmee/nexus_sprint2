@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#5b3df5" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/login.css" />
+    <script src="/theme-init.js"></script>
+    <script src="/login.js" defer></script>
+    <title>Вход — nexus · «Старт»</title>
+  </head>
+  <body>
+    <main class="card">
+      <p class="eyebrow">nexus · «Старт»</p>
+      <h1>Закрытый стенд</h1>
+      <p class="lead">Демо открыто только для команды и жюри. Войдите с логином, который вам выдали.</p>
+
+      <form id="login" novalidate>
+        <label for="username">Логин</label>
+        <input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" required autofocus />
+
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required />
+
+        <p id="error" class="error" role="alert" aria-live="assertive"></p>
+        <button type="submit">Войти</button>
+      </form>
+
+      <p class="note">Данные в демо синтетические. Нет доступа — напишите капитану команды.</p>
+    </main>
+  </body>
+</html>

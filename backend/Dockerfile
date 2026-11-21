@@ -1,16 +1,21 @@
 FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    EASYOCR_MODULE_PATH=/opt/easyocr
 WORKDIR /srv
 COPY requirements.txt requirements-ocr.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 # Распознавание скриншотов в Щите (≈1 ГБ): docker compose build --build-arg WITH_OCR=1 backend
 ARG WITH_OCR=0
-ENV EASYOCR_MODULE_PATH=/opt/easyocr
 RUN if [ "$WITH_OCR" = "1" ]; then pip install --no-cache-dir -r requirements-ocr.txt \
     && python -c "import easyocr; easyocr.Reader(['ru','en'], gpu=False, verbose=False)"; fi
 COPY app ./app
 COPY tests ./tests
-# Процесс приложения — не root (docs/security/claims.md, C36)
-RUN useradd --create-home --uid 10001 app
+# Процесс приложения — не root (docs/security/claims.md, C36): системный пользователь без shell, код и модели
+# только для чтения. Каталоги EasyOCR создаём заранее — без root он не сможет создать их при старте
+RUN useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin app \
+    && mkdir -p /opt/easyocr/model /opt/easyocr/user_network \
+    && chown -R root:root /srv /opt/easyocr && chmod -R a+rX /srv /opt/easyocr
 USER app
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]

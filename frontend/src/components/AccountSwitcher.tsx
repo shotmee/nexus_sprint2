@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { api } from '../api/client'
-import type { Persona } from '../api/types'
+import { api, openSession } from '../api/client'
+import type { PersonaCard } from '../api/types'
 import { AVATAR_GRADIENT, PERSONA_TAGS } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
@@ -10,19 +10,27 @@ import Modal from './Modal'
 // Быстрая смена героя из кабинета: список всех доступных аккаунтов, вход — с чистого листа, как с главной
 export default function AccountSwitcher({ currentId, onClose }: { currentId: string; onClose: () => void }) {
   const navigate = useNavigate()
-  const [personas, setPersonas] = useState<Persona[]>([])
+  const [personas, setPersonas] = useState<PersonaCard[]>([])
   const [busy, setBusy] = useState<string | null>(null)
+  const [authUser, setAuthUser] = useState<string | null>(null)
 
   useEffect(() => {
     api.personas().then(setPersonas).catch(() => setPersonas([]))
+    api.authStatus().then((s) => setAuthUser(s.enabled ? s.user : null)).catch(() => setAuthUser(null))
   }, [])
 
   const open = async (id: string) => {
     if (id === currentId) return onClose()
     setBusy(id)
-    await api.resetPersona(id).catch(() => null)
+    // Новый герой — своя сессия (Б5); вход с чистого листа, как с главной
+    await openSession(id).then(() => api.resetPersona(id)).catch(() => null)
     onClose()
     navigate(`/u/${id}`)
+  }
+
+  const logout = async () => {
+    await api.logout().catch(() => null)
+    window.location.assign('/login.html')
   }
 
   return (
@@ -60,6 +68,11 @@ export default function AccountSwitcher({ currentId, onClose }: { currentId: str
       <button onClick={() => { onClose(); navigate('/') }} className="btn-ghost mt-4 w-full">
         <Icon name="back" size={17} /> На главную
       </button>
+      {authUser && (
+        <button onClick={logout} className="btn-ghost mt-2 w-full text-muted">
+          Выйти со стенда ({authUser})
+        </button>
+      )}
     </Modal>
   )
 }

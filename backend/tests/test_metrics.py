@@ -1,8 +1,6 @@
-from fastapi.testclient import TestClient
+from tests.helpers import demo_client
 
-from app.main import app
-
-client = TestClient(app)
+client = demo_client()  # сессии всех героев (Б5)
 
 STRANGER = {"persona_id": "artem", "sender": "Неизвестный", "amount": 30000}
 TRANSIT = {"persona_id": "artem", "to": "+79990001234", "amount": 27000}

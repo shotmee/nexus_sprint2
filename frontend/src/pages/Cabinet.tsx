@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, Navigate, useParams } from 'react-router-dom'
 
-import { api } from '../api/client'
+import { api, openSession } from '../api/client'
 import type {
   DemoState,
   Goal,
@@ -89,8 +89,9 @@ export default function Cabinet() {
   }
 
   const refresh = useCallback(async () => {
-    const [personas, t, l, pr, g] = await Promise.all([
-      api.personas(),
+    await openSession(personaId) // данные героя — только с его сессией (Б5); в той же вкладке запрос не повторяется
+    const [p, t, l, pr, g] = await Promise.all([
+      api.persona(personaId).catch(() => null),
       api.transactions(personaId),
       api.liveRisk(personaId),
       api.getProgress(personaId).catch(() => ({ xp: 0, level: 1, done: [], gained: 0 })),
@@ -98,7 +99,7 @@ export default function Cabinet() {
     ])
     setProgress(pr)
     setGoals(g)
-    setPersona(personas.find((p) => p.id === personaId) ?? null)
+    setPersona(p)
     setTxs(t)
     setLive(l)
 

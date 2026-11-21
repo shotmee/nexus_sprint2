@@ -1,7 +1,26 @@
 # Контракты API
 
 Код-версия — `backend/app/schemas.py` (Pydantic) и `frontend/src/api/types.ts`. Меняем **все три места вместе** в одном PR.
-Живая документация после запуска: http://localhost:8000/docs
+Живая документация после запуска: http://localhost:8000/docs (в prod, `ENV=prod`, выключена — C36)
+
+## Доступ (Спринт 2)
+
+Утверждения и тесты — [`docs/security/claims.md`](security/claims.md).
+
+| Метод | Путь | Что делает |
+|---|---|---|
+| POST | `/api/auth/login` | `{username, password}` → cookie `start_auth` (HttpOnly, SameSite=Strict, Secure). 401 — неверно, 429 — подбор |
+| POST | `/api/auth/logout` | Отзывает cookie входа |
+| GET | `/api/auth/check` | Для nginx `auth_request`: 204 — вошёл, 401 — нет |
+| GET | `/api/auth/status` | `{enabled, user}` — показать ли «Выйти» |
+| POST | `/api/session` | `{persona_id}` → сессия героя, cookie `start_demo_<герой>` (Path=/api). Фронт вызывает при выборе героя |
+| DELETE | `/api/session/{persona_id}` | Закрыть сессию героя |
+
+- **Вход на стенд** (`SITE_AUTH=true`, на сервере всегда): без него все `/api/*`, кроме `/api/health` и `/api/auth/*`, отвечают 401.
+- **Сессия героя:** любой запрос с данными героя (в пути, в теле или через его сценарий) — только с cookie сессии этого героя. Без неё — 401 `session_required`/`session_expired`, с токеном другого героя — 403 `forbidden_persona`. Фронт при 401 по сессии сам открывает её заново и повторяет запрос (`frontend/src/api/client.ts`).
+- **Частота с одного IP:** Щит и ассистент — по 20 в минуту, открытие сессии — 30 в минуту; сверх — 429 с `Retry-After`.
+- **Ошибки доступа:** `{"detail": "текст для человека", "code": "машинный код"}`. Ошибки валидации (422) не повторяют присланные данные.
+- **Изменяющие запросы** с заголовком `Origin` чужого сайта — 403 `bad_origin`.
 
 ## Демо-движок
 
@@ -43,7 +62,8 @@
 
 | Метод | Путь | Что делает |
 |---|---|---|
-| GET | `/api/personas` | Персонажи с текущим балансом |
+| GET | `/api/personas` | Публичные карточки героев `{id, name, age, segment, description}` — без баланса, без сессии |
+| GET | `/api/personas/{id}` | Герой с текущим балансом (нужна сессия героя) |
 | GET | `/api/personas/{id}/transactions` | История операций |
 | POST | `/api/payments/transfer` | Попытка перевода → скоринг → `ok` или `intercepted` |
 | GET | `/api/risk/{persona_id}/live` | Риск «прямо сейчас» для правой панели |
@@ -158,7 +178,7 @@
 | Метод | Путь | Тело → ответ |
 |---|---|---|
 | POST | `/api/metrics/events` | `{persona_id, name, action?}` → `{ok}`. Только события, которые решаются в интерфейсе: `intercept_cancelled` (`action`: `cancel`, `call_bank`, `offered_job`) и `safe_exit_opened`; остальные имена — 422 |
-| GET | `/api/metrics/summary?persona_id=` | `{events, intercept_cancel_rate, safe_exit_conversion, median_seconds_to_action, prevented_transits}`; без `persona_id` — по всем аккаунтам этой сессии бэкенда; доли `null`, пока нет знаменателя |
+| GET | `/api/metrics/summary?persona_id=` | `{events, intercept_cancel_rate, safe_exit_conversion, median_seconds_to_action, prevented_transits}`; `persona_id` обязателен и нужна сессия этого героя (сводки по всем аккаунтам наружу нет); доли `null`, пока нет знаменателя |
 
 Остальные события пишет бэкенд сам:
 

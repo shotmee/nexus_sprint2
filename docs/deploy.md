@@ -1,55 +1,93 @@
-# Деплой стенда для жюри
+# Деплой закрытого стенда
 
-Проверено локально 09.10.2026: `docker compose -f docker-compose.prod.yml up -d --build` поднимает сайт, API и живой поток сценариев (SSE) за nginx.
+Стенд стоит на нашем сервере, и смотреть его могут только те, кому команда выдала логин: жюри и мы сами. Весь сайт закрыт входом. Без него nginx не отдаёт ни страниц, ни статики, ни API, открыта только страница входа. Что именно защищено и чем это проверено — [`docs/security/claims.md`](security/claims.md).
+
+`docker compose -f docker-compose.prod.yml up -d --build` поднимает базу, бэкенд и nginx. Наружу открыт только nginx. Без `.env` с паролем базы, пользователями и ключом подписи стенд не стартует — так и задумано.
 
 ## Что нужно
 - VPS у российского провайдера (Selectel, Timeweb Cloud, Yandex Cloud, VK Cloud): **2 vCPU, 4 ГБ RAM, 20 ГБ диска**, Ubuntu 22.04/24.04.
   С распознаванием скриншотов (`WITH_OCR=1`) — 4 ГБ RAM минимум и ещё ~2 ГБ диска.
-- Домен — по желанию (без него сайт работает по IP на порту 80).
+- **Домен — нужен.** Пароль на вход идёт по сети, поэтому стенду нужен HTTPS, а сертификат выдаётся на домен. Подойдёт любой дешёвый домен или поддомен, у которого A-запись указывает на IP сервера.
 
 ## Шаги
 
 ```bash
-# 1. Docker
+# 1. Docker и Caddy (Caddy сам получит и будет продлевать сертификат)
 curl -fsSL https://get.docker.com | sh
+sudo apt install -y caddy
 
-# 2. Код — ровно тот тег, который сдаём (менять стенд после дедлайна нельзя, п. 5.9.2 Правил)
-git clone https://github.com/ariasokuss/nexus_start_for_vtb.git vtb && cd vtb
-git checkout sprint-1          # или нужная ветка, пока тега нет
+# 2. Код — ровно тот тег, который сдаём (менять стенд после дедлайна нельзя, п. 5.9.2 Правил).
+#    Если репозиторий приватный — на сервер deploy key только на чтение (GitHub → Settings → Deploy keys)
+git clone https://github.com/keshaptisa/nexus_sprint2.git start && cd start
+git checkout sprint-2          # или нужная ветка, пока тега нет
 
-# 3. Настройки
+# 3. Секреты — в .env (в git он не попадает)
 cp .env.example .env
+docker build -t start-backend backend
+docker run --rm -it start-backend python -m app.security.users add jury --generate
+#   → в консоли пароль (покажется один раз — сразу передайте жюри) и строка jury=scrypt:...
+docker run --rm -it start-backend python -m app.security.users add team --generate   # логин для команды
+docker run --rm start-backend python -m app.security.users secret                   # AUTH_SECRET=...
+openssl rand -hex 24                                                                  # пароль базы
+nano .env
+#   POSTGRES_PASSWORD=<openssl rand -hex 24>
+#   SITE_USERS=jury=scrypt:...,team=scrypt:...
+#   AUTH_SECRET=<из команды secret>
+#   BIND=127.0.0.1
+#   PORT=8080
+chmod 600 .env
 # по желанию, только для демо на синтетике: LLM_PROVIDER=gigachat и GIGACHAT_CREDENTIALS=<ключ> — облачный API,
 # не для контура банка (там — LLM_PROVIDER=ollama или без LLM), см. docs/security/claims.md, C22
 # без LLM всё работает на шаблонах
 
-# 4. Запуск
+# 4. Запуск: nginx слушает только localhost:8080, наружу — HTTPS через Caddy
 docker compose -f docker-compose.prod.yml up -d --build
-
-# 5. Проверка
-curl http://localhost/api/health            # {"status":"ok"}
-```
-
-Сайт: `http://<IP сервера>/`. Другой порт: `PORT=8080 docker compose -f docker-compose.prod.yml up -d`.
-
-## HTTPS (если есть домен)
-Самый простой путь — Caddy перед стендом, он сам получит сертификат:
-
-```bash
-PORT=8080 docker compose -f docker-compose.prod.yml up -d --build
-sudo apt install -y caddy
 echo 'start.example.ru { reverse_proxy localhost:8080 }' | sudo tee /etc/caddy/Caddyfile
 sudo systemctl reload caddy
+
+# 5. Файрвол: снаружи только SSH и HTTPS (и 80 — Caddy нужен для выпуска сертификата)
+sudo ufw allow OpenSSH && sudo ufw allow 80,443/tcp && sudo ufw enable
 ```
 
+Сайт: `https://start.example.ru/` → страница входа → после входа — демо.
+
+### Проверка после запуска
+```bash
+curl -s https://start.example.ru/api/health                   # {"status":"ok"} — открыто, для мониторинга
+curl -s -o /dev/null -w "%{http_code}\n" https://start.example.ru/         # 302 — на страницу входа
+curl -s -o /dev/null -w "%{http_code}\n" https://start.example.ru/api/personas   # 401 — без входа данных нет
+curl -sI https://start.example.ru/login.html | grep -i content-security-policy  # заголовки безопасности на месте
+```
+И руками: открыть сайт в режиме инкогнито и с телефона, войти логином жюри, пройти все 5 сценариев.
+
+### Если домена нет совсем
+Только для короткой проверки, не для жюри: в `.env` поставить `COOKIE_SECURE=false`, `BIND=0.0.0.0`, `PORT=80` и открыть `http://<IP>/`. Пароль в этом режиме идёт открытым текстом.
+
+## Пользователи
+- Добавить: `docker run --rm -it start-backend python -m app.security.users add <логин> --generate`, дописать строку в `SITE_USERS` через запятую, затем `docker compose -f docker-compose.prod.yml up -d`.
+- Забрать доступ или сменить пароль: убрать или заменить строку в `SITE_USERS` и перезапустить бэкенд. Все выданные этому логину входы сразу перестают работать.
+- Вход живёт 12 часов (`AUTH_TTL_HOURS`). Подбор пароля: после 10 ошибок с одного IP за 15 минут вход закрывается на 15 минут.
+- Пароль жюри передаём в той же форме, где сдаём ссылку на стенд, а не в публичном README.
+
 ## Обслуживание
-- Логи: `docker compose -f docker-compose.prod.yml logs -f backend`
-- Обновить: `git pull && docker compose -f docker-compose.prod.yml up -d --build`
-- Состояние банка (операции, XP, цели) хранится в PostgreSQL и переживает перезапуск; шаг сценария — только в памяти. Чтобы вернуть демо к исходному состоянию, нажмите «сначала» в кабинете (сброс одного аккаунта).
-- Один процесс бэкенда (`--workers 1`) — намеренно: аккаунты держатся в памяти процесса и сохраняются в PostgreSQL после каждого изменения (`backend/app/services/store.py`), шаг сценария и SSE — только в памяти. Перезапуск не теряет операции и XP.
+- Логи: `docker compose -f docker-compose.prod.yml logs -f backend`. Номера карт, телефоны и другие ПДн в логах маскируются (C50).
+- Обновить: `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
+- Состояние банка (операции, XP, цели) хранится в PostgreSQL и переживает перезапуск. Шаг сценария, сессии героев и счётчики лимитов живут в памяти: после перезапуска фронт сам откроет сессию героя заново, а вход на стенд сохраняется (cookie подписана `AUTH_SECRET`).
+- Один процесс бэкенда (`--workers 1`) — намеренно: аккаунты, сессии и лимиты держатся в памяти процесса, SSE сценариев тоже.
+
+## Что защищено (кратко)
+| Слой | Что | Где |
+|---|---|---|
+| Вход | Логин и пароль (хэш scrypt), cookie HttpOnly + Secure + SameSite=Strict с подписью, защита от подбора | `backend/app/security/auth.py` |
+| nginx | Без входа — только страница входа; CSP без внешних доменов, запрет фреймов, HSTS и др.; лимит частоты по IP; процесс не от root | `frontend/nginx.conf` (собирается `frontend/gen_nginx.py`) |
+| Данные героя | Только с сессией этого героя; чужой герой — отказ | `backend/app/security/access.py` |
+| Вход в API | Лимиты длины текста, картинок и сумм; 413 на огромные запросы; без Swagger в prod | `backend/app/schemas.py`, `backend/app/main.py` |
+| LLM | ПДн маскируются до отправки; ответ с чужими контактами, успокаиванием, выдуманными числами и законами отбрасывается | `backend/app/services/pii.py`, `llm_guard.py` |
+| Контейнеры | Не от root, без лишних привилегий; база и бэкенд не видны снаружи | `docker-compose.prod.yml`, Dockerfile |
 
 ## Перед сдачей
-- [ ] Стенд открывается по ссылке в режиме инкогнито, с телефона тоже
-- [ ] Все 5 сценариев проходят до конца
-- [ ] На сервере — тот же коммит, что в теге `sprint-1`
+- [ ] Стенд открывается по HTTPS-ссылке в режиме инкогнито и с телефона; без входа видна только страница входа
+- [ ] Логин жюри работает, все 5 сценариев проходят до конца
+- [ ] На сервере — тот же коммит, что в теге `sprint-2`
+- [ ] `.env` только на сервере, права 600; пароль жюри — только в форме сдачи
 - [ ] Стенд не трогаем после дедлайна до конца оценки

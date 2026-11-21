@@ -1,13 +1,11 @@
 from datetime import datetime, timedelta
 
-from fastapi.testclient import TestClient
-
-from app.main import app
 from app.ml import risk_model
 from app.ml.features import Transfer, build_features, rule_score
 from app.schemas import Transaction
+from tests.helpers import demo_client
 
-client = TestClient(app)
+client = demo_client()  # сессии всех героев (Б5)
 NOW = datetime(2026, 10, 7, 15, 0)
 
 
