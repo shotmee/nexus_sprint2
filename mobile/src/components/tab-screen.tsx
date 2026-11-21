@@ -3,9 +3,9 @@ import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { useScenario } from '@/store/scenario-store'
 import { useTheme } from '@/theme/use-theme'
 
+import { useDockInset } from './scenario-dock'
 import { T } from './ui/text'
 import { stagger } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
@@ -13,12 +13,11 @@ import { Enter } from '@/components/ui/enter'
 export function TabScreen({ title, subtitle, right, children }: { title: string; subtitle?: string; right?: ReactNode; children: ReactNode }) {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
-  const scenarioOn = useScenario((s) => s.scenarioId !== null)
-  const dockOpen = useScenario((s) => s.expanded)
+  const top = useDockInset(14)
   return (
     <ScrollView
       style={{ backgroundColor: c.page }}
-      contentContainerStyle={{ paddingTop: insets.top + (scenarioOn ? (dockOpen ? 200 : 76) : 14), paddingBottom: insets.bottom + 110 }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 }}
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
     >

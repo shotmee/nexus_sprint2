@@ -8,14 +8,20 @@ const CHAT_TITLE: Record<string, string> = {
   artem: 'Работа | Подработка',
   dima: 'Куратор',
 }
-const TYPE_MS = 1100
+// Темп чтения: перед следующим сообщением — время, чтобы дочитать предыдущее (~18 символов в секунду), вербовщик
+// в это время «печатает». Та же формула в приложении — mobile/src/store/scenario-store.ts.
+const readMs = (text: string) => Math.min(7000, Math.max(1500, text.length * 55))
+const FIRST_MS = 900 // первое сообщение шага — почти сразу: предыдущее уже прочитали, раз нажали «Дальше»
+const AFTER_CHAT_MAX_MS = 2500 // после последнего сообщения шага — пауза перед окном банка
 
 // Выдвижная панель сценария: шаги, живой риск («что видит банк» для жюри) и переписка.
-// Сообщения появляются по одному; когда показаны все — onChatShown, и сценарий идёт дальше.
-export default function ScenarioPanel({ state, live, waiting, onNext, onRestart, onClose, onChatShown }: {
+// Сообщения появляются по одному в темпе чтения; когда показаны все — onChatShown. Шаг без действия ждёт «Дальше»
+// (ready), «Показать сразу» выводит оставшиеся сообщения шага без ожидания.
+export default function ScenarioPanel({ state, live, waiting, ready, onNext, onRestart, onClose, onChatShown }: {
   state: DemoState
   live: LiveRisk | null
   waiting: string | null
+  ready: boolean
   onNext: () => void
   onRestart: () => void
   onClose: () => void
@@ -26,6 +32,11 @@ export default function ScenarioPanel({ state, live, waiting, onNext, onRestart,
   const total = state.chat_history.length
   const last = state.step_index >= state.steps_count - 1
   const typing = shown < total && state.chat_history[shown]?.sender === 'recruiter'
+  const revealing = shown < total
+  // Шаг без действия: как только сообщения показаны — сразу «Дальше», не дожидаясь паузы перед окном банка
+  const canGoOn = ready || (!revealing && !state.step.expect && !state.step.popup && !last)
+  // С какого сообщения в общей переписке начинается текущий шаг
+  const stepStart = Math.max(0, total - (state.step.chat?.length ?? 0))
 
   useEffect(() => {
     if (shown > total) setShown(total) // сценарий сброшен
@@ -33,11 +44,12 @@ export default function ScenarioPanel({ state, live, waiting, onNext, onRestart,
 
   useEffect(() => {
     if (shown < total) {
-      const delay = state.chat_history[shown].sender === 'recruiter' ? TYPE_MS : 500
-      const t = window.setTimeout(() => setShown((n) => n + 1), delay)
+      const prev = shown > stepStart ? state.chat_history[shown - 1] : null
+      const t = window.setTimeout(() => setShown((n) => n + 1), prev ? readMs(prev.text) : FIRST_MS)
       return () => window.clearTimeout(t)
     }
-    const t = window.setTimeout(() => onChatShown(state.step_index), 400)
+    const lastMsg = total > stepStart ? state.chat_history[total - 1] : null
+    const t = window.setTimeout(() => onChatShown(state.step_index), lastMsg ? Math.min(readMs(lastMsg.text), AFTER_CHAT_MAX_MS) : 400)
     return () => window.clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown, total, state.step_index])
@@ -67,10 +79,10 @@ export default function ScenarioPanel({ state, live, waiting, onNext, onRestart,
           <div className="shrink-0 text-sm text-muted">{state.step_index + 1} / {state.steps_count}</div>
         </div>
         {state.step.hint && <p className="mt-1 text-[14px] leading-snug text-muted">{state.step.hint}</p>}
-        {waiting && (
+        {(waiting || canGoOn) && (
           <div className="animate-fade mt-3 flex items-center gap-2.5 rounded-2xl bg-brand-soft p-3 text-[14px] font-medium text-brand">
             <span className="size-2 animate-ping rounded-full bg-brand" />
-            {waiting}
+            {waiting ?? 'Шаг показан. Прочитали — нажмите «Дальше»'}
           </div>
         )}
       </div>
@@ -133,9 +145,15 @@ export default function ScenarioPanel({ state, live, waiting, onNext, onRestart,
         <button className="btn-ghost" onClick={() => { setShown(0); onRestart() }}>
           <Icon name="reset" size={18} /> Сначала
         </button>
-        <button className="btn-primary flex-1" onClick={onNext} disabled={last}>
-          {last ? 'Сценарий пройден' : 'Пропустить шаг'} {!last && <Icon name="next" size={18} />}
-        </button>
+        {revealing ? (
+          <button className="btn-primary flex-1" onClick={() => setShown(total)}>
+            Показать сразу <Icon name="next" size={18} />
+          </button>
+        ) : (
+          <button className="btn-primary flex-1" onClick={onNext} disabled={last}>
+            {last ? 'Сценарий пройден' : canGoOn ? 'Дальше' : 'Пропустить шаг'} {!last && <Icon name={canGoOn ? 'send' : 'next'} size={18} />}
+          </button>
+        )}
       </div>
     </aside>
   )

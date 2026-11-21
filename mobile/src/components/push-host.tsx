@@ -18,7 +18,8 @@ import { Icon } from './ui/icon'
 import { T } from './ui/text'
 import { EASE_OUT, EASE_EMPHASIS } from '@/theme/motion'
 
-const SHOW_MS = 4800
+// Висит столько, чтобы успеть прочитать (~18 символов в секунду), но не дольше 11 с; смахивается вверх раньше
+const showMs = (p: PushData) => Math.min(11000, Math.max(5000, 2500 + (p.title.length + p.text.length) * 55))
 const APP_NAME = { bank: 'Старт', chat: 'Мессенджер', bit: 'Бит' } as const
 
 export function PushHost() {
@@ -30,15 +31,15 @@ export function PushHost() {
 function Banner({ push }: { push: PushData }) {
   const { c, isDark } = useTheme()
   const insets = useSafeAreaInsets()
-  const y = useSharedValue(-160)
+  const y = useSharedValue(-400) // за верхним краем даже для высокого уведомления
   const drag = useSharedValue(0)
   const hide = useUi((s) => s.hidePush)
 
   useEffect(() => {
     y.set(withTiming(0, { duration: 320, easing: EASE_EMPHASIS }))
-    const t = setTimeout(() => y.set(withTiming(-160, { duration: 260 }, (f) => f && scheduleOnRN(hide))), SHOW_MS)
+    const t = setTimeout(() => y.set(withTiming(-400, { duration: 260 }, (f) => f && scheduleOnRN(hide))), showMs(push))
     return () => clearTimeout(t)
-  }, [hide, y])
+  }, [hide, push, y])
 
   const pan = usePanGesture({
     onUpdate: (e) => {
@@ -47,7 +48,7 @@ function Banner({ push }: { push: PushData }) {
     },
     onDeactivate: (e) => {
       'worklet'
-      if (e.translationY < -30) y.set(withTiming(-200, { duration: 200 }, (f) => f && scheduleOnRN(hide)))
+      if (e.translationY < -30) y.set(withTiming(-400, { duration: 200 }, (f) => f && scheduleOnRN(hide)))
       drag.set(withTiming(0, { duration: 150, easing: EASE_OUT }))
     },
   })
@@ -90,10 +91,10 @@ function Banner({ push }: { push: PushData }) {
                 сейчас
               </T>
             </View>
-            <T variant="title" numberOfLines={1} color={accent && push.tone === 'danger' ? c.riskHigh : c.ink}>
+            <T variant="title" numberOfLines={2} color={accent && push.tone === 'danger' ? c.riskHigh : c.ink}>
               {push.title}
             </T>
-            <T variant="small" numberOfLines={2} style={{ color: alpha(c.ink, 0.75) }}>
+            <T variant="small" numberOfLines={8} style={{ color: alpha(c.ink, 0.75) }}>
               {push.text}
             </T>
           </View>

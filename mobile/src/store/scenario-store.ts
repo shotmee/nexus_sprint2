@@ -1,6 +1,7 @@
 // Проигрывание сценария героя. Порт логики сайта (frontend/src/pages/Cabinet.tsx + ScenarioPanel.tsx):
-// переписка приходит по сообщению → уведомление банка → окно банка → ждём решения или идём дальше сами.
-// На телефоне сообщения вербовщика приходят пушами «мессенджера», а окна банка — нативными шторками.
+// переписка приходит по сообщению в темпе чтения → уведомление банка → окно банка → ждём решения или «Дальше».
+// Переписка видна прямо в панели сценария (scenario-dock.tsx); пуш «мессенджера» приходит, только когда её не
+// видно — панель свёрнута или открыт другой экран. Окна банка — нативные шторки.
 // Без сети зачисления и списания шага применяет движок на телефоне; на стенде — сервер (POST /api/demo/{id}/reset
 // для шага 0 и /next для следующих, как на сайте), после чего счёт перечитывается. Переписка, окна и таймеры —
 // здесь же в обоих режимах: шаги берутся из того же content/scenarios, что и на сервере.
@@ -19,7 +20,11 @@ import type { ChatMessage, DemoStep, ScenarioPopup } from '@/engine/types'
 import { isStand, useApp } from './app-store'
 import { useUi } from './ui-store'
 
-const TYPE_MS = 1100
+// Темп чтения: перед следующим сообщением — время, чтобы дочитать предыдущее (~18 символов в секунду), вербовщик
+// в это время «печатает». Та же формула на сайте — frontend/src/components/ScenarioPanel.tsx.
+export const readMs = (text: string) => Math.min(7000, Math.max(1500, text.length * 55))
+const FIRST_MS = 900 // первое сообщение шага — почти сразу: предыдущее уже прочитали, раз нажали «Дальше»
+const AFTER_CHAT_MAX_MS = 2500 // после последнего сообщения шага — пауза перед окном банка
 export const CHAT_TITLE: Record<string, string> = { artem: 'Работа | Подработка', dima: 'Куратор', lev: 'Куплю Пушкинскую' }
 
 type Pending = { step: number } & ({ kind: 'popup'; popup: ScenarioPopup } | { kind: 'sos'; branch: string })
@@ -37,6 +42,10 @@ interface ScenarioState {
   chatOpen: boolean
   unread: number
   expanded: boolean
+  /** С какого сообщения в chat начинается текущий шаг */
+  stepFrom: number
+  /** Шаг показан и действия не ждёт — сценарий ждёт «Дальше» */
+  ready: boolean
 }
 
 export const useScenario = create<ScenarioState>()(() => ({
@@ -52,6 +61,8 @@ export const useScenario = create<ScenarioState>()(() => ({
   chatOpen: false,
   unread: 0,
   expanded: true,
+  stepFrom: 0,
+  ready: false,
 }))
 
 const S = () => useScenario.getState()
@@ -105,7 +116,7 @@ function applyStep(index: number): Promise<void> {
   const s = S()
   if (!s.scenarioId) return Promise.resolve()
   const step = SCENARIOS[s.scenarioId].steps[index]
-  set({ chat: [...s.chat, ...(step.chat ?? [])] })
+  set({ chat: [...s.chat, ...(step.chat ?? [])], stepFrom: s.chat.length, ready: false })
   const personaId = SCENARIOS[s.scenarioId].persona_id
   if (isStand()) return serverStep(s.scenarioId, personaId, index)
   useApp.getState().mutate((acc) => {
@@ -125,34 +136,46 @@ function applyStep(index: number): Promise<void> {
   return Promise.resolve()
 }
 
-// Сообщения появляются по одному с «печатает…». Если чат закрыт — приходит пуш мессенджера
+// Пришло сообщение вербовщика. Видно в панели сценария или в открытом чате — только лёгкая вибрация; не видно —
+// счётчик непрочитанных и пуш мессенджера (поверх открытого окна пуш не показываем — хватит счётчика)
+function announce(text: string) {
+  const cur = S()
+  const ui = useUi.getState()
+  const visible = cur.chatOpen || (cur.expanded && !ui.routeBusy)
+  haptic('tap')
+  if (visible) return
+  set({ unread: cur.unread + 1 })
+  if (!ui.routeBusy) ui.showPush({ app: 'chat', icon: 'chat', title: CHAT_TITLE[cur.scenarioId ?? ''] ?? 'Мессенджер', text, href: '/chat' })
+}
+
+// Сообщения появляются по одному в темпе чтения; перед сообщением вербовщика — «печатает…»
 function reveal() {
   const s = S()
   if (!s.scenarioId) return
   if (s.shown < s.chat.length) {
     const msg = s.chat[s.shown]
+    const prev = s.shown > s.stepFrom ? s.chat[s.shown - 1] : null
     set({ typing: msg.sender === 'recruiter' })
-    later(msg.sender === 'recruiter' ? TYPE_MS : 500, () => {
-      const cur = S()
-      set({ shown: cur.shown + 1, typing: false })
-      if (msg.sender === 'recruiter' && !cur.chatOpen) {
-        set({ unread: cur.unread + 1 })
-        // Поверх открытого окна пуш не показываем — счётчик непрочитанных на панели сценария
-        if (!useUi.getState().routeBusy) useUi.getState().showPush({
-          app: 'chat',
-          icon: 'chat',
-          title: CHAT_TITLE[cur.scenarioId ?? ''] ?? 'Мессенджер',
-          text: msg.text,
-          href: '/chat',
-        })
-        haptic('tap')
-      }
+    later(prev ? readMs(prev.text) : FIRST_MS, () => {
+      set({ shown: S().shown + 1, typing: false })
+      if (msg.sender === 'recruiter') announce(msg.text)
       reveal()
     })
     return
   }
   const step = s.stepIndex
-  later(400, () => onChatShown(step))
+  const last = s.shown > s.stepFrom ? s.chat[s.shown - 1] : null
+  later(last ? Math.min(readMs(last.text), AFTER_CHAT_MAX_MS) : 400, () => onChatShown(step))
+}
+
+/** «Показать сразу»: все сообщения шага без ожидания — для тех, кто читает быстрее */
+export function revealAll() {
+  const s = S()
+  if (!s.scenarioId || s.shown >= s.chat.length) return
+  clearTimers()
+  set({ shown: s.chat.length, typing: false })
+  const step = s.stepIndex
+  later(300, () => onChatShown(step))
 }
 
 const WAIT_TEXT: Record<string, string> = {
@@ -165,7 +188,7 @@ const WAIT_TEXT: Record<string, string> = {
 }
 const waitFor = (expect: Record<string, unknown>) => set({ waiting: WAIT_TEXT[String(expect.action)] ?? null })
 
-// Переписка шага показана → уведомление банка → окно → ждём решения или идём дальше сами
+// Переписка шага показана → уведомление банка → окно → ждём решения, действия или «Дальше»
 function onChatShown(stepIndex: number) {
   const s = S()
   if (!s.scenarioId || handledStep === stepIndex || s.stepIndex !== stepIndex) return
@@ -200,7 +223,7 @@ function onChatShown(stepIndex: number) {
     } else if (step.expect) {
       waitFor(step.expect)
     } else if (!last) {
-      later(1600, () => S().scenarioId && advance())
+      set({ ready: true }) // сам дальше не идём: «Дальше» — когда прочитали
     }
     flush()
   })
@@ -241,6 +264,8 @@ export function startScenario() {
     pending: null,
     unread: 0,
     expanded: true,
+    stepFrom: 0,
+    ready: false,
   })
   applyStep(0).then(() => S().scenarioId === personaId && reveal())
 }
@@ -248,7 +273,7 @@ export function startScenario() {
 export function advance() {
   const s = S()
   if (!s.scenarioId) return
-  set({ waiting: null, pending: null })
+  set({ waiting: null, pending: null, ready: false })
   if (s.stepIndex >= s.stepsCount - 1) return
   const id = s.scenarioId
   set({ stepIndex: s.stepIndex + 1 })
@@ -282,7 +307,7 @@ export function finishScenario() {
 export function stopScenario() {
   clearTimers()
   handledStep = -1
-  set({ scenarioId: null, chat: [], shown: 0, typing: false, waiting: null, popup: null, pending: null, unread: 0 })
+  set({ scenarioId: null, chat: [], shown: 0, typing: false, waiting: null, popup: null, pending: null, unread: 0, stepFrom: 0, ready: false })
 }
 
 /** Окно банка закрыли без решения */
@@ -307,7 +332,8 @@ export function openWindow(popup: ScenarioPopup) {
 export const consumePopup = () => set({ popup: null })
 
 export const setChatOpen = (open: boolean) => set(open ? { chatOpen: true, unread: 0 } : { chatOpen: false })
-export const setExpanded = (expanded: boolean) => set({ expanded })
+// Развернули панель — переписка снова на виду, непрочитанных нет
+export const setExpanded = (expanded: boolean) => set(expanded ? { expanded, unread: 0 } : { expanded })
 
 // ---------- события из экранов ----------
 export function onTransferIntercepted() {

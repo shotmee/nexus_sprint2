@@ -12,6 +12,7 @@ import { Mascot } from '@/components/mascot'
 import { StoriesRow } from '@/components/stories-row'
 import { Icon } from '@/components/ui/icon'
 import { Card, IconTile, Progress } from '@/components/ui/kit'
+import { useDockInset } from '@/components/scenario-dock'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
 import { SCENARIOS } from '@/engine/content'
@@ -30,7 +31,7 @@ export default function Home() {
   const { c } = useTheme()
   const insets = useSafeAreaInsets()
   const scenarioOn = useScenario((s) => s.scenarioId !== null)
-  const dockOpen = useScenario((s) => s.expanded)
+  const top = useDockInset(8)
   const unreadBit = useUi((s) => s.bitUnread)
   const live = useLiveRisk()
   if (!acc || !live) return null
@@ -52,7 +53,7 @@ export default function Home() {
   return (
     <ScrollView
       style={{ backgroundColor: c.page }}
-      contentContainerStyle={{ paddingTop: insets.top + (scenarioOn ? (dockOpen ? 196 : 74) : 8), paddingBottom: insets.bottom + 110 }}
+      contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 }}
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
     >

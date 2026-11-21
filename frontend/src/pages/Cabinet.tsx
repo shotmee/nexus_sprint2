@@ -76,6 +76,8 @@ export default function Cabinet() {
   const [pending, setPending] = useState<Pending | null>(null)
   const [push, setPush] = useState<PushData | null>(null)
   const [waiting, setWaiting] = useState<string | null>(null)
+  // Шаг показан и действия не ждёт — сценарий ждёт «Дальше» (раньше сам шёл дальше через 1,6 с — не успевали читать)
+  const [ready, setReady] = useState(false)
   const handledStep = useRef(-1) // шаг, для которого уже показали уведомления и окно
   const scenarioOn = useRef(false)
 
@@ -247,6 +249,7 @@ export default function Cabinet() {
     setPopup(null)
     setPending(null)
     setWaiting(null)
+    setReady(false)
     setPush(null)
   }
 
@@ -262,6 +265,7 @@ export default function Cabinet() {
   const advance = async () => {
     setWaiting(null)
     setPending(null)
+    setReady(false)
     setScenario(await api.demoNext(personaId))
     await refresh()
   }
@@ -274,6 +278,7 @@ export default function Cabinet() {
     let s = scenario
     while (s.step_index < s.steps_count - 1) s = await api.demoNext(personaId)
     setWaiting(null)
+    setReady(false)
     setScenario(s)
     await refresh()
   }
@@ -287,7 +292,7 @@ export default function Cabinet() {
     else if (expect.action === 'goal') setWaiting('Отложите деньги в копилку')
   }
 
-  // Переписка шага показана → уведомление банка → окно → ждём решения или идём дальше сами
+  // Переписка шага показана → уведомление банка → окно → ждём решения, действия или «Дальше»
   const onChatShown = (stepIndex: number) => {
     if (!scenario || handledStep.current === stepIndex || scenario.step_index !== stepIndex) return
     handledStep.current = stepIndex
@@ -319,7 +324,7 @@ export default function Cabinet() {
       } else if (step.expect) {
         waitFor(step.expect)
       } else if (!last) {
-        window.setTimeout(() => scenarioOn.current && advance(), 1600)
+        setReady(true)
       }
     }, ev ? 1400 : 300)
   }
@@ -685,6 +690,7 @@ export default function Cabinet() {
           state={scenario}
           live={live}
           waiting={waiting}
+          ready={ready}
           onNext={nextStep}
           onRestart={startScenario}
           onClose={() => {

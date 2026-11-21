@@ -37,6 +37,8 @@ interface UiState {
   shieldText: string
   transferPrefill: { to?: string; amount?: number } | null
   routeBusy: boolean
+  /** Высота панели сценария (замер onLayout) — главная и вкладки отступают под неё сверху */
+  dockHeight: number
   path: string
   bitAsk: { id: number; text: string } | null
   showPush: (p: Omit<PushData, 'id'>) => void
@@ -49,7 +51,7 @@ interface UiState {
   setBitSuggestions: (s: string[]) => void
   readBit: () => void
   resetBit: (greeting: string, suggestions: string[]) => void
-  set: (patch: Partial<Pick<UiState, 'intercept' | 'shieldText' | 'transferPrefill' | 'routeBusy' | 'path' | 'bitAsk'>>) => void
+  set: (patch: Partial<Pick<UiState, 'intercept' | 'shieldText' | 'transferPrefill' | 'routeBusy' | 'dockHeight' | 'path' | 'bitAsk'>>) => void
 }
 
 export const useUi = create<UiState>()((set) => ({
@@ -63,6 +65,7 @@ export const useUi = create<UiState>()((set) => ({
   shieldText: '',
   transferPrefill: null,
   routeBusy: false,
+  dockHeight: 0,
   path: '/',
   bitAsk: null,
   showPush: (p) => set({ push: { ...p, id: Date.now() + Math.random() } }),
