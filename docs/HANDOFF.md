@@ -26,7 +26,7 @@
 | П4 фронт сессии | готово: сессия при выборе героя, повтор после перезапуска сервера, «Выйти со стенда» | `frontend/src/api/client.ts`, `AccountPicker.tsx`, `AccountSwitcher.tsx`, `Cabinet.tsx`, `docs/video/record_demo.py` |
 | Закрытый стенд (C54–C61) | готово: вход по логину и паролю, nginx `auth_request`, страница входа | `backend/app/security/auth.py`, `frontend/public/login.*`, `docs/deploy.md` |
 | Сверх Б3/Б4 (C50–C52) | готово: журнал без ПДн, доп. проверки ответа LLM, строгий вход API (413, 422 без эха, id только `[a-z0-9_]`) | `services/pii.py`, `services/llm_guard.py`, `schemas.py`, `main.py` |
-| Э3 письма в банки | черновики готовы, **отправить руками** | `docs/research/interviews/bank_letters.md` |
+| Э3 письма в банки | **отправлены 21.11** в пресс-службы 6 банков, ждём ответы до 26.11 | `docs/research/interviews/bank_letters.md` |
 | Э6 66,5 млн по этапам | черновик, **сверить с Машей до 24.11** | `docs/business/business_model.md` 7.1, `scripts/split_investment.py` |
 | Э7 пилот | черновик, `[ПОРОГ]` — после заморозки 24.11 | `docs/business/pilot.md`, `scripts/pilot_power.py` |
 | П7 сверка чисел | скрипт готов; прогон 28.11 по реестру чисел Маши | `docs/business/scripts/check_numbers.py` |
