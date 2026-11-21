@@ -1,5 +1,8 @@
 // Выбор героя: тёмный экран как у заставки и карусель карточек с котиками.
 // Активная карточка крупная и яркая, соседние уменьшены и приглушены — всё привязано к прокрутке.
+// Карточка всегда помещается целиком: высота панели с котиком подстраивается под свободное место (маленький экран,
+// крупный шрифт в настройках телефона), а если его совсем мало — сжимается заголовок, в крайнем случае прячется
+// описание сценария.
 import { LinearGradient } from 'expo-linear-gradient'
 import { Redirect, router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
@@ -25,6 +28,10 @@ import { alpha, useTheme } from '@/theme/use-theme'
 import { Enter } from '@/components/ui/enter'
 
 const GAP = 14
+const PAD = 12 // поле карусели сверху и снизу — под тень карточки
+const TOP_MAX = 220 // панель с котиком
+const TOP_MIN = 120
+const TOP_COMPACT = 150 // меньше — сжимаем заголовок экрана
 const SEGMENT: Record<string, string> = { kids: '«Детский банк»', pushkin: 'Без карты «Старт»', start: 'Карта «Старт»' }
 
 function HeroCard({
@@ -34,7 +41,10 @@ function HeroCard({
   step,
   width,
   dark,
+  topH,
+  showQuote,
   onFocusCard,
+  onBodyLayout,
 }: {
   id: string
   index: number
@@ -42,11 +52,17 @@ function HeroCard({
   step: number
   width: number
   dark: boolean
+  topH: number
+  showQuote: boolean
   onFocusCard: (i: number) => void
+  onBodyLayout: (id: string, height: number) => void
 }) {
   const p = RAW_PERSONAS[id]
   const scenario = SCENARIOS[id]
   const [busy, setBusy] = useState(false)
+  // Котик — в круглом медальоне целиком: под плашками сверху и с полем снизу
+  const avatar = Math.max(72, Math.min(160, topH - 58))
+  const ring = avatar + 8
 
   // На стенде вход за героя — сессия и сброс счёта на сервере, это сетевые запросы
   const play = async () => {
@@ -71,12 +87,12 @@ function HeroCard({
   })
 
   return (
-    <Animated.View style={[{ width }, style]}>
+    <Animated.View style={[{ width, justifyContent: 'center' }, style]}>
       <Pressable onPress={() => onFocusCard(index)} style={[styles.card, { backgroundColor: dark ? '#1b1c27' : '#ffffff' }]}>
-        <View style={[styles.cardTop, { backgroundColor: personaTint[id].light }]}>
+        <View style={[styles.cardTop, { height: topH, backgroundColor: personaTint[id].light }]}>
           <Glow color="#ffffff" size={280} opacity={0.9} style={styles.catGlow} />
-          <View style={styles.catWrap}>
-            <CatAvatar id={id} size={170} frame="none" />
+          <View style={[styles.catRing, { width: ring, height: ring, borderRadius: ring / 2 }]}>
+            <CatAvatar id={id} size={avatar} frame="circle" />
           </View>
           <View style={styles.pills}>
             <View style={styles.pill}>
@@ -91,18 +107,20 @@ function HeroCard({
             </View>
           </View>
         </View>
-        <View style={styles.cardBody}>
+        <View style={styles.cardBody} onLayout={(e) => onBodyLayout(id, e.nativeEvent.layout.height)}>
           <T style={[styles.name, { color: dark ? '#eceef5' : '#16171d' }]}>
             {p.name}, {p.age}
           </T>
           <T variant="small" color={dark ? '#a0a4b4' : '#6b6f7d'} style={{ fontFamily: fonts.semibold }}>
             {PERSONA_TAGS[id]}
           </T>
-          <View style={[styles.quote, { backgroundColor: dark ? '#242533' : '#f3f4f7' }]}>
-            <T variant="body" color={dark ? '#eceef5' : '#16171d'} numberOfLines={2}>
-              {scenario.title}
-            </T>
-          </View>
+          {showQuote ? (
+            <View style={[styles.quote, { backgroundColor: dark ? '#242533' : '#f3f4f7' }]}>
+              <T variant="body" color={dark ? '#eceef5' : '#16171d'} numberOfLines={2}>
+                {scenario.title}
+              </T>
+            </View>
+          ) : null}
           <PressableScale
             haptic
             onPress={play}
@@ -133,7 +151,34 @@ function Dot({ index, x, step }: { index: number; x: SharedValue<number>; step: 
   return <Animated.View style={[styles.dot, style]} />
 }
 
+// Подгонка карточки под экран. Меряем место под карусель (area) и нижнюю часть карточек (bodies); панель с котиком
+// получает остаток. Уровни сжатия: 1 — компактный заголовок, 2 — без описания сценария в карточке, 3 — заголовок
+// ещё меньше и без подзаголовка (крошечный экран или очень крупный шрифт в настройках). Уровень только растёт —
+// иначе раскладка мигала бы — и решается только по замерам, сделанным после того, как раскладка на этом уровне
+// изменилась: место под карусель меняют уровни 1 и 3, карточку — уровень 2.
+type Measure = { h: number; level: number }
+type Fit = { level: number; area: Measure; bodies: Record<string, Measure> }
+const AREA_FROM = [0, 1, 1, 3]
+const BODY_FROM = [0, 0, 2, 2]
+const LAST_LEVEL = 3
+
+function advance(f: Fit): Fit {
+  const fresh = Object.values(f.bodies).filter((b) => b.level >= BODY_FROM[f.level])
+  const bodyH = Math.max(0, ...fresh.map((b) => b.h))
+  if (f.level >= LAST_LEVEL || f.area.h === 0 || f.area.level < AREA_FROM[f.level] || bodyH === 0) return f
+  const free = f.area.h - 2 * PAD - bodyH
+  return free < (f.level === 0 ? TOP_COMPACT : TOP_MIN) ? { ...f, level: f.level + 1 } : f
+}
+
 export default function Welcome() {
+  const { width, height, fontScale } = useWindowDimensions()
+  const mode = useApp((s) => s.mode)
+  if (!mode) return <Redirect href="/login" />
+  // Сменился экран (окно браузера, размер шрифта) — подгонка заново, с чистыми замерами
+  return <HeroPicker key={`${width}x${height}x${fontScale}`} />
+}
+
+function HeroPicker() {
   const insets = useSafeAreaInsets()
   const { width } = useWindowDimensions()
   const { isDark } = useTheme()
@@ -145,6 +190,19 @@ export default function Welcome() {
   const [index, setIndex] = useState(0)
   const mode = useApp((s) => s.mode)
   const standUser = useApp((s) => s.standUser)
+
+  const [fit, setFit] = useState<Fit>({ level: 0, area: { h: 0, level: -1 }, bodies: {} })
+  const { level } = fit
+  // Для размера панели берём самую высокую карточку из всех замеров: устаревший замер только уменьшит котика
+  const bodyH = Math.max(0, ...Object.values(fit.bodies).map((b) => b.h))
+  const free = fit.area.h > 0 && bodyH > 0 ? Math.floor(fit.area.h - 2 * PAD - bodyH) : TOP_MAX
+  const topH = Math.max(TOP_MIN, Math.min(TOP_MAX, free))
+  const onAreaLayout = (h: number) => setFit((f) => advance({ ...f, area: { h, level: f.level } }))
+  const onBodyLayout = useCallback(
+    (id: string, h: number) =>
+      setFit((f) => (f.bodies[id]?.h === h ? f : advance({ ...f, bodies: { ...f.bodies, [id]: { h, level: f.level } } }))),
+    [],
+  )
 
   // Экран тёмный в любой теме — значит, статус-бар светлый
   useFocusEffect(
@@ -170,8 +228,6 @@ export default function Welcome() {
     router.replace('/login')
   }
 
-  if (!mode) return <Redirect href="/login" />
-
   return (
     <View style={styles.root}>
       <LinearGradient colors={['#120b2e', '#241562', '#4a2ee0']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
@@ -190,11 +246,13 @@ export default function Welcome() {
         </T>
       </View>
 
-      <Enter delay={stagger(0)} style={styles.intro}>
-        <T style={styles.title}>Выберите героя</T>
-        <T variant="body" color={alpha('#ffffff', 0.72)} center>
-          В 14 детский банк заканчивается. Вербовщики — нет. Пройдите историю одного из пятерых.
-        </T>
+      <Enter delay={stagger(0)} style={[styles.intro, level > 0 && styles.introCompact]}>
+        <T style={[styles.title, level > 0 && styles.titleCompact, level >= LAST_LEVEL && styles.titleTiny]}>Выберите героя</T>
+        {level < LAST_LEVEL ? (
+          <T variant={level > 0 ? 'small' : 'body'} color={alpha('#ffffff', 0.72)} center>
+            В 14 детский банк заканчивается. Вербовщики — нет. Пройдите историю одного из пятерых.
+          </T>
+        ) : null}
       </Enter>
 
       <Enter delay={stagger(1)} style={styles.carousel}>
@@ -208,10 +266,23 @@ export default function Welcome() {
           onScroll={onScroll}
           scrollEventThrottle={16}
           onMomentumScrollEnd={(e) => setIndex(Math.round(e.nativeEvent.contentOffset.x / step))}
-          contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: 12 }}
+          onLayout={(e) => onAreaLayout(e.nativeEvent.layout.height)}
+          contentContainerStyle={{ paddingHorizontal: side, gap: GAP, paddingVertical: PAD }}
         >
           {PERSONA_IDS.map((id, i) => (
-            <HeroCard key={id} id={id} index={i} x={x} step={step} width={cardW} dark={isDark} onFocusCard={focusCard} />
+            <HeroCard
+              key={id}
+              id={id}
+              index={i}
+              x={x}
+              step={step}
+              width={cardW}
+              dark={isDark}
+              topH={topH}
+              showQuote={level < 2}
+              onFocusCard={focusCard}
+              onBodyLayout={onBodyLayout}
+            />
           ))}
         </Animated.ScrollView>
       </Enter>
@@ -258,7 +329,10 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 22 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   intro: { paddingHorizontal: 28, marginTop: 26, alignItems: 'center', gap: 8 },
+  introCompact: { marginTop: 14, gap: 6 },
   title: { fontFamily: fonts.display, fontSize: 32, lineHeight: 38, color: '#ffffff', textAlign: 'center' },
+  titleCompact: { fontSize: 26, lineHeight: 31 },
+  titleTiny: { fontSize: 22, lineHeight: 27 },
   carousel: { flex: 1, justifyContent: 'center' },
   card: {
     borderRadius: 32,
@@ -269,9 +343,9 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 18 },
     elevation: 12,
   },
-  cardTop: { height: 200, alignItems: 'center', justifyContent: 'flex-end', overflow: 'hidden' },
+  cardTop: { alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 14, overflow: 'hidden' },
   catGlow: { position: 'absolute', top: -50 },
-  catWrap: { marginBottom: -10 },
+  catRing: { alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.75)' },
   pills: { position: 'absolute', top: 14, left: 14, right: 14, flexDirection: 'row', justifyContent: 'space-between' },
   pill: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   cardBody: { padding: 20, gap: 4 },

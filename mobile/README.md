@@ -60,13 +60,29 @@ npm run build:apk            # профиль preview в eas.json; первый 
 `frontend/Dockerfile.prod` собирает её из `mobile/` (`EXPO_WEB_BASE_URL=/app npx expo export --platform web`), nginx
 раздаёт по `https://<стенд>/app/` — только после входа на стенд, как и сайт. На iPhone: открыть адрес в Safari →
 войти → «Поделиться» → «На экран „Домой“». Если на сайт уже вошли, экран «Вход» предложит продолжить без пароля.
-Щит и здесь работает в браузере, текст никуда не уходит.
+Щит и здесь работает в браузере, текст никуда не уходит. Пошаговая инструкция для команды и жюри —
+[docs/iphone.md](../docs/iphone.md).
 
 Шаблон страницы — `public/index.html`, стили сброса — `public/web.css`, манифест и иконки — `public/manifest.json`,
-`public/icons/`. Встроенных стилей и скриптов нет: CSP стенда их запрещает, а `<style>`, которые создаёт
+`public/icons/`. `scope` манифеста — весь сайт (`/`): страница входа стенда `/login.html` открывается внутри
+приложения на экране «Домой», а не во встроенном браузере. Встроенных стилей и скриптов нет: CSP стенда их запрещает, а `<style>`, которые создаёт
 react-native-web, получают одноразовый nonce ответа (`public/nonce.js`, `frontend/gen_nginx.py`). Проверить локально:
 `EXPO_WEB_BASE_URL=/app npx expo export --platform web` и раздать `dist/` по `/app/` (в Git Bash —
 `MSYS_NO_PATHCONV=1`, иначе `/app` превратится в путь Windows).
+
+### Иконка
+
+Иконка — знак команды nexus в версии «ультрамарин», из архива логотипов команды
+(`втб-ультрамарин/svg/nexus-иконка-приложения.svg`). Файлы:
+
+- без скругления — iOS и Android скругляют иконку сами, а прозрачные углы iOS залил бы чёрным:
+  `assets/images/icon.png`, `public/icons/apple-touch-icon.png`, `public/icons/icon-maskable-512.png`;
+- со скруглением 23 %, как в исходнике: `public/icons/icon-192.png`, `icon-512.png`, `assets/images/favicon.png`;
+- адаптивная иконка Android: фон `android-icon-background.png` — градиент, растянутый на видимые 2/3 холста;
+  знак `android-icon-foreground.png` и `android-icon-monochrome.png` — белый, в масштабе 2/3, как в исходнике.
+
+Новая иконка попадает в APK только после пересборки. На iPhone она появится после пересборки стенда, причём иконку
+нужно удалить с экрана «Домой» и добавить заново.
 
 ## Что внутри
 
