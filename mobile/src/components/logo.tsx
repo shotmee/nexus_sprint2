@@ -1,9 +1,9 @@
-// Знак раздела «Старт»: стрелка вверх в скруглённом квадрате с градиентом (как favicon сайта),
-// и анимированная заставка при запуске.
+// Знак раздела «Старт»: знак команды nexus «Сильный ветер» белым на градиенте «ультрамарин»
+// (как в шапке сайта, frontend/src/components/Logo.tsx), и анимированная заставка при запуске.
 import { LinearGradient } from 'expo-linear-gradient'
 import { useEffect, useId } from 'react'
 import { StyleSheet, View } from 'react-native'
-import Animated, { Easing, interpolate, useAnimatedProps, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
+import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop, LinearGradient as SvgGradient } from 'react-native-svg'
 
@@ -12,10 +12,9 @@ import { fonts, gradients } from '@/theme/tokens'
 import { T } from './ui/text'
 import { EASE_OUT, EASE_EMPHASIS } from '@/theme/motion'
 
-const ARROW = 'M12 19V5M6 11l6-6 6 6'
-const ARROW_LEN = 32 // длина пути стрелки в единицах viewBox 24×24 (14 + 2 × 8,5)
-
-const AnimatedPath = Animated.createAnimatedComponent(Path)
+// Три хвоста из одной точки; щели между ними вырезаны в форме. viewBox 100 × 75,9
+const MARK = 'M30.9 26.0 29.7 25.1 28.4 24.2 25.9 22.6 23.0 21.1 20.0 19.8 16.8 18.7 13.2 17.5 0.0 14.0 1.1 16.3 2.4 18.8 4.0 21.5 8.8 29.6 10.2 32.2 11.3 34.4 12.2 36.7 13.0 39.1 13.4 40.7 13.8 43.3 14.2 45.2 14.7 47.2 15.4 49.3 16.2 51.3 17.0 53.3 18.0 55.3 19.2 57.4 20.7 59.6 22.4 61.9 24.4 64.1 26.5 66.2 28.7 68.1 31.1 69.8 33.6 71.4 36.1 72.7 34.2 70.3 32.4 67.5 30.9 64.8 29.5 61.9 28.4 58.9 27.5 56.0 26.9 52.9 26.4 49.9 26.2 46.8 26.2 43.8 26.4 40.7 26.8 37.7 27.5 34.7 28.4 31.8 29.4 29.2ZM42.0 74.6 50.3 75.4 56.5 75.8 59.5 75.9 62.2 75.9 64.8 75.8 67.1 75.6 69.3 75.3 71.5 75.0 73.7 74.5 75.7 73.9 77.7 73.2 79.3 72.5 80.9 71.7 82.4 70.8 83.8 69.7 85.4 68.3 86.8 66.9 88.0 65.5 89.3 63.9 90.4 62.2 91.5 60.4 92.4 58.6 93.3 56.7 94.1 54.7 95.0 52.4 95.7 50.1 97.2 45.2 100.0 34.7 97.6 35.8 95.2 37.1 92.4 38.7 84.3 43.5 81.8 44.9 79.6 46.0 77.3 46.9 74.9 47.7 73.2 48.1 70.7 48.5 68.7 48.9 66.8 49.4 64.7 50.1 62.6 50.9 60.4 51.9 58.4 52.8 56.5 54.0 55.3 57.1 53.9 60.1 52.2 63.1 50.6 65.7 48.7 68.2 46.8 70.3 44.5 72.6ZM39.6 74.3 41.2 73.2 42.7 72.0 44.1 70.7 45.4 69.4 46.7 68.1 47.8 66.7 48.9 65.2 50.1 63.5 51.0 62.0 52.0 60.2 53.0 58.3 53.8 56.4 54.6 54.5 55.4 52.3 56.0 50.3 56.6 48.0 57.6 43.7 58.5 38.8 59.3 32.5 59.6 28.3 59.7 25.1 59.7 21.4 59.5 17.7 59.0 6.9 58.9 3.4 58.9 0.0 55.7 2.2 52.8 4.3 50.0 6.4 47.4 8.7 45.0 10.8 42.7 12.9 40.6 15.1 38.8 17.2 37.0 19.4 35.4 21.5 34.0 23.8 32.6 26.1 31.5 28.4 30.5 30.6 29.7 32.9 29.0 35.1 28.5 37.4 28.1 40.0 27.8 42.7 27.7 45.3 27.8 47.9 28.1 50.6 28.5 53.2 29.1 55.8 29.9 58.4 30.9 61.0 32.0 63.5 33.2 65.7 34.7 68.1 36.1 70.1 37.9 72.4Z'
+const MARK_RATIO = 0.759
 
 /** Статичный знак */
 export function LogoMark({ size = 36 }: { size?: number }) {
@@ -24,12 +23,12 @@ export function LogoMark({ size = 36 }: { size?: number }) {
     <Svg width={size} height={size} viewBox="0 0 36 36">
       <Defs>
         <SvgGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={gradients.logo[0]} />
-          <Stop offset="1" stopColor={gradients.logo[1]} />
+          <Stop offset="0" stopColor={gradients.nexus[0]} />
+          <Stop offset="1" stopColor={gradients.nexus[1]} />
         </SvgGradient>
       </Defs>
       <Rect width="36" height="36" rx="12" fill={`url(#${id})`} />
-      <Path d={ARROW} transform="translate(9 9) scale(0.75)" stroke="#fff" strokeWidth={2.6} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <Path d={MARK} transform={`translate(5.76 8.71) scale(${24.48 / 100})`} fill="#fff" />
     </Svg>
   )
 }
@@ -59,7 +58,7 @@ function Letter({ ch, index, progress }: { ch: string; index: number; progress: 
   )
 }
 
-/** Заставка при запуске: знак влетает с пружиной, стрелка рисуется и «взлетает», буквы появляются по одной */
+/** Заставка при запуске: знак влетает с пружиной, хвосты проявляются и «взлетают», буквы появляются по одной */
 export function AnimatedSplash({ onDone }: { onDone: () => void }) {
   const reduce = useReducedMotion()
   const mark = useSharedValue(0)
@@ -90,8 +89,10 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
       { rotate: `${interpolate(mark.get(), [0, 1], [-8, 0])}deg` },
     ],
   }))
-  const arrowStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -lift.get() * 8 }] }))
-  const arrowProps = useAnimatedProps(() => ({ strokeDashoffset: ARROW_LEN * (1 - draw.get()) }))
+  const arrowStyle = useAnimatedStyle(() => ({
+    opacity: draw.get(),
+    transform: [{ translateY: -lift.get() * 8 }, { scale: interpolate(draw.get(), [0, 1], [0.7, 1]) }],
+  }))
   const glowStyle = useAnimatedStyle(() => ({
     opacity: interpolate(draw.get(), [0.6, 1], [0, 0.55], 'clamp') * (1 - out.get()),
     transform: [{ scale: interpolate(word.get(), [0, 1], [0.6, 1.25]) }],
@@ -118,19 +119,10 @@ export function AnimatedSplash({ onDone }: { onDone: () => void }) {
         </Svg>
       </Animated.View>
       <Animated.View style={[styles.mark, markStyle]}>
-        <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+        <LinearGradient colors={gradients.nexus} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
         <Animated.View style={arrowStyle}>
-          <Svg width={64} height={64} viewBox="0 0 24 24">
-            <AnimatedPath
-              d={ARROW}
-              stroke="#fff"
-              strokeWidth={2.6}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-              strokeDasharray={[ARROW_LEN, ARROW_LEN]}
-              animatedProps={arrowProps}
-            />
+          <Svg width={76} height={76 * MARK_RATIO} viewBox="0 0 100 75.9">
+            <Path d={MARK} fill="#fff" />
           </Svg>
         </Animated.View>
       </Animated.View>
@@ -159,7 +151,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#ff5fa2',
+    shadowColor: '#2ec5ff',
     shadowOpacity: 0.5,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 12 },
