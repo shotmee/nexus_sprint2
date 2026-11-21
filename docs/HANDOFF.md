@@ -26,9 +26,10 @@
 | П4 фронт сессии | готово: сессия при выборе героя, повтор после перезапуска сервера, «Выйти со стенда» | `frontend/src/api/client.ts`, `AccountPicker.tsx`, `AccountSwitcher.tsx`, `Cabinet.tsx`, `docs/video/record_demo.py` |
 | Закрытый стенд (C54–C61) | готово: вход по логину и паролю, nginx `auth_request`, страница входа | `backend/app/security/auth.py`, `frontend/public/login.*`, `docs/deploy.md` |
 | Сверх Б3/Б4 (C50–C52) | готово: журнал без ПДн, доп. проверки ответа LLM, строгий вход API (413, 422 без эха, id только `[a-z0-9_]`) | `services/pii.py`, `services/llm_guard.py`, `schemas.py`, `main.py` |
+| C63 имена не уходят в LLM | готово 21.11: 15 тестов, отдельная сессия по тексту утверждения, без чтения кода; на слайде 6 — в «проверено» | `backend/tests/test_security_c63.py` |
 | Э3 письма в банки | **отправлены 21.11** в пресс-службы 6 банков, ждём ответы до 26.11 | `docs/research/interviews/bank_letters.md` |
-| Э6 66,5 млн по этапам | черновик, **сверить с Машей до 24.11** | `docs/business/business_model.md` 7.1, `scripts/split_investment.py` |
-| Э7 пилот | черновик, `[ПОРОГ]` — после заморозки 24.11 | `docs/business/pilot.md`, `scripts/pilot_power.py` |
+| Э6 инвестиции по этапам | пересчитано 21.11 под решение команды по пилоту: 20,4 / 20,9 / 25,9 = **67,2 млн ₽** (было 66,5); **Маше — проверить финмодель до заморозки 24.11** | `docs/business/business_model.md` 7.1, `scripts/split_investment.py`, `scripts/build_finmodel.py` |
+| Э7 пилот | порог 18% вписан; решение команды 21.11: A/B 6 месяцев по ~250 тыс. в группе с Q2 2027, запуск в Q4 2027, сервер для LLM на этапе 2 | `docs/business/pilot.md`, `scripts/pilot_power.py` |
 | П7 сверка чисел | скрипт готов; прогон 28.11 по реестру чисел Маши | `docs/business/scripts/check_numbers.py` |
 | П8 презентация | каркас; тексты от Алисы 26.11 | `docs/pitch/sprint2_outline.md` |
 
