@@ -26,7 +26,7 @@ DEFAULT_TARGETS = [
     "README.md",
     "docs/pitch/sprint2_report.md",  # текст формы (Э9)
     "docs/pitch/form_answers.md",
-    "docs/pitch/Старт_презентация.pptx",
+    "Старт_презентация.pptx",  # лежит в корне репозитория
 ]
 # Устаревшие значения из плана Спринта 2 (П7). Числа — с границами, чтобы «1299» и «66,55» не ловились
 STALE = {
@@ -37,9 +37,10 @@ STALE = {
     "втрое": r"(?i)втрое",
     "миллисекунд": r"(?i)миллисекунд",
 }
-ID_TAG = re.compile(r"\[(?P<id>[A-ZА-ЯЁ]{1,4}-?\d{1,4})\]")
+ID_RE = r"[A-ZА-ЯЁ]{1,4}(?:-[A-ZА-ЯЁ]{1,2})?-?\d{1,4}"  # N12, N-F04, N-C10 (формат numbers.md)
+ID_TAG = re.compile(rf"\[(?P<id>{ID_RE})\]")
 NUMBER = r"\d{1,3}(?:[  ]\d{3})+(?:[,.]\d+)?|\d+(?:[,.]\d+)?"
-NUM_WITH_ID = re.compile(rf"(?P<num>{NUMBER})[^\[\n\d]{{0,25}}\[(?P<id>[A-ZА-ЯЁ]{{1,4}}-?\d{{1,4}})\]")
+NUM_WITH_ID = re.compile(rf"(?P<num>{NUMBER})[^\[\n\d]{{0,25}}\[(?P<id>{ID_RE})\]")
 NUM_WITH_UNIT = re.compile(rf"(?P<num>{NUMBER})\s?(?:%|₽|млн|млрд|тыс|раз|п\.\s?п\.)")
 
 
@@ -49,17 +50,24 @@ def norm(value: str) -> str:
     return v.rstrip("0").rstrip(".") if "." in v else v
 
 
+KNOWN: set[str] = set()  # все значения реестра, включая пессимистичный и оптимистичный сценарии
+
+
 def load_registry(path: Path) -> dict[str, str]:
     if not path.exists():
         return {}
     registry = {}
     for line in path.read_text(encoding="utf-8").splitlines():
-        cells = [c.strip().strip("*`") for c in line.strip().strip("|").split("|")]
-        if len(cells) < 2 or not re.fullmatch(r"[A-ZА-ЯЁ]{1,4}-?\d{1,4}", cells[0]):
+        raw = [c.strip() for c in line.strip().strip("|").split("|")]
+        if len(raw) < 2 or not re.fullmatch(ID_RE, raw[0].strip("*`")):
             continue
-        m = re.search(NUMBER, cells[1])
+        # В таблицах «Пессимистичный | Базовый | Оптимистичный» актуальное значение — базовое, выделенное **жирным**
+        value_cell = next((c for c in raw[1:4] if c.startswith("**")), raw[1]).strip("*`")
+        m = re.search(NUMBER, value_cell)
         if m:
-            registry[cells[0]] = norm(m.group(0))
+            registry[raw[0].strip("*`")] = norm(m.group(0))
+        for c in raw[1:4]:
+            KNOWN.update(norm(x) for x in re.findall(NUMBER, c.strip("*`")))
     return registry
 
 
@@ -87,7 +95,7 @@ def read_text(path: Path) -> list[str]:
 
 
 def check(paths: list[Path], registry: dict[str, str], strict: bool) -> int:
-    current = set(registry.values())
+    current = set(registry.values()) | KNOWN
     problems = 0
     for path in paths:
         if not path.exists():
