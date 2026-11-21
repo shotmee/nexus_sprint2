@@ -4,6 +4,8 @@
 Если подключена LLM (LLM_PROVIDER=ollama), формулирует ответ свободно, но опирается на те же факты:
 решения о риске принимает алгоритм, юридические формулировки берутся только из content/legal.json.
 """
+import re
+
 from app import content
 from app.schemas import AssistantResponse
 from app.services import llm, llm_guard, pii
@@ -86,12 +88,24 @@ RULES: list[tuple[tuple[str, ...], str, list[str], str | None]] = [
 ]
 
 
+# Имена в LLM не уходят (минимизация, docs/security/claims.md, C63): объяснению не нужно, как зовут клиента
+# и тех, кто ему переводит. На экране клиент видит свои данные целиком — это касается только текста для LLM.
+_NAMED_PARTY = re.compile(r"\b(отправитель|получатель)\s*«[^»\n]{1,64}»", re.IGNORECASE)
+
+
+def _without_names(text: str) -> str:
+    """«Отправитель «Ник» раньше вам не переводил» → «Отправитель раньше вам не переводил»."""
+    return _NAMED_PARTY.sub(r"\1", text)
+
+
 def _state_summary(account: Account) -> str:
+    """Сводка счёта для LLM: возраст, суммы и сигналы риска — без имени клиента и имён отправителей."""
     live = live_risk(account)
     p = live.profile
+    senders = "от постоянных отправителей" if p.known_senders else "постоянных отправителей нет"
     lines = [
-        f"Клиент: {account.persona.name}, {account.persona.age} лет, баланс {account.balance:.0f} ₽.",
-        f"Обычное пополнение ~{p.avg_topup:.0f} ₽ от: {', '.join(p.known_senders) or 'нет данных'}.",
+        f"Клиент: {account.persona.age} лет, баланс {account.balance:.0f} ₽.",
+        f"Обычное пополнение ~{p.avg_topup:.0f} ₽, {senders}.",
         f"Обычная трата ~{p.avg_spend:.0f} ₽.",
         f"Риск сейчас: {live.level} ({live.score}).",
     ]
@@ -137,7 +151,7 @@ SYSTEM = (
 
 def reply(account: Account, message: str, history: list[dict]) -> AssistantResponse:
     base = _rules_reply(account, message)
-    context = _state_summary(account) + "\n\nПодсказка из базы знаний:\n" + base.reply
+    context = _without_names(_state_summary(account) + "\n\nПодсказка из базы знаний:\n" + base.reply)
     # В LLM — без номеров карт, телефонов и документов (docs/security/claims.md, C15)
     dialog = "\n".join(f"{m.get('role')}: {pii.mask(str(m.get('text', '')))}" for m in history[-6:])
     prompt = f"{context}\n\nДиалог:\n{dialog}\n\nСообщение: {pii.mask(message)}"

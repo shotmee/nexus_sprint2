@@ -50,7 +50,7 @@
 Сначала сравнение с правилами на тех же данных, потом абсолютные цифры:
 
 - **PR-AUC 0,70 → 0,998** — правила против CatBoost на одних и тех же тестовых клиентах — [ml/reports/metrics.md](../../ml/reports/metrics.md)
-- **27% → 2,9%** — доля честных клиентов, у которых за 60 дней был хотя бы один перехват — [ml/reports/false_intercepts_clients.md](../../ml/reports/false_intercepts_clients.md)
+- **27% → 2,3%** — доля честных клиентов, у которых за 60 дней был хотя бы один перехват: правила против итоговой системы (CatBoost даёт 2,9%, плюс переводы на свой счёт не проверяем и свой порог для самозанятых — 2,3%; реестр — N-T03) — [ml/reports/false_intercepts_clients.md](../../ml/reports/false_intercepts_clients.md)
 - **22,4% → 7,5%** — то же у самозанятых (15 → 5 из 67) после доработки 01.11, recall по дропам 0,992; цель 5% — [ml/reports/self_employed.md](../../ml/reports/self_employed.md)
 
 ---

@@ -247,11 +247,17 @@ def login(req: LoginRequest, request: Request, response: Response):
 
     limiter.clear(ip_key)
     _set_cookie(response, issue_token(username))
+    # Кто и когда входил (C64): у каждого свой логин, поэтому вход связан с человеком. Логин здесь — из SITE_USERS,
+    # а не произвольный текст; при неудачном входе логин не пишем — туда иногда по ошибке вводят пароль
+    log.info("Вход на стенд: «%s» с %s", username, client_ip(request))
     return {"user": username}
 
 
 @router.post("/logout")
 def logout(request: Request, response: Response):
+    user = current_user(request) if settings.site_auth else None
+    if user:
+        log.info("Выход со стенда: «%s»", user)
     revoke(request.cookies.get(COOKIE))
     response.delete_cookie(COOKIE, path="/", httponly=True, secure=settings.cookie_secure, samesite="strict")
     return {"ok": True}
