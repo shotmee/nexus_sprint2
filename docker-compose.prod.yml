@@ -50,11 +50,14 @@ services:
       SITE_AUTH: "true"
       SITE_USERS: ${SITE_USERS:?Создайте пользователя - см. docs/deploy.md, шаг 3}
       AUTH_SECRET: ${AUTH_SECRET:?Задайте AUTH_SECRET - см. docs/deploy.md, шаг 3}
+      # Журнал действий с цепочкой HMAC (Б6, C32): без ключа журнал нельзя проверить после перезапуска
+      AUDIT_KEY: ${AUDIT_KEY:?Задайте AUDIT_KEY - см. docs/deploy.md, шаг 3}
       # true — cookie только по HTTPS (Caddy из deploy.md). false — только если сертификата нет совсем
       COOKIE_SECURE: ${COOKIE_SECURE:-true}
       TRUST_PROXY: "true"      # бэкенд закрыт от внешнего мира: IP клиента берём из X-Real-IP от nginx
     volumes:
       - ./content:/content:ro
+      - audit:/var/lib/start-audit   # журнал действий (C32) переживает пересоздание контейнера
     depends_on:
       db:
         condition: service_healthy
@@ -79,3 +82,4 @@ services:
 
 volumes:
   pgdata:
+  audit:

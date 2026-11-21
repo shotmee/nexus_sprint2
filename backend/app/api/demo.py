@@ -7,6 +7,7 @@ from app import content
 from app.api.params import PathId
 from app.schemas import DemoState, ScenarioInfo
 from app.security import access
+from app.services import audit
 from app.services.demo import engine
 
 router = APIRouter(prefix="/api/demo", tags=["demo"])
@@ -38,6 +39,7 @@ def state(scenario_id: PathId, request: Request):
 def reset(scenario_id: PathId, request: Request):
     _check(scenario_id, request)
     engine.reset(scenario_id)
+    audit.record("demo_reset", persona=scenario_id)
     engine.publish(scenario_id)
     return engine.state(scenario_id)
 

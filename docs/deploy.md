@@ -28,11 +28,13 @@ docker run --rm -it start-backend python -m app.security.users add jury --genera
 #   → в консоли пароль (покажется один раз — сразу передайте жюри) и строка jury=scrypt:...
 docker run --rm -it start-backend python -m app.security.users add <логин> --generate  # по логину на каждого из команды
 docker run --rm start-backend python -m app.security.users secret                   # AUTH_SECRET=...
+docker run --rm start-backend python -m app.security.users secret                   # ещё раз — значение для AUDIT_KEY
 openssl rand -hex 24                                                                  # пароль базы
 nano .env
 #   POSTGRES_PASSWORD=<openssl rand -hex 24>
 #   SITE_USERS=jury=scrypt:...,<логин1>=scrypt:...,<логин2>=scrypt:...
 #   AUTH_SECRET=<из команды secret>
+#   AUDIT_KEY=<из второго запуска secret — ключ журнала действий, C32>
 #   BIND=127.0.0.1
 #   PORT=8080
 chmod 600 .env
@@ -57,6 +59,7 @@ curl -s https://start.example.ru/api/health                   # {"status":"ok"} 
 curl -s -o /dev/null -w "%{http_code}\n" https://start.example.ru/         # 302 — на страницу входа
 curl -s -o /dev/null -w "%{http_code}\n" https://start.example.ru/api/personas   # 401 — без входа данных нет
 curl -sI https://start.example.ru/login.html | grep -i content-security-policy  # заголовки безопасности на месте
+docker compose -f docker-compose.prod.yml exec backend python -m app.services.audit verify   # «OK: N записей, цепочка цела»
 ```
 И руками: открыть сайт в режиме инкогнито и с телефона, войти логином жюри, пройти все 5 сценариев.
 
@@ -72,6 +75,7 @@ curl -sI https://start.example.ru/login.html | grep -i content-security-policy  
 
 ## Обслуживание
 - Логи: `docker compose -f docker-compose.prod.yml logs -f backend`. Номера карт, телефоны и другие ПДн в логах маскируются (C50). Хранится не больше 3 файлов по 10 МБ на сервис, старые удаляются (C62).
+- Журнал действий (C32): `audit.jsonl` в томе `audit`. Только тип события, герой, уровень риска и код действия, без текста, имён и сумм; каждая строка подписана HMAC вместе с подписью предыдущей. Проверка — `docker compose -f docker-compose.prod.yml exec backend python -m app.services.audit verify`. Ключ `AUDIT_KEY` не меняем, пока журнал нужен: со старым ключом записи после смены не проверятся.
 - Резервных копий нет: на стенде только синтетика, после сброса или пересоздания базы она заново собирается из `content/`.
 - Обновить: `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
 - Состояние банка (операции, XP, цели) хранится в PostgreSQL и переживает перезапуск. Шаг сценария, сессии героев и счётчики лимитов живут в памяти: после перезапуска фронт сам откроет сессию героя заново, а вход на стенд сохраняется (cookie подписана `AUTH_SECRET`).
@@ -86,6 +90,7 @@ curl -sI https://start.example.ru/login.html | grep -i content-security-policy  
 | Вход в API | Лимиты длины текста, картинок и сумм; 413 на огромные запросы; без Swagger в prod | `backend/app/schemas.py`, `backend/app/main.py` |
 | LLM | ПДн маскируются до отправки; ответ с чужими контактами, успокаиванием, выдуманными числами и законами отбрасывается | `backend/app/services/pii.py`, `llm_guard.py` |
 | Контейнеры | Не от root, без лишних привилегий; база и бэкенд не видны снаружи | `docker-compose.prod.yml`, Dockerfile |
+| Журнал действий | Цепочка HMAC: правку, удаление, вставку и перестановку строк видно; без текста, имён и сумм | `backend/app/services/audit.py`, тесты S18–S20 |
 
 ## Перед сдачей
 - [ ] Стенд открывается по HTTPS-ссылке в режиме инкогнито и с телефона; без входа видна только страница входа
