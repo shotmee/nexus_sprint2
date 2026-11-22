@@ -29,8 +29,12 @@
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh; /* на телефоне — без высоты панелей браузера */
   display: grid;
-  place-items: center;
+  /* Колонка до 400px, но может сжиматься до ширины экрана: иначе карточка не уже своих полей ввода
+     и на узком телефоне (или с крупным шрифтом в настройках) уезжает за правый край */
+  grid-template-columns: minmax(0, 400px);
+  place-content: center;
   padding: 24px 16px;
   background-color: var(--page);
   /* Точечный фон — как на первом экране главной (.deck-screen::before в src/index.css) */
@@ -41,6 +45,7 @@ body {
 }
 .card {
   width: 100%;
+  min-width: 0;
   max-width: 400px;
   padding: 32px 28px;
   border-radius: 24px;
@@ -74,6 +79,9 @@ label {
   font-weight: 600;
 }
 input {
+  /* Без этого поле берёт ширину по умолчанию (~20 символов) и не даёт карточке сжаться */
+  width: 100%;
+  min-width: 0;
   margin-bottom: 16px;
   padding: 12px 14px;
   border: 2px solid var(--line);
@@ -98,7 +106,7 @@ input:focus {
 }
 .password input {
   margin-bottom: 0;
-  padding-right: 104px;
+  padding-right: 6.5em; /* место под «Показать»; растёт вместе с размером шрифта */
 }
 button.reveal {
   position: absolute;
@@ -136,6 +144,16 @@ button:disabled {
   margin: 20px 0 0;
   font-size: 13px;
   color: var(--muted);
+}
+/* Узкий телефон или крупный шрифт: меньше полей вокруг карточки и внутри неё */
+@media (max-width: 380px) {
+  body {
+    padding: 16px 12px;
+  }
+  .card {
+    padding: 24px 18px;
+    border-radius: 20px;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   button {
