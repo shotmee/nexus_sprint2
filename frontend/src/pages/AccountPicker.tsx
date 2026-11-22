@@ -31,6 +31,12 @@ function useSpread() {
 export default function AccountPicker() {
   const spread = useSpread()
   const toScenarios = () => goToSlide('scenarios')
+  // Долистали до выбора героя — назад к истории не листается: в колоде остаётся только этот экран
+  // (до перезагрузки страницы или нового захода на главную)
+  const [locked, setLocked] = useState(false)
+  useEffect(() => {
+    if (locked) window.scrollTo({ top: 0, behavior: 'instant' })
+  }, [locked])
 
   const comicSlides: Slide[] = []
   const step = spread ? 2 : 1
@@ -61,6 +67,7 @@ export default function AccountPicker() {
     { id: 'how', label: 'Как это работает', node: <Algorithm /> },
     { id: 'scenarios', label: 'Сценарии', node: <Scenarios /> },
   ]
+  const shown = locked ? slides.slice(slides.findIndex((s) => s.id === 'scenarios')) : slides
 
   return (
     <div className="min-h-screen">
@@ -68,7 +75,9 @@ export default function AccountPicker() {
         <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3 sm:px-8">
           <button onClick={() => goToSlide('hero')} aria-label="В начало"><Logo size={34} /></button>
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
-            <button onClick={() => goToSlide('how')} className="chip hidden hover:bg-line sm:inline-flex">Как это работает</button>
+            {!locked && (
+              <button onClick={() => goToSlide('how')} className="chip hidden hover:bg-line sm:inline-flex">Как это работает</button>
+            )}
             <button onClick={toScenarios} className="chip bg-brand text-white hover:brightness-110">
               <Icon name="play" size={14} /> Сценарии
             </button>
@@ -77,7 +86,12 @@ export default function AccountPicker() {
         </div>
       </header>
       <main>
-        <FlipDeck key={spread ? 'spread' : 'single'} slides={slides} />
+        <FlipDeck
+          key={spread ? 'spread' : 'single'}
+          slides={shown}
+          lockAt={locked ? undefined : 'scenarios'}
+          onLock={() => setLocked(true)}
+        />
       </main>
     </div>
   )

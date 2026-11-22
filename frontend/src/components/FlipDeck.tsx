@@ -13,28 +13,46 @@ export function goToSlide(id: string) {
   const deck = document.getElementById('deck')
   const ids = deck?.dataset.slides?.split(',') ?? []
   const i = ids.indexOf(id)
-  if (!deck || i < 0) return
+  if (!deck) return
+  if (i < 0) {
+    // Экрана уже нет в колоде (она защёлкнулась на lockAt) — просто наверх
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    return
+  }
   const total = deck.offsetHeight - window.innerHeight
   window.scrollTo({ top: deck.offsetTop + (total * i) / Math.max(1, ids.length - 1), behavior: 'smooth' })
 }
 
 // Вся страница — колода экранов. Пользователь прокручивает вниз, а экраны переворачиваются справа налево
 // вокруг левого края, как страницы. Высота секции = N экранов, внутри — «липкий» экран.
-export default function FlipDeck({ slides }: { slides: Slide[] }) {
+// lockAt — экран, дальше которого назад не листают: когда он открылся полностью, колода зовёт onLock, и родитель
+// оставляет в ней только экраны с lockAt до конца. Иначе на телефоне любое движение пальцем назад начинает
+// переворачивать экраны обратно, и предыдущий виден наполовину.
+export default function FlipDeck({ slides, lockAt, onLock }: { slides: Slide[]; lockAt?: string; onLock?: () => void }) {
   const ref = useRef<HTMLElement>(null)
   const n = slides.length
   const [progress, setProgress] = useState(0) // 0 … n-1
   const reduced = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const lockIndex = lockAt ? slides.findIndex((s) => s.id === lockAt) : -1
+  const onLockRef = useRef(onLock)
+  onLockRef.current = onLock
 
   useEffect(() => {
     let frame = 0
+    let locked = false
     const update = () => {
       frame = 0
       const el = ref.current
       if (!el) return
       const total = el.offsetHeight - window.innerHeight
       const passed = clamp(-el.getBoundingClientRect().top, 0, total)
-      setProgress(total > 0 ? (passed / total) * (n - 1) : 0)
+      const p = total > 0 ? (passed / total) * (n - 1) : 0
+      setProgress(p)
+      // Экран lockAt открыт полностью, когда предыдущий перевернулся до конца (см. turn ниже: пауза 0,12 шага)
+      if (lockIndex > 0 && !locked && p >= lockIndex - 0.12) {
+        locked = true
+        onLockRef.current?.()
+      }
     }
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
@@ -47,7 +65,7 @@ export default function FlipDeck({ slides }: { slides: Slide[] }) {
       window.removeEventListener('resize', onScroll)
       cancelAnimationFrame(frame)
     }
-  }, [n])
+  }, [n, lockIndex])
 
   const current = clamp(Math.round(progress), 0, n - 1)
 
@@ -68,11 +86,13 @@ export default function FlipDeck({ slides }: { slides: Slide[] }) {
             </div>
           )
         })}
-        <nav className="deck-dots" aria-label="Экраны">
-          {slides.map((s, i) => (
-            <button key={s.id} onClick={() => goToSlide(s.id)} className={i === current ? 'is-on' : ''} aria-label={s.label} aria-current={i === current} />
-          ))}
-        </nav>
+        {n > 1 && (
+          <nav className="deck-dots" aria-label="Экраны">
+            {slides.map((s, i) => (
+              <button key={s.id} onClick={() => goToSlide(s.id)} className={i === current ? 'is-on' : ''} aria-label={s.label} aria-current={i === current} />
+            ))}
+          </nav>
+        )}
       </div>
     </section>
   )
