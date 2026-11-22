@@ -10,6 +10,29 @@ export const STORY_THEME: Record<string, { from: string; to: string; glow: strin
   budget_503020: { from: '#1a1a08', to: '#3a3a10', glow: '#c8f135' },
   quest: { from: '#0b1a2e', to: '#1d2f6b', glow: '#3cc3f0' },
   pushkin_scam: { from: '#1f0d2b', to: '#4b1c4f', glow: '#ff9f43' },
+  // Курс «Путь финансиста» (docs/sprint2/lessons_finpath.md): свой цвет, иллюстрация — из ART_ALIAS
+  goal_piggybank: { from: '#1a1a08', to: '#3a3a10', glow: '#c8f135' },
+  deposit_savings: { from: '#0a2018', to: '#14432f', glow: '#22d38f' },
+  compound_interest: { from: '#0b2a1e', to: '#1d5c3a', glow: '#7ee08a' },
+  inflation: { from: '#2a1a08', to: '#5a3a10', glow: '#ffb347' },
+  invest_basics: { from: '#071d2e', to: '#123f6b', glow: '#4d9bff' },
+  risk_return: { from: '#0b1a2e', to: '#1d2f6b', glow: '#3cc3f0' },
+  invest_scam: { from: '#2a0d16', to: '#5a1a2a', glow: '#ff6b5a' },
+  invest_tax: { from: '#0a2018', to: '#14432f', glow: '#22d38f' },
+  broker_account: { from: '#0d1430', to: '#24306b', glow: '#8aa4ff' },
+}
+
+// Уроки без своей иллюстрации берут подходящую из существующих
+const ART_ALIAS: Record<string, string> = {
+  goal_piggybank: 'budget_503020',
+  deposit_savings: 'ndfl',
+  compound_interest: 'budget_503020',
+  inflation: 'subscriptions',
+  invest_basics: 'ndfl',
+  risk_return: 'safe_exit',
+  invest_scam: 'spot_fraud',
+  invest_tax: 'ndfl',
+  broker_account: 'safe_exit',
 }
 
 const FALLBACK = STORY_THEME.dont_share_card
@@ -44,7 +67,7 @@ export default function StoryArt({ id, uid, className = '' }: { id: string; uid:
     <svg viewBox="0 0 200 200" className={className} aria-hidden>
       <Defs uid={u} glow={t.glow} />
       <circle cx="100" cy="100" r="90" fill={`url(#${u}-glow)`} />
-      {ART[id]?.(u) ?? ART.dont_share_card(u)}
+      {(ART[id] ?? ART[ART_ALIAS[id]] ?? ART.dont_share_card)(u)}
     </svg>
   )
 }

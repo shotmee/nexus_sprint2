@@ -75,6 +75,25 @@
 | ЦБ: порядок исключения из базы с 02.05.2026 | № 17 |
 | Рост жалоб на блокировки | № 18 |
 
+## 6. Финграмотность и инвестиции: курс «Путь финансиста»
+
+Добавлено 22.11.2026 для уроков курса ([`lessons_finpath.md`](../sprint2/lessons_finpath.md), `content/lessons/*.json`, поле `sources`). Все ссылки — fincult.info, сайт Банка России по финансовой грамотности. Сверено по выдаче поиска 22.11. Статус ✅ ставим, когда человек при вычитке откроет страницу и цифра сойдётся.
+
+| # | Утверждение | Цифра | Кто / где | Дата | Ссылка | Урок | Статус |
+|---|---|---|---|---|---|---|---|
+| 21 | Первый финансовый план школьника: цель, срок, откладывать с каждого поступления | — | Банк России, fincult.info | — | [fincult.info](https://fincult.info/article/moy-pervyy-finansovyy-plan-kak-podrostku-nakopit-na-mechtu/) | 1, 2 | 🟡 открыть при вычитке |
+| 22 | Страховое возмещение по вкладам и счетам в одном банке, вместе с процентами | 1,4 млн ₽ | Банк России, fincult.info (АСВ) | — | [Система страхования вкладов](https://fincult.info/article/sistema-strakhovaniya-vkladov/) | 3 | 🟡 открыть при вычитке |
+| 23 | Накопительный счёт: снимать можно в любой момент, ставка может меняться; вклад — на срок, ставка обычно фиксирована | — | Банк России, fincult.info | — | [Накопительный счёт и вклад](https://fincult.info/article/nakopitelnyy-schet-chto-eto-takoe-i-chem-on-otlichaetsya-ot-vklada/) | 3 | 🟡 открыть при вычитке |
+| 24 | Капитализация — проценты на проценты; пример 100 000 ₽ под 10% с ежемесячной капитализацией → ≈ 110 471 ₽ | 10,47% эфф. ставка | Банк России, fincult.info | — | [Как выбрать вклад](https://fincult.info/article/kak-otkryt-vklad-v-banke/), [задачник 10–11 кл.](https://fincult.info/upload/iblock/c66/Sbornik_zadach_10_11.pdf), [калькулятор](https://fincult.info/calc/income/) | 3, 4 | 🟡 открыть при вычитке |
+| 25 | Банки заключают договоры с несовершеннолетними только с письменного согласия родителя | с 01.08.2025 | Банк России, fincult.info | 2025 | [fincult.info](https://fincult.info/news/podrostki-smogut-otkryvat-bankovskie-scheta-tolko-s-soglasiya-roditeley/) | 3, 10 | 🟡 открыть при вычитке |
+| 26 | Инфляция — устойчивый рост общего уровня цен; цель Банка России | 4% в год | Банк России, fincult.info | — | [Инфляция](https://fincult.info/article/chto-takoe-inflyatsiya-i-otkuda-ona-beretsya/), [личная инфляция](https://fincult.info/article/inflyatsiya-ofitsialnaya-i-lichnaya/) | 5 | 🟡 открыть при вычитке |
+| 27 | Акции, облигации, фонды: доход не гарантирован, вложения в фонды не застрахованы | — | Банк России, fincult.info | — | [Инвестиции для начинающих](https://fincult.info/article/chto-nuzhno-znat-nachinayushchemu-investoru/), [облигации](https://fincult.info/article/obligatsii-chto-eto-takoe-i-kak-na-nikh-zarabotat/), [ПИФ](https://fincult.info/article/paevye-fondy-kak-oni-rabotayut-i-kak-na-nikh-zarabotat/), [БПИФ и ETF](https://fincult.info/article/birzhevye-fondy-ili-etf-chto-eto-i-stoit-li-vkladyvat-v-nikh-dengi/) | 6, 7 | 🟡 открыть при вычитке |
+| 28 | Диверсификация и горизонт инвестирования | — | Банк России, fincult.info | — | [Стратегии инвестирования](https://fincult.info/article/strategiya-investirovaniya-chto-eto-takoe-i-kak-vybrat-podkhodyashchuyu/) | 7 | 🟡 открыть при вычитке |
+| 29 | Признаки пирамиды: гарантия дохода без риска, доход в разы выше рынка, плата за новых участников, перевод на карту частного лица, нет лицензии ЦБ | — | Банк России, fincult.info | — | [Финансовая пирамида](https://fincult.info/article/finansovaya-piramida-kak-ee-raspoznat/), [крипта в Телеграме](https://fincult.info/rake/zarabotay-2-v-den-na-kripte-vse-podrobnosti-v-telegram-bote/), [«Приведи друга»](https://fincult.info/rake/privedi-druga-poluchi-skidku/) | 8 | 🟡 открыть при вычитке |
+| 30 | НДФЛ с инвестдохода: 13% до 2,4 млн ₽ в год, 15% сверх; брокер — налоговый агент; льгота при владении от 3 лет; купоны облагаются всегда | 13% / 15%, 3 года | Банк России, fincult.info | 2026 | [Налоги на инвестиции](https://fincult.info/article/kakie-nalogi-platit-investor/) | 9 | 🟡 открыть при вычитке |
+| 31 | ИИС-3: вычет на взнос до 52 000 ₽ в год (400 000 × 13%); минимальный срок для договоров 2024–2026 — 5 лет, дальше растёт до 10 | 52 000 ₽, 5 лет | Банк России, fincult.info | 2026 | [ИИС-3](https://fincult.info/article/chto-takoe-iis-3/), [вычеты по ИИС-3 и ПДС](https://fincult.info/article/nalogovye-vychety-na-dolgosrochnye-sberezheniya/) | 9 | 🟡 открыть при вычитке |
+| 32 | Брокер — посредник с лицензией Банка России, проверка по справочнику участников финрынка | — | Банк России, fincult.info | — | [Кто такой брокер](https://fincult.info/article/broker-kak-ego-vybrat-i-kak-s-nim-rabotat/), [финуслуги для детей](https://fincult.info/article/finansovye-uslugi-dlya-detey-i-ikh-roditeley/) | 10 | 🟡 открыть при вычитке; ⚖️ согласие на брокерский договор 14–17 — у юристов |
+
 ## Кандидаты в `slide_numbers.md` (после сверки)
 
 1. > 50% базы дропов ЦБ — люди моложе 25 лет (№ 1)

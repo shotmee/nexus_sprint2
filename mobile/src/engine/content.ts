@@ -1,6 +1,15 @@
 // Контент приложения: копия папки content/ из репозитория (обновить — npm run sync-content).
 import legalJson from '../content/legal.json'
 import budget from '../content/lessons/budget_503020.json'
+import brokerAccount from '../content/lessons/broker_account.json'
+import compoundInterest from '../content/lessons/compound_interest.json'
+import depositSavings from '../content/lessons/deposit_savings.json'
+import goalPiggybank from '../content/lessons/goal_piggybank.json'
+import inflation from '../content/lessons/inflation.json'
+import investBasics from '../content/lessons/invest_basics.json'
+import investScam from '../content/lessons/invest_scam.json'
+import investTax from '../content/lessons/invest_tax.json'
+import riskReturn from '../content/lessons/risk_return.json'
 import dontShareCard from '../content/lessons/dont_share_card.json'
 import ndfl from '../content/lessons/ndfl.json'
 import pushkinScam from '../content/lessons/pushkin_scam.json'
@@ -64,7 +73,11 @@ export const SCENARIOS: Record<string, Scenario> = {
   lev: lev as unknown as Scenario,
 }
 
-const lessonList = [budget, dontShareCard, ndfl, pushkinScam, safeExit, spotFraud, subscriptions] as unknown as Lesson[]
+const lessonList = [
+  budget, dontShareCard, ndfl, pushkinScam, safeExit, spotFraud, subscriptions,
+  // Курс «Путь финансиста»
+  goalPiggybank, depositSavings, compoundInterest, inflation, investBasics, riskReturn, investScam, investTax, brokerAccount,
+] as unknown as Lesson[]
 export const LESSONS: Lesson[] = [...lessonList].sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null
 
