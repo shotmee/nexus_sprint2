@@ -345,12 +345,12 @@ def check_config() -> list[Check]:
     checks.append(Check(sec, "Журналы контейнеров не хранятся бессрочно: 3 файла по 10 МБ на каждый сервис",
                         anchor_ok and not no_logging,
                         ("без ротации: " + ", ".join(no_logging)) if no_logging else
-                        f"`x-logging` у всех {len(prod)} сервисов" if anchor_ok else "в `x-logging` нет 10m × 3", "C62"))
+                        f"`x-logging` у всех сервисов ({len(prod)})" if anchor_ok else "в `x-logging` нет 10m × 3", "C62"))
 
     wide = [f"{n}: {p}" for n, b in dev.items() for p in published_ports(b) if not p.startswith("127.0.0.1:")]
     checks.append(Check(sec, "Локальная разработка: служебные порты только на 127.0.0.1", not wide,
                         "наружу: " + "; ".join(wide) if wide else
-                        f"{sum(len(published_ports(b)) for b in dev.values())} портов, все на 127.0.0.1", "C36"))
+                        f"портов: {sum(len(published_ports(b)) for b in dev.values())}, все на 127.0.0.1", "C36"))
 
     config_py = (BACKEND / "app" / "config.py").read_text(encoding="utf-8")
     env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
@@ -372,7 +372,7 @@ def check_config() -> list[Check]:
     nosniff = nginx.count('X-Content-Type-Options "nosniff"')
     ok = bool(csp) and not csp_bad and nosniff >= len(csp) and "server_tokens off" in nginx
     checks.append(Check(sec, "nginx: CSP без `unsafe-inline` и внешних доменов, запрет фреймов, `nosniff`, версия скрыта",
-                        ok, f"CSP в {len(csp)} местах, все строгие" if ok else
+                        ok, f"CSP: {len(csp)}, все строгие" if ok else
                         f"CSP: {len(csp)}, нестрогих: {len(csp_bad)}, nosniff: {nosniff}", "C36, C39"))
 
     gitignore = (ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
@@ -483,13 +483,14 @@ def build_report(meta: dict, cases: list[TestCase], network_block: bool, pytest_
     claims_ok = all(r.ok is not False for r in tested)
     sections = [
         ("Тесты: весь набор pytest" + (", запрет сети" if network_block else ""), tests_ok,
-         f"{total['passed']} прошли, {total['failed']} упали, {total['skipped']} пропущены"),
+         f"прошли: {total['passed']}, упали: {total['failed']}, пропущены: {total['skipped']}"),
         ("Утверждения реестра со статусом ✅ и тестом", claims_ok,
          f"{sum(bool(r.ok) for r in tested)} из {len(tested)} подтверждены тестами"
-         + (f", {sum(r.ok is None for r in tested)} — тесты пропущены на этой платформе" if any(r.ok is None for r in tested) else "")),
-        ("Реестр утверждений сам по себе", all(c.ok for c in registry), f"{sum(bool(c.ok) for c in registry)} из {len(registry)} проверок"),
-        ("Конфигурация стенда", all(c.ok is not False for c in config), f"{sum(bool(c.ok) for c in config)} из {len(config)} проверок"),
-        ("Журнал действий", all(c.ok for c in journal), f"{sum(bool(c.ok) for c in journal)} из {len(journal)} проверок"),
+         + (f"; тесты пропущены на этой платформе: {', '.join(r.claim.id for r in tested if r.ok is None)}"
+            if any(r.ok is None for r in tested) else "")),
+        ("Реестр утверждений сам по себе", all(c.ok for c in registry), f"прошли {sum(bool(c.ok) for c in registry)} из {len(registry)}"),
+        ("Конфигурация стенда", all(c.ok is not False for c in config), f"прошли {sum(bool(c.ok) for c in config)} из {len(config)}"),
+        ("Журнал действий", all(c.ok for c in journal), f"прошли {sum(bool(c.ok) for c in journal)} из {len(journal)}"),
     ]
     all_ok = all(ok for _, ok, _ in sections)
 
@@ -508,8 +509,8 @@ def build_report(meta: dict, cases: list[TestCase], network_block: bool, pytest_
           ""]
     L += ["## 1. Итог по разделам", "", "| Раздел | Итог | Что получилось |", "|---|---|---|"]
     L += [f"| {t} | {mark(ok)} | {d} |" for t, ok, d in sections]
-    L += ["", f"Из {len(cases)} тестов {len(sec_cases)} — в файлах безопасности (`test_security*.py`, `test_auth.py`): "
-          f"{sec_total['passed']} прошли, {sec_total['failed']} упали, {sec_total['skipped']} пропущены. "
+    L += ["", f"Тестов всего: {len(cases)}, из них в файлах безопасности (`test_security*.py`, `test_auth.py`): {len(sec_cases)} — "
+          f"прошли: {sec_total['passed']}, упали: {sec_total['failed']}, пропущены: {sec_total['skipped']}. "
           f"Строка pytest: `{pytest_tail}`.", ""]
 
     L += ["## 2. Задачи плана S1–S20", "",
@@ -520,15 +521,17 @@ def build_report(meta: dict, cases: list[TestCase], network_block: bool, pytest_
         absent = [i for i in ids if i not in by_id]
         passed = sum(r.passed for r in rs)
         failed = sum(r.failed for r in rs)
-        no_test = [r.claim.id for r in rs if r.ok is None]
+        no_test = [r.claim.id for r in rs if r.ok is None and not r.claim.test_refs]
+        skipped_here = [r.claim.id for r in rs if r.ok is None and r.claim.test_refs]
         ok = not absent and all(r.ok is not False for r in rs) and passed > 0 and failed == 0
-        note = (f" (без автотеста: {', '.join(no_test)})" if no_test else "") + (f" (нет в реестре: {', '.join(absent)})" if absent else "")
+        note = (f" (без автотеста: {', '.join(no_test)})" if no_test else "") +                (f" (тест пропущен на этой платформе, идёт в CI: {', '.join(skipped_here)})" if skipped_here else "") +                (f" (нет в реестре: {', '.join(absent)})" if absent else "")
         L.append(f"| {sid} | {title} | {', '.join(ids)}{note} | {passed} | {mark(ok)} |")
     L.append("")
 
     L += ["## 3. Утверждения реестра", "",
-          f"В реестре {len(claims)} утверждений: ✅ {statuses['✅']}, 🏦 в контуре банка {statuses['🏦']}, "
-          f"⚖️ решение юриста {statuses['⚖️']} (у утверждений «🏦 + ⚖️» считается первый знак), 🛠 «делаем потом» {statuses['🛠']}.", "",
+          f"Утверждений в реестре: {len(claims)}. По первому знаку статуса: ✅ — {statuses['✅']}, 🏦 в контуре банка — {statuses['🏦']}, "
+          f"🛠 «делаем потом» — {statuses['🛠']}. Решение юриста (⚖️) нужно ещё у {sum('⚖️' in c.status_cell for c in claims)}: "
+          f"{', '.join(c.id for c in claims if '⚖️' in c.status_cell)}.", "",
           "### 3.1. Подтверждены тестами", "",
           "| ID | Утверждение | Тестов | Итог |", "|---|---|---|---|"]
     for r in tested:
@@ -541,8 +544,8 @@ def build_report(meta: dict, cases: list[TestCase], network_block: bool, pytest_
           "Эти утверждения проверяются иначе — так и написано в реестре. Команда их не подтверждает и не опровергает.", "",
           "| ID | Утверждение | Чем проверено по реестру |", "|---|---|---|"]
     for r in untested:
-        how = r.claim.status_cell.replace("✅", "").strip(" ;,") or "—"
-        L.append(f"| {r.claim.id} | {short(r.claim.text, 80)} | {short(how, 70)}; {short(r.claim.evidence, 70)} |")
+        how = r.claim.status_cell.replace("✅", "").strip(" ;,")
+        L.append(f"| {r.claim.id} | {short(r.claim.text, 80)} | {short(how, 70) + '; ' if how else ''}{short(r.claim.evidence, 70)} |")
     L += ["", "### 3.3. Проверки самого реестра", "", "| Проверка | Итог | Подробно |", "|---|---|---|"]
     L += [f"| {c.title} | {mark(c.ok)} | {c.detail} |" for c in registry]
     L.append("")
@@ -581,14 +584,14 @@ def registry_checks(claims: list[Claim], results: list[ClaimResult]) -> list[Che
     missing_tests = [f"{r.claim.id}: {', '.join(r.missing)}" for r in results if r.missing]
     missing_files = [f"{c.id}: `{f}`" for c in claims for f in c.file_refs if not file_exists(f)]
     return [
-        Check(sec, "ID утверждений не повторяются", not dup, "повторы: " + ", ".join(dup) if dup else f"{len(ids)} ID"),
+        Check(sec, "ID утверждений не повторяются", not dup, "повторы: " + ", ".join(dup) if dup else f"ID: {len(ids)}"),
         Check(sec, "Нет статуса 🛠 «делаем потом»", not later, ", ".join(later) if later else "ни одного"),
         Check(sec, "У каждого утверждения понятный статус", not unknown, ", ".join(unknown) if unknown else "✅ 🏦 ⚖️"),
         Check(sec, "Ссылки на тесты ведут на существующие тесты", not missing_tests,
               "; ".join(missing_tests) if missing_tests else
-              f"{sum(len(c.test_refs) for c in claims)} ссылок, все нашлись"),
+              f"ссылок: {sum(len(c.test_refs) for c in claims)}, все нашлись"),
         Check(sec, "Ссылки на файлы ведут на существующие файлы", not missing_files,
-              "; ".join(missing_files) if missing_files else f"{sum(len(c.file_refs) for c in claims)} ссылок, все нашлись"),
+              "; ".join(missing_files) if missing_files else f"ссылок: {sum(len(c.file_refs) for c in claims)}, все нашлись"),
     ]
 
 
@@ -616,7 +619,8 @@ def main(argv: list[str] | None = None) -> int:
     meta = {
         "commit": git("rev-parse", "--short=12", "HEAD") or "неизвестен",
         "dirty": f" + незакоммиченные изменения в {len(changed)} файлах" if changed else "",
-        "branch": git("rev-parse", "--abbrev-ref", "HEAD") or "—",
+        "branch": (lambda b: b if b and b != "HEAD" else (git("name-rev", "--name-only", "--exclude=tags/*", "HEAD") or "—"))(
+            git("rev-parse", "--abbrev-ref", "HEAD")),
         "when": datetime.now(MSK).strftime("%d.%m.%Y %H:%M") + " МСК",
         "where": f"{platform.system()} {platform.release()}, Python {platform.python_version()}",
     }
