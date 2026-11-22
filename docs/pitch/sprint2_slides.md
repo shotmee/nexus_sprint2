@@ -190,6 +190,6 @@
 - Закрытый стенд: https://nexus-start.ru — логин в форме сдачи
 - Видео: ⏳ `docs/video/demo_sprint2.mp4`
 - Репозиторий: ⏳ тег `sprint-2`
-- QR — на ссылку репозитория
+- QR — на стенд https://nexus-start.ru, в центре иконка nexus (`docs/pitch/qr_nexus-start.png`, собирает `deck_build/make_qr.py`). Слайд собран 22.11; видео и тег — розовые заглушки, пока их нет
 
 *Пароль жюри на слайд не ставим.*

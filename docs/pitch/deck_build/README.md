@@ -8,6 +8,7 @@
 | `build_sprint2.py` | pptx на шаблоне организаторов (дека Спринта 1 в корне репозитория). Порядок слайдов — `sprint2_outline.md`, тексты — `sprint2_slides.md`, фразы для выступления — в заметках слайдов. Слайд 7 читает `docs/security/check_report.md` |
 | `export_pdf.ps1` | PDF через PowerPoint (COM), шрифты Inter — встроенные в шаблон |
 | `pptx2html.py` + `deck_template.html` | Один HTML-файл: те же слайды 1:1, анимации, прогресс по слайдам, таймер с котиком Артёма; шрифты и картинки встроены, интернет не нужен |
+| `make_qr.py` | QR-код на стенд с иконкой nexus в центре → `docs/pitch/qr_nexus-start.png` (слайд 19 и отдельный файл); сам проверяет, что код читается (OpenCV). Нужны `qrcode[pil]` и `opencv-python-headless` |
 | `fetch_fonts.py` | Скачивает Inter с Google Fonts в `fonts.css` для HTML (один раз; файл в репозиторий не кладём) |
 
 Скрипты перенесены из `docs/pitch/deck_build/` Спринта 1 (keshaptisa/vtb). Изменения: у `pptx2html.py` слайд-комикс

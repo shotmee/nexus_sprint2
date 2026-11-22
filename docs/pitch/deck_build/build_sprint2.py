@@ -36,6 +36,7 @@ SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "Старт_презе�
 DST = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "docs" / "pitch" / "Старт_презентация.pptx"
 REPORT = ROOT / "docs" / "security" / "check_report.md"
 SCREENS = ROOT / "docs" / "research" / "sprint2" / "img"
+QR = ROOT / "docs" / "pitch" / "qr_nexus-start.png"  # собирает make_qr.py
 
 # Цвета деки Спринта 1
 TEXT, TITLE, NAVY, GREY = "2B2B2B", "434343", "0B2A55", "6B6B6B"
@@ -690,6 +691,35 @@ def vtb_needs():
                "по этапам пилота.")
 
 
+def demo_links():
+    """Слайд 19 — стенд с QR-кодом; видео (П9) и тег sprint-2 (П10) — заглушки, пока их нет. Пароль жюри не ставим."""
+    if not QR.exists():
+        raise SystemExit(f"Нет {QR.relative_to(ROOT)} — сначала python docs/pitch/deck_build/make_qr.py")
+    slide = content_slide("Попробуйте сами", "Демо и ссылки: закрытый стенд, видео и код")
+    w = 5.55
+    card(slide, X0, 1.1, w, 1.3, "Закрытый стенд — nexus-start.ru", [
+        "Весь сайт закрыт входом. Логин и пароль жюри — в форме сдачи, на слайде их нет",
+        "С телефона: iPhone — «Старт» на экран «Домой», Android — APK или Chrome",
+    ], fill=LIGHT, title_color=BLUE, body_size=10.5, title_size=12.5)
+    for i, (title, body, waits) in enumerate([
+        ("Видео-демо до 3 минут", "История, новый экран, «Безопасный выход», панель стоимости и защита данных",
+         "ЧЕРНОВИК · ждёт П9, Маша"),
+        ("Код и документы", "Репозиторий с тегом sprint-2 — ссылка в форме сдачи", "ЧЕРНОВИК · ждёт П10, Маша"),
+    ]):
+        y = 2.55 + i * 1.2
+        box(slide, X0, y, w, 1.08, PINK)
+        pill(slide, X0 + 0.14, y + 0.12, waits, "no", h=0.26, size=9)
+        text(slide, X0 + 0.14, y + 0.44, w - 0.28, 0.5, [(title, 11.5, "semibold", TEXT, 1), (body, 10, "regular", GREY, 0)])
+    qs = 3.25
+    qx = X0 + w + (W0 - w - qs) / 2
+    slide.shapes.add_picture(str(QR), Inches(qx), Inches(1.05), width=Inches(qs), height=Inches(qs))
+    text(slide, X0 + w, 1.05 + qs + 0.02, W0 - w, 0.6, [("nexus-start.ru", 13, "semibold", NAVY, 1),
+                                                        ("Наведите камеру телефона", 10, "regular", GREY, 0)],
+         align=PP_ALIGN.CENTER)
+    say(slide, "Всё, что мы показали, можно попробовать самим: QR-код ведёт на закрытый стенд, логин жюри — в форме "
+               "сдачи.")
+
+
 # Порядок — каркас П8 (docs/pitch/sprint2_outline.md); тексты — docs/pitch/sprint2_slides.md (Э9)
 title_slide()
 story()
@@ -719,10 +749,7 @@ draft("Ответы банков и родителей",
       "получили M; родители 14–17 — L бесед",
       "docs/research/interviews/bank_letters.md (Э3), docs/research/parents_sprint2.md (П1)",
       "ждёт ответов до 26.11, Даша и Алиса")
-draft("Демо и ссылки",
-      "Закрытый стенд https://nexus-start.ru (логин — только в форме сдачи), видео до 3 минут, репозиторий с тегом "
-      "sprint-2, QR на репозиторий", "П9 (видео), П10 (тег и загрузка), docs/deploy.md",
-      "ждёт видео П9 и тег sprint-2, Маша")
+demo_links()
 
 # Слайды шаблона больше не нужны: оставляем только собранные
 lst = prs.slides._sldIdLst
