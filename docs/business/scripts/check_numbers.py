@@ -25,6 +25,7 @@ REGISTRY = ROOT / "docs" / "business" / "numbers.md"
 DEFAULT_TARGETS = [
     "README.md",
     "docs/pitch/sprint2_report.md",  # текст формы (Э9)
+    "docs/pitch/sprint2_slides.md",  # тексты слайдов (Э9)
     "docs/pitch/form_answers.md",
     "docs/pitch/Старт_презентация.pptx",
 ]
