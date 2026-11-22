@@ -5,8 +5,9 @@
 - После входа — cookie `start_auth`: HttpOnly, SameSite=Strict, Secure, подписана HMAC-SHA256 (AUTH_SECRET),
   живёт AUTH_TTL_HOURS. В подпись входит отпечаток хэша пароля: смена пароля или удаление логина
   сразу закрывает все старые входы. «Выйти» отзывает cookie на сервере.
-- Подбор пароля: не больше LOGIN_MAX_FAILURES ошибок с одного IP и LOGIN_MAX_FAILURES_USER ошибок в один логин
-  за LOGIN_WINDOW_MINUTES, дальше 429. Ответ на неверный логин и неверный пароль одинаковый и по тексту,
+- Подбор пароля: после LOGIN_MAX_FAILURES ошибок с одного IP или LOGIN_MAX_FAILURES_USER ошибок в один логин
+  за LOGIN_WINDOW_MINUTES вход закрывается на LOGIN_LOCKOUT_MINUTES (30 — ГОСТ Р 57580.1, РД.11) от последней
+  ошибки, с 429 даже на верный пароль. Ответ на неверный логин и неверный пароль одинаковый и по тексту,
   и по времени (для неизвестного логина тоже считаем scrypt).
 - nginx спрашивает /api/auth/check перед отдачей любой страницы и статики (frontend/nginx.conf), а бэкенд
   сам проверяет cookie у каждого запроса к /api (main.py) — на случай, если его откроют в обход nginx.
@@ -27,7 +28,7 @@ from pydantic import BaseModel, Field
 
 from app.config import settings
 from app.security import AccessDenied
-from app.security.ratelimit import client_ip, limiter, too_many
+from app.security.ratelimit import client_ip, limiter, login_locked
 
 log = logging.getLogger(__name__)
 
@@ -229,19 +230,26 @@ def _set_cookie(response: Response, token: str) -> None:
 def login(req: LoginRequest, request: Request, response: Response):
     """Вход. Синхронная функция: scrypt считается в пуле потоков и не блокирует остальные запросы."""
     window = settings.login_window_minutes * 60
+    lockout = settings.login_lockout_minutes * 60
     username = req.username.strip().lower()
     ip_key, user_key = f"login-ip:{client_ip(request)}", f"login-user:{username[:32]}"
     if settings.rate_limit_enabled:
-        for key, limit in ((ip_key, settings.login_max_failures), (user_key, settings.login_max_failures_user)):
-            wait = limiter.blocked_for(key, limit, window)
+        for key in (ip_key, user_key):
+            wait = limiter.locked_for(key)
             if wait is not None:
-                raise too_many(wait)
+                raise login_locked(wait)
 
     encoded = users().get(username) if settings.site_auth else None
     ok = verify_password(req.password, encoded or _DUMMY_HASH) and encoded is not None
     if not ok:
-        limiter.add(ip_key, window)
-        limiter.add(user_key, window)
+        if settings.rate_limit_enabled:
+            for key, limit, what in ((ip_key, settings.login_max_failures, "IP"),
+                                     (user_key, settings.login_max_failures_user, "логин")):
+                if limiter.fail(key, limit, window, lockout):
+                    # Сам логин не пишем (C64): туда иногда по ошибке вводят пароль
+                    log.warning("Вход закрыт на %s мин: %s неудачных попыток за %s мин на %s (последняя с %s)",
+                                settings.login_lockout_minutes, limit, settings.login_window_minutes, what,
+                                client_ip(request))
         log.info("Неудачный вход с %s", client_ip(request))
         raise AccessDenied(401, "bad_credentials", "Неверный логин или пароль")
 

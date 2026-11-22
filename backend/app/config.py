@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     login_max_failures: int = 10  # неудачных входов с одного IP за окно — дальше 429
     login_max_failures_user: int = 30  # неудачных входов в один логин за окно, со всех IP
     login_window_minutes: int = 15
+    login_lockout_minutes: int = 30  # на сколько закрыть вход после серии ошибок; ГОСТ Р 57580.1, РД.11 — не меньше 30
 
     @property
     def db_url(self) -> str | URL | None:

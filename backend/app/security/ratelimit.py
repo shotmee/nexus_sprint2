@@ -19,6 +19,7 @@ _MAX_KEYS = 50_000  # чтобы поток запросов с разных IP 
 class SlidingWindow:
     def __init__(self) -> None:
         self._hits: dict[str, deque[float]] = {}
+        self._locks: dict[str, float] = {}  # ключ → до какого момента (time.monotonic) вход закрыт
         self._lock = threading.Lock()
 
     def _window(self, key: str, period: float, now: float) -> deque[float]:
@@ -41,24 +42,46 @@ class SlidingWindow:
             hits.append(now)
             return None
 
-    def blocked_for(self, key: str, limit: int, period: float) -> float | None:
-        """Проверить без учёта нового запроса (для неудачных входов: считаем только ошибки)."""
+    # ---- Блокировка после неудачных входов (C57, ГОСТ Р 57580.1, РД.11) ----
+    # Ошибки считаются в скользящем окне, но блокировка — отдельно и на фиксированный срок от последней ошибки.
+    # Раньше «блокировкой» было само окно: вход открывался, как только самая ранняя ошибка выходила из окна,
+    # и при растянутых ошибках это занимало пару минут вместо 15.
+
+    def locked_for(self, key: str) -> float | None:
+        """Сколько секунд ещё действует блокировка ключа; None — не заблокирован."""
+        now = time.monotonic()
+        with self._lock:
+            until = self._locks.get(key)
+            if until is None:
+                return None
+            if until <= now:
+                del self._locks[key]
+                return None
+            return until - now
+
+    def fail(self, key: str, limit: int, period: float, lock_seconds: float) -> bool:
+        """Засчитать неудачную попытку. На limit-й за period — блокировка на lock_seconds от этой попытки,
+        счёт ошибок начинается заново. Возвращает True, если ключ только что заблокирован."""
         now = time.monotonic()
         with self._lock:
             hits = self._window(key, period, now)
-            return max(hits[0] + period - now, 0.0) if len(hits) >= limit else None
-
-    def add(self, key: str, period: float) -> None:
-        now = time.monotonic()
-        with self._lock:
-            self._window(key, period, now).append(now)
+            hits.append(now)
+            if len(hits) < limit:
+                return False
+            if len(self._locks) >= _MAX_KEYS:
+                self._locks = {k: t for k, t in self._locks.items() if t > now}
+            self._locks[key] = now + lock_seconds
+            self._hits.pop(key, None)
+            return True
 
     def clear(self, key: str | None = None) -> None:
         with self._lock:
             if key is None:
                 self._hits.clear()
+                self._locks.clear()
             else:
                 self._hits.pop(key, None)
+                self._locks.pop(key, None)
 
 
 limiter = SlidingWindow()
@@ -78,6 +101,17 @@ def too_many(retry_after: float) -> AccessDenied:
     seconds = max(1, math.ceil(retry_after))
     return AccessDenied(
         429, "rate_limited", f"Слишком много запросов. Повторите через {seconds} с.", {"Retry-After": str(seconds)}
+    )
+
+
+def login_locked(retry_after: float) -> AccessDenied:
+    """429 на вход во время блокировки: срок в минутах, чтобы человек понял, сколько ждать."""
+    seconds = max(1, math.ceil(retry_after))
+    minutes = math.ceil(seconds / 60)
+    return AccessDenied(
+        429, "login_locked",
+        f"Слишком много неудачных попыток входа. Вход закрыт, попробуйте через {minutes} мин.",
+        {"Retry-After": str(seconds)},
     )
 
 

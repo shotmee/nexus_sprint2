@@ -486,14 +486,54 @@ def test_c56_removed_login_cookies_are_revoked(monkeypatch, auth_on):
 
 
 # ================================================================ C57 — подбор пароля
+# «После 10 неудачных входов с одного IP за 15 минут (или 30 — в один логин со всех IP) вход с этого IP
+# (в этот логин) закрывается на 30 минут от последней ошибки — 429 и Retry-After, даже с верным паролем.
+# Срок не зависит от того, как растянуты ошибки; попытки во время блокировки её не продлевают; после
+# блокировки счёт ошибок начинается заново». Часы сдвигаются через _shift_clock: сдвиг каждый раз
+# абсолютный — от реального времени, в которое сделаны первые ошибки теста, а не от прошлого сдвига.
 
-LOCK_SECONDS = 15 * 60
+MINUTE = 60
+WINDOW_SECONDS = 15 * MINUTE  # ошибки считаются за 15 минут
+LOCK_SECONDS = 30 * MINUTE  # блокировка — 30 минут от последней ошибки (ГОСТ Р 57580.1: не меньше 30)
 
 
-def _assert_locked(r):
+def _assert_locked(r, high=LOCK_SECONDS, low=0):
+    """429, Retry-After в (low, high] секунд, вход не выполняется даже с верным паролем."""
     assert r.status_code == 429, (r.status_code, r.text[:200])
-    assert 0 < int(r.headers["Retry-After"]) <= LOCK_SECONDS, r.headers["Retry-After"]
+    retry_after = int(r.headers["Retry-After"])
+    assert low < retry_after <= high, (retry_after, low, high)
     assert "start_auth" not in set_cookies(r), "при блокировке вход не выполняется даже с верным паролем"
+
+
+def _assert_just_locked(r):
+    """Блокировка только что началась: до конца почти все 30 минут."""
+    _assert_locked(r, high=LOCK_SECONDS, low=LOCK_SECONDS - MINUTE)
+
+
+def _assert_lock_ends_within_a_minute(r):
+    """Через 29 минут после последней ошибки ещё закрыто, но Retry-After — не больше минуты."""
+    _assert_locked(r, high=MINUTE)
+
+
+def _assert_logs_in(client, username="jury", password=PASSWORD, headers=None):
+    assert check(auth_cookie(login(client, username, password, headers))) == 204
+
+
+def _fail(client, count, username="jury", headers=None, tag="неверный"):
+    for i in range(count):
+        r = login(client, username, f"{tag}-{i}", headers)
+        assert r.status_code == 401, (tag, i, r.status_code, r.text[:200])
+
+
+def _ip(n: int) -> dict:
+    return {"X-Real-IP": f"198.51.100.{n}"}
+
+
+def _fail_from_many_ips(client, count, first_ip, username="jury"):
+    """count ошибок в один логин, каждая со своего IP — до блокировки по IP (10) не доходит ни один."""
+    for n in range(first_ip, first_ip + count):
+        r = login(client, username, f"неверный-{n}", _ip(n))
+        assert r.status_code == 401, (n, r.status_code, r.text[:200])
 
 
 def _shift_clock(monkeypatch, seconds):
@@ -506,60 +546,103 @@ def _shift_clock(monkeypatch, seconds):
 _REAL_TIME, _REAL_MONOTONIC = time.time, time.monotonic
 
 
-def test_c57_lock_lasts_15_minutes(monkeypatch, auth_on):
-    client = new_client()
-    for i in range(10):
-        assert login(client, "jury", f"неверный-{i}").status_code == 401, i
-    _assert_locked(login(client, "jury", PASSWORD))
-    _shift_clock(monkeypatch, 10 * 60)
-    _assert_locked(login(client, "jury", PASSWORD))  # через 10 минут ещё закрыто
-    _shift_clock(monkeypatch, LOCK_SECONDS + 60)
-    assert check(auth_cookie(login(client, "jury", PASSWORD))) == 204, "через 15 минут вход снова открыт"
-
-
-def test_c57_failures_older_than_15_minutes_do_not_count(monkeypatch, auth_on):
-    client = new_client()
-    for i in range(9):
-        assert login(client, "jury", f"неверный-{i}").status_code == 401, i
-    _shift_clock(monkeypatch, LOCK_SECONDS + 60)
-    assert login(client, "jury", "неверный-ещё").status_code == 401  # 10-я неудача, но 9 прошлых уже вне окна
-    assert check(auth_cookie(login(client, "jury", PASSWORD))) == 204
-
+# ---------------------------------------------------------------- блокировка IP: 10 ошибок за 15 минут
 
 def test_c57_ten_failures_from_one_ip_lock_login(auth_on):
     client = new_client()
-    for i in range(10):
-        assert login(client, "jury", f"неверный-{i}").status_code == 401, i
-    _assert_locked(login(client, "jury", PASSWORD))
+    _fail(client, 10)
+    _assert_just_locked(login(client, "jury", PASSWORD))
     _assert_locked(login(client, "team", TEAM_PASSWORD))  # блокируется IP, а не только логин
 
 
 def test_c57_nine_failures_still_allow_correct_password(auth_on):
     client = new_client()
-    for i in range(9):
-        assert login(client, "jury", f"неверный-{i}").status_code == 401, i
-    assert check(auth_cookie(login(client, "jury", PASSWORD))) == 204
+    _fail(client, 9)
+    _assert_logs_in(client)
 
+
+def test_c57_failures_older_than_15_minutes_do_not_count(monkeypatch, auth_on):
+    client = new_client()
+    _fail(client, 9, tag="старый")
+    _shift_clock(monkeypatch, WINDOW_SECONDS + MINUTE)
+    _fail(client, 9, tag="новый")  # всего 18 ошибок, но в любые 15 минут — не больше 9
+    _assert_logs_in(client)
+
+
+def test_c57_lock_lasts_30_minutes(monkeypatch, auth_on):
+    client = new_client()
+    _fail(client, 10)
+    _assert_just_locked(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, WINDOW_SECONDS + 30)  # окно ошибок прошло, блокировка — нет
+    _assert_locked(login(client, "jury", PASSWORD), high=LOCK_SECONDS - WINDOW_SECONDS)
+    _shift_clock(monkeypatch, LOCK_SECONDS - MINUTE)  # через 29 минут ещё закрыто
+    _assert_lock_ends_within_a_minute(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, LOCK_SECONDS + MINUTE)
+    _assert_logs_in(client)
+
+
+def test_c57_lock_counts_from_last_failure_however_spread(monkeypatch, auth_on):
+    """10 ошибок растянуты на 14 мин 15 с — блокировка всё равно 30 минут от последней, а не от первой."""
+    client = new_client()
+    step = 95
+    last = 9 * step  # 855 с: все 10 ошибок в пределах 15 минут
+    for i in range(10):
+        _shift_clock(monkeypatch, i * step)
+        r = login(client, "jury", f"неверный-{i}")
+        assert r.status_code == 401, (i, r.status_code, r.text[:200])
+    _assert_just_locked(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, last + LOCK_SECONDS - MINUTE)  # от первой ошибки уже 43 мин 15 с
+    _assert_lock_ends_within_a_minute(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, last + LOCK_SECONDS + MINUTE)
+    _assert_logs_in(client)
+
+
+def test_c57_attempts_during_lock_do_not_extend_it(monkeypatch, auth_on):
+    client = new_client()
+    _fail(client, 10)
+    for minute in (1, 5, 10, 15, 20, 25, 28, 29):
+        _shift_clock(monkeypatch, minute * MINUTE)
+        left = LOCK_SECONDS - minute * MINUTE  # Retry-After не растёт от попыток
+        _assert_locked(login(client, "jury", f"во-время-блокировки-{minute}"), high=left)
+        _assert_locked(login(client, "jury", PASSWORD), high=left)
+        _assert_locked(login(client, "team", TEAM_PASSWORD), high=left)
+    _shift_clock(monkeypatch, LOCK_SECONDS + MINUTE)  # 30 минут от последней ошибки, а не от последней попытки
+    _assert_logs_in(client)
+
+
+def test_c57_failure_count_starts_over_after_lock(monkeypatch, auth_on):
+    client = new_client()
+    _fail(client, 10)
+    for i in range(10):  # попытки в последние 15 минут блокировки: после неё они ещё были бы в окне
+        _shift_clock(monkeypatch, 20 * MINUTE + i * 50)
+        _assert_locked(login(client, "jury", f"во-время-блокировки-{i}"))
+    _shift_clock(monkeypatch, LOCK_SECONDS + MINUTE)
+    _fail(client, 9, tag="после-блокировки")  # счёт с нуля: 9 новых ошибок ещё не блокируют
+    _assert_logs_in(client)
+
+
+def test_c57_ten_new_failures_after_lock_lock_again_for_30_minutes(monkeypatch, auth_on):
+    client = new_client()
+    _fail(client, 10, tag="первая-серия")
+    start = LOCK_SECONDS + MINUTE
+    _shift_clock(monkeypatch, start)
+    _fail(client, 10, tag="вторая-серия")
+    _assert_just_locked(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, start + LOCK_SECONDS - MINUTE)
+    _assert_lock_ends_within_a_minute(login(client, "jury", PASSWORD))
+    _shift_clock(monkeypatch, start + LOCK_SECONDS + MINUTE)
+    _assert_logs_in(client)
+
+
+# ---------------------------------------------------------------- какой IP считается
 
 def test_c57_lock_is_per_ip_behind_proxy(monkeypatch, auth_on):
     monkeypatch.setattr(settings, "trust_proxy", True)
     client = new_client()
     attacker, other = {"X-Real-IP": "203.0.113.10"}, {"X-Real-IP": "203.0.113.11"}
-    for i in range(10):
-        assert login(client, "jury", f"неверный-{i}", attacker).status_code == 401, i
-    _assert_locked(login(client, "jury", PASSWORD, attacker))
-    assert login(client, "jury", PASSWORD, other).status_code < 300, "у другого IP своя попытка"
-
-
-def test_c57_thirty_failures_on_one_login_from_all_ips_lock_it(monkeypatch, auth_on):
-    monkeypatch.setattr(settings, "trust_proxy", True)
-    client = new_client()
-    for i in range(30):
-        r = login(client, "jury", f"неверный-{i}", {"X-Real-IP": f"198.51.100.{i + 1}"})
-        assert r.status_code == 401, (i, r.status_code)
-    _assert_locked(login(client, "jury", PASSWORD, {"X-Real-IP": "198.51.100.200"}))
-    # блокируется логин, а не весь стенд
-    assert login(client, "team", TEAM_PASSWORD, {"X-Real-IP": "198.51.100.201"}).status_code < 300
+    _fail(client, 10, headers=attacker)
+    _assert_just_locked(login(client, "jury", PASSWORD, attacker))
+    _assert_logs_in(client, "jury", PASSWORD, other)  # у другого IP своя попытка
 
 
 def test_c57_ip_headers_are_not_trusted_without_proxy(monkeypatch, auth_on):
@@ -568,7 +651,60 @@ def test_c57_ip_headers_are_not_trusted_without_proxy(monkeypatch, auth_on):
     for i in range(10):
         ip = {"X-Real-IP": f"192.0.2.{i + 1}", "X-Forwarded-For": f"192.0.2.{i + 1}"}
         assert login(client, "jury", f"неверный-{i}", ip).status_code == 401, i
-    _assert_locked(login(client, "jury", PASSWORD, {"X-Real-IP": "192.0.2.99", "X-Forwarded-For": "192.0.2.99"}))
+    _assert_just_locked(login(client, "jury", PASSWORD, {"X-Real-IP": "192.0.2.99", "X-Forwarded-For": "192.0.2.99"}))
+
+
+# ---------------------------------------------------------------- блокировка логина: 30 ошибок со всех IP
+
+def test_c57_thirty_failures_on_one_login_from_all_ips_lock_it(monkeypatch, auth_on):
+    monkeypatch.setattr(settings, "trust_proxy", True)
+    client = new_client()
+    _fail_from_many_ips(client, 30, first_ip=1)
+    _assert_just_locked(login(client, "jury", PASSWORD, _ip(200)))
+    _assert_logs_in(client, "team", TEAM_PASSWORD, _ip(201))  # блокируется логин, а не весь стенд
+
+
+def test_c57_login_lock_lasts_30_minutes(monkeypatch, auth_on):
+    monkeypatch.setattr(settings, "trust_proxy", True)
+    client = new_client()
+    _fail_from_many_ips(client, 30, first_ip=1)
+    _assert_just_locked(login(client, "jury", PASSWORD, _ip(200)))
+    _shift_clock(monkeypatch, WINDOW_SECONDS + 30)  # окно ошибок прошло, блокировка — нет
+    _assert_locked(login(client, "jury", PASSWORD, _ip(201)), high=LOCK_SECONDS - WINDOW_SECONDS)
+    _shift_clock(monkeypatch, LOCK_SECONDS - MINUTE)
+    _assert_lock_ends_within_a_minute(login(client, "jury", PASSWORD, _ip(202)))
+    _shift_clock(monkeypatch, LOCK_SECONDS + MINUTE)
+    _assert_logs_in(client, "jury", PASSWORD, _ip(203))
+
+
+def test_c57_login_lock_counts_from_last_failure_however_spread(monkeypatch, auth_on):
+    monkeypatch.setattr(settings, "trust_proxy", True)
+    client = new_client()
+    step = 29
+    last = 29 * step  # 841 с: все 30 ошибок в пределах 15 минут
+    for i in range(30):
+        _shift_clock(monkeypatch, i * step)
+        r = login(client, "jury", f"неверный-{i}", _ip(i + 1))
+        assert r.status_code == 401, (i, r.status_code, r.text[:200])
+    _assert_just_locked(login(client, "jury", PASSWORD, _ip(200)))
+    _shift_clock(monkeypatch, last + LOCK_SECONDS - MINUTE)  # от первой ошибки уже 43 мин
+    _assert_lock_ends_within_a_minute(login(client, "jury", PASSWORD, _ip(201)))
+    _shift_clock(monkeypatch, last + LOCK_SECONDS + MINUTE)
+    _assert_logs_in(client, "jury", PASSWORD, _ip(202))
+
+
+def test_c57_login_lock_is_not_extended_and_count_starts_over(monkeypatch, auth_on):
+    monkeypatch.setattr(settings, "trust_proxy", True)
+    client = new_client()
+    _fail_from_many_ips(client, 30, first_ip=1)
+    for i in range(10):  # попытки во время блокировки, в её последние 15 минут
+        offset = 20 * MINUTE + i * 40
+        _shift_clock(monkeypatch, offset)
+        _assert_locked(login(client, "jury", f"во-время-блокировки-{i}", _ip(31 + i)), high=LOCK_SECONDS - offset)
+    _assert_locked(login(client, "jury", PASSWORD, _ip(41)), high=LOCK_SECONDS - offset)
+    _shift_clock(monkeypatch, LOCK_SECONDS + MINUTE)  # не продлена: открыто через 30 минут от последней ошибки
+    _fail_from_many_ips(client, 29, first_ip=51)  # счёт с нуля: 29 новых ошибок ещё не блокируют
+    _assert_logs_in(client, "jury", PASSWORD, _ip(200))
 
 
 # ================================================================ C58 — закрыто по умолчанию
