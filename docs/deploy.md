@@ -17,7 +17,8 @@ curl -fsSL https://get.docker.com | sh
 sudo apt install -y caddy
 
 # 2. Код — ровно тот тег, который сдаём (менять стенд после дедлайна нельзя, п. 5.9.2 Правил).
-#    Если репозиторий приватный — на сервер deploy key только на чтение (GitHub → Settings → Deploy keys)
+#    Если репозиторий приватный — на сервер deploy key только на чтение (GitHub → Settings → Deploy keys).
+#    Наш стенд выложен архивом без .git в /opt/start — как его обновлять, см. «Обновить стенд» ниже
 git clone https://github.com/keshaptisa/nexus_sprint2.git start && cd start
 git checkout sprint-2          # или нужная ветка, пока тега нет
 
@@ -91,13 +92,52 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.services.au
 - Логи: `docker compose -f docker-compose.prod.yml logs -f backend`. Номера карт, телефоны и другие ПДн в логах маскируются (C50). Хранится не больше 3 файлов по 10 МБ на сервис, старые удаляются (C62).
 - Журнал действий (C32): `audit.jsonl` в томе `audit`. Только тип события, герой, уровень риска и код действия, без текста, имён и сумм; каждая строка подписана HMAC вместе с подписью предыдущей. Проверка — `docker compose -f docker-compose.prod.yml exec backend python -m app.services.audit verify`. Ключ `AUDIT_KEY` не меняем, пока журнал нужен: со старым ключом записи после смены не проверятся.
 - Резервных копий нет: на стенде только синтетика, после сброса или пересоздания базы она заново собирается из `content/`.
-- Обновить: `git pull && docker compose -f docker-compose.prod.yml up -d --build`.
+- Обновить — раздел [«Обновить стенд»](#обновить-стенд) ниже.
 - Веб-версия мобильного приложения для iPhone (`/app/`) собирается вместе с фронтендом из `mobile/` — нужен Docker
   Compose 2.17+ (`additional_contexts`); проверить версию: `docker compose version`. Первая сборка дольше на несколько
   минут: `npm ci` и `expo export`. Открывается по `https://<стенд>/app/` после входа; на iPhone — «Поделиться» →
   «На экран „Домой“» (`mobile/README.md`).
 - Состояние банка (операции, XP, цели) хранится в PostgreSQL и переживает перезапуск. Шаг сценария, сессии героев и счётчики лимитов живут в памяти: после перезапуска фронт сам откроет сессию героя заново, а вход на стенд сохраняется (cookie подписана `AUTH_SECRET`).
 - Один процесс бэкенда (`--workers 1`) — намеренно: аккаунты, сессии и лимиты держатся в памяти процесса, SSE сценариев тоже.
+
+## Обновить стенд
+
+На нашем стенде (`nexus-start.ru`) код лежит в `/opt/start` **архивом, а не git-клоном**: `git pull` там не работает. Какой коммит выложен — в файле `/opt/start/DEPLOYED_COMMIT` («ветка коммит дата»). Каталог должен остаться `/opt/start`: от его имени Compose берёт имя проекта `start`, а к нему привязаны тома `start_pgdata` (база) и `start_audit` (журнал действий, C32). Вход на сервер — `ssh root@<IP сервера>`, только по ключу.
+
+**1. Локально, из клона репозитория** — архив нужного коммита. Перед сдачей вместо `origin/main` — тег `sprint-2`. Папку `apk/` не берём: стенду она не нужна, а архив без неё вдвое меньше.
+
+```bash
+git fetch origin
+REF=origin/main                               # или sprint-2
+C=$(git rev-parse --short "$REF^{commit}")
+git archive --format=tar.gz -o start-$C.tar.gz "$REF" -- . ':(exclude)apk'
+scp start-$C.tar.gz root@<IP сервера>:/root/
+```
+
+**2. На сервере** — новый каталог рядом со старым, `.env` из старого (в архиве и в git его нет), старый каталог остаётся для отката.
+
+```bash
+C=<тот же коммит>
+mkdir /opt/start.new && tar xzf /root/start-$C.tar.gz -C /opt/start.new
+cp -p /opt/start/.env /opt/start.new/.env     # -p сохраняет права 600
+echo "main $C $(date +%F)" > /opt/start.new/DEPLOYED_COMMIT
+OLD=$(awk '{print $2}' /opt/start/DEPLOYED_COMMIT)
+mv /opt/start /opt/start.prev-$OLD && mv /opt/start.new /opt/start
+cd /opt/start
+nohup sh -c 'docker compose -f docker-compose.prod.yml build \
+  && docker compose -f docker-compose.prod.yml up -d && echo "=== DONE"' > /root/deploy-$C.log 2>&1 < /dev/null &
+tail -f /root/deploy-$C.log                   # ждать «=== DONE»; Ctrl+C сборку не останавливает
+```
+
+- **Почему `nohup`.** Сервер рвёт долгие SSH-сессии, а сборка долгая: если поменялись `backend/requirements.txt` или кэш сборки очищен, `pip install` качает пакеты заново (на сервере ~150 КБ/с, 22.11 сборка шла 30 минут). Под `nohup` сборка переживает обрыв соединения — лог можно открыть заново.
+- **Простой — секунды.** Пока идёт `build`, работают старые контейнеры; `up -d` пересоздаёт бэкенд и фронт примерно за 15 секунд. Входы на стенд сохраняются (cookie подписана `AUTH_SECRET`), сессии героев и счётчики лимитов сбрасываются — фронт откроет сессию героя заново сам.
+- **После обновления** — команды из [«Проверка после запуска»](#проверка-после-запуска) и вход логином жюри руками. Архив удалить: `rm /root/start-$C.tar.gz`.
+- **Откат**, если новая версия не работает:
+  ```bash
+  mv /opt/start /opt/start.bad && mv /opt/start.prev-<старый коммит> /opt/start
+  cd /opt/start && docker compose -f docker-compose.prod.yml up -d --build
+  ```
+  Старые `/opt/start.prev-*` удаляем, когда новая версия проверена: на диске сервера 14 ГБ.
 
 ## Что защищено (кратко)
 | Слой | Что | Где |
@@ -113,7 +153,7 @@ docker compose -f docker-compose.prod.yml exec backend python -m app.services.au
 ## Перед сдачей
 - [ ] Стенд открывается по HTTPS-ссылке в режиме инкогнито и с телефона; без входа видна только страница входа
 - [ ] Логин жюри работает, все 5 сценариев проходят до конца
-- [ ] На сервере — тот же коммит, что в теге `sprint-2`
+- [ ] На сервере — тот же коммит, что в теге `sprint-2`: `cat /opt/start/DEPLOYED_COMMIT` и `git rev-parse --short 'sprint-2^{commit}'` совпадают
 - [ ] `.env` только на сервере, права 600; пароль жюри — только в форме сдачи
 - [ ] Стенд не трогаем после дедлайна до конца оценки
 - [ ] Владелец стенда — Даша: принимает сигнал о проблеме, может остановить стенд, после оценки отзывает логин жюри и удаляет стенд ([`security/schemes.md`](security/schemes.md), раздел 13)
