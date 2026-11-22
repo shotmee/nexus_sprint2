@@ -13,6 +13,8 @@
     <!-- content: nginx подставляет одноразовый nonce ответа (sub_filter); nonce.js ставит его на <style> из react-native-web -->
     <meta name="csp-nonce" content="__CSP_NONCE__" />
     <script src="/app/nonce.js"></script>
+    <!-- iPhone с экрана «Домой»: приложение на весь экран, без пустой полосы снизу (viewport.js) -->
+    <script src="/app/viewport.js"></script>
     <link rel="stylesheet" href="/app/web.css" />
     <link rel="manifest" href="/app/manifest.json" crossorigin="use-credentials" />
     <link rel="apple-touch-icon" href="/app/icons/apple-touch-icon.png" />

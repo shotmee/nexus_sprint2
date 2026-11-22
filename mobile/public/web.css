@@ -6,6 +6,10 @@ body {
   margin: 0;
   background: #120b2e; /* цвет заставки — без белой вспышки при запуске с экрана «Домой» */
 }
+html {
+  /* iPhone с экрана «Домой»: viewport.js ставит высоту экрана, если WebKit урезал окно на строку статуса */
+  height: var(--app-height, 100%);
+}
 body {
   overflow: hidden; /* прокручивают ScrollView, а не страница */
   overscroll-behavior: none;
