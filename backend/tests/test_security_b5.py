@@ -247,6 +247,8 @@ def _persona_requests(goal_id, operation_id):
         ("GET", "/api/progress/artem", None),
         ("POST", "/api/progress", {"persona_id": "artem", "lesson_id": "ndfl"}),
         ("POST", "/api/progress", {"persona_id": "artem", "action": "safe_exit"}),
+        ("GET", "/api/avatar/artem", None),
+        ("PUT", "/api/avatar", {"persona_id": "artem", "selected": {"hair": "hair_long"}}),
         ("POST", "/api/events", {"persona_id": "artem", "type": "salary"}),
         ("POST", "/api/metrics/events", {"persona_id": "artem", "name": "safe_exit_opened"}),
         ("GET", "/api/metrics/summary?persona_id=artem", None),
@@ -317,6 +319,8 @@ def test_c30_session_of_other_hero_is_refused():
         ("GET", "/api/goals/dima", None),
         ("POST", f"/api/goals/{dima_goal}/deposit", {"persona_id": "dima", "amount": 100}),
         ("POST", "/api/progress", {"persona_id": "dima", "lesson_id": "ndfl"}),
+        ("GET", "/api/avatar/dima", None),
+        ("PUT", "/api/avatar", {"persona_id": "dima", "selected": {"hair": "hair_long"}}),
         ("POST", "/api/metrics/events", {"persona_id": "dima", "name": "safe_exit_opened"}),
         ("GET", "/api/metrics/summary?persona_id=dima", None),
         ("GET", "/api/demo/dima", None),
@@ -700,7 +704,7 @@ def test_c52_amounts_are_finite_positive_and_capped():
 BAD_IDS = ["PLUMBUS", "plum-bus", "plumbus.json", "..%5Cplumbus", "%2E%2E%5C%2E%2E%5Cplumbus", "plumbus%00",
            "plumbus%20", "%D0%BF%D0%BB%D1%8E%D0%BC%D0%B1%D1%83%D1%81", "plumbus%3B"]
 PATH_ID_URLS = ["/api/lessons/{}", "/api/quest/{}", "/api/personas/{}", "/api/personas/{}/transactions",
-                "/api/goals/{}", "/api/progress/{}", "/api/demo/{}", "/api/risk/{}/live"]
+                "/api/goals/{}", "/api/progress/{}", "/api/avatar/{}", "/api/demo/{}", "/api/risk/{}/live"]
 TRAVERSALS = ["..%5Cpersonas", "..%5Clegal", "..%5C..%5Ccontent%5Clegal", "%2E%2E%5Cpersonas", "..%2Fpersonas",
               "%2E%2E%2F%2E%2E%2Fbackend%2Fapp%2Fmain", "..%2F..%2F.env", "..%5C..%5C..%5C.env"]
 

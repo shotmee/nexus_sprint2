@@ -172,6 +172,24 @@ export interface Lesson {
   quiz: { question: string; options: string[]; answer: number } | null
 }
 
+// Аватар (plan_extra.md, 1.8): каталог из content/avatar.json, выбор — коды предметов
+export interface AvatarItem {
+  id: string
+  title: string
+  unlock?: string[] // lesson:<id>, action:<id> или xp:<N> — все условия
+}
+export interface AvatarCategory {
+  id: string
+  title: string
+  items: AvatarItem[]
+}
+export type AvatarSelection = Record<string, string>
+export interface AvatarState {
+  categories: AvatarCategory[]
+  selected: AvatarSelection
+  unlocked: string[]
+}
+
 export interface ShieldResult {
   risk: RiskLevel
   score: number

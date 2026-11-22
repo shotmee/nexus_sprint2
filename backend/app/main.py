@@ -8,7 +8,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api import assistant, channels, demo, learning, metrics, payments, session, shield, sos
+from app.api import assistant, avatar, channels, demo, learning, metrics, payments, session, shield, sos
 from app.config import settings
 from app.security import AccessDenied, access_denied_handler, auth, denied_response
 from app.services import pii, store
@@ -48,7 +48,7 @@ async def validation_error(_: Request, exc: RequestValidationError):
     errors = [{"loc": list(e.get("loc", ())), "msg": str(e.get("msg", "")), "type": e.get("type")} for e in exc.errors()]
     return JSONResponse({"detail": errors, "code": "invalid_request"}, status_code=422)
 
-for module in (auth, session, demo, payments, sos, shield, learning, assistant, channels, metrics):
+for module in (auth, session, demo, payments, sos, shield, learning, avatar, assistant, channels, metrics):
     app.include_router(module.router)
 
 UNSAFE_METHODS = {"POST", "PUT", "PATCH", "DELETE"}

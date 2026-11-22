@@ -3,6 +3,7 @@ import { Link, Navigate, useParams } from 'react-router-dom'
 
 import { api, openSession } from '../api/client'
 import type {
+  AvatarState,
   DemoState,
   Goal,
   InterceptAction,
@@ -19,6 +20,8 @@ import type {
 } from '../api/types'
 import { PayModal, TopUpModal, TransferModal } from '../components/ActionModals'
 import AccountSwitcher from '../components/AccountSwitcher'
+import Avatar from '../components/Avatar'
+import AvatarModal from '../components/AvatarModal'
 import Assistant, { type Ask, type Nudge } from '../components/Assistant'
 import BankSees from '../components/BankSees'
 import DemoMetrics from '../components/DemoMetrics'
@@ -44,6 +47,7 @@ type ModalState =
   | { kind: 'sos'; branch?: SosBranch['id'] }
   | { kind: 'shield'; text?: string }
   | { kind: 'profile' }
+  | { kind: 'avatar' }
   | { kind: 'quest' }
   | { kind: 'goals' }
   | null
@@ -69,6 +73,8 @@ export default function Cabinet() {
   const [stories, setStories] = useState<Lesson[]>([])
   const [story, setStory] = useState<number | null>(null)
   const [progress, setProgress] = useState<Progress>({ xp: 0, level: 1, done: [], gained: 0 })
+  const [avatar, setAvatar] = useState<AvatarState | null>(null)
+  const avatarSeen = useRef<{ personaId: string; unlocked: string[] } | null>(null) // что уже было открыто — для «новый предмет»
   const seenFlagged = useRef<Set<string> | null>(null)
   const [quest, setQuest] = useState<Quest | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
@@ -81,6 +87,32 @@ export default function Cabinet() {
   const [ready, setReady] = useState(false)
   const handledStep = useRef(-1) // шаг, для которого уже показали уведомления и окно
   const scenarioOn = useRef(false)
+
+  // Аватар (plan_extra.md, 1.8): после урока, квеста или нового XP открываются предметы — сообщаем о новых
+  const doneKey = progress.done.join(',')
+  useEffect(() => {
+    let alive = true
+    openSession(personaId)
+      .then(() => api.avatar(personaId))
+      .then((a) => {
+        if (!alive) return
+        const seen = avatarSeen.current
+        if (seen && seen.personaId === personaId) {
+          const fresh = a.categories.flatMap((c) => c.items).filter((i) => a.unlocked.includes(i.id) && !seen.unlocked.includes(i.id))
+          if (fresh.length) {
+            const text = `Бит: для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`
+            setToast(text)
+            window.setTimeout(() => setToast((t) => (t === text ? null : t)), 4500)
+          }
+        }
+        avatarSeen.current = { personaId, unlocked: a.unlocked }
+        setAvatar(a)
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [personaId, doneKey, progress.xp])
 
   const say = useCallback((text: string, suggestions?: string[]) => {
     setNudge({ id: Date.now() + Math.random(), text, suggestions })
@@ -513,9 +545,13 @@ export default function Cabinet() {
             </button>
             <ThemeToggle />
             <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-surface" title="Профиль">
-              <span className="grid size-9 place-items-center rounded-full font-bold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
-                {persona.name[0]}
-              </span>
+              {avatar ? (
+                <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
+              ) : (
+                <span className="grid size-9 place-items-center rounded-full font-bold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
+                  {persona.name[0]}
+                </span>
+              )}
               <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
             </button>
             <button onClick={() => setSwitching(true)} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-line hover:text-ink" title="Сменить аккаунт" aria-label="Сменить аккаунт">
@@ -753,6 +789,8 @@ export default function Cabinet() {
           persona={persona}
           progress={progress}
           stories={stories}
+          avatar={avatar}
+          onEditAvatar={() => setModal({ kind: 'avatar' })}
           onClose={() => setModal(null)}
           onOpenStory={(i) => {
             setModal(null)
@@ -762,6 +800,18 @@ export default function Cabinet() {
         />
       )}
       {modal?.kind === 'quest' && quest && <QuestModal quest={quest} onClose={() => setModal(null)} onFinish={finishQuest} />}
+      {modal?.kind === 'avatar' && avatar && (
+        <AvatarModal
+          personaId={personaId}
+          state={avatar}
+          stories={stories}
+          onClose={() => setModal({ kind: 'profile' })}
+          onSaved={(a) => {
+            avatarSeen.current = { personaId, unlocked: a.unlocked }
+            setAvatar(a)
+          }}
+        />
+      )}
       {switching && <AccountSwitcher currentId={personaId} onClose={() => setSwitching(false)} />}
       {modal?.kind === 'goals' && (
         <GoalsModal personaId={personaId} goals={goals} onChanged={refresh} onClose={() => setModal(null)} notify={notify} />

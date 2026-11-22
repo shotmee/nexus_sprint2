@@ -1,0 +1,77 @@
+{
+  "_note": "Каталог аватара (docs/sprint2/plan_extra.md, 1.8). Демо-версия к 28.11: по 2 варианта в категории, простая плоская отрисовка в frontend/src/components/Avatar.tsx; объёмную (3D) версию рисует команда к финалу. unlock — все условия должны выполниться: ключ из progress.done (lesson:<id>, action:<id>) или xp:<N>. Без unlock предмет доступен сразу. Оттенок кожи и причёски не закрываем: внешность — не награда. Первый предмет категории — по умолчанию.",
+  "categories": [
+    {
+      "id": "skin",
+      "title": "Оттенок кожи",
+      "items": [
+        {"id": "skin_light", "title": "Светлый"},
+        {"id": "skin_dark", "title": "Тёмный"}
+      ]
+    },
+    {
+      "id": "hair",
+      "title": "Причёска",
+      "items": [
+        {"id": "hair_short", "title": "Короткая"},
+        {"id": "hair_long", "title": "Длинные волосы"}
+      ]
+    },
+    {
+      "id": "hair_color",
+      "title": "Цвет волос",
+      "items": [
+        {"id": "hair_chestnut", "title": "Каштановый"},
+        {"id": "hair_blue", "title": "Синий «Старт»", "unlock": ["lesson:compound_interest"]}
+      ]
+    },
+    {
+      "id": "eye_color",
+      "title": "Цвет глаз",
+      "items": [
+        {"id": "eyes_brown", "title": "Карие"},
+        {"id": "eyes_ice", "title": "Ледяные, как у Бита", "unlock": ["lesson:invest_basics"]}
+      ]
+    },
+    {
+      "id": "eye_shape",
+      "title": "Форма глаз",
+      "items": [
+        {"id": "eyes_round", "title": "Круглые"},
+        {"id": "eyes_star", "title": "С бликом-звёздочкой", "unlock": ["lesson:spot_fraud"]}
+      ]
+    },
+    {
+      "id": "outfit",
+      "title": "Одежда",
+      "items": [
+        {"id": "outfit_hoodie", "title": "Худи"},
+        {"id": "outfit_leopard", "title": "Свитер с барсом", "unlock": ["lesson:goal_piggybank"]}
+      ]
+    },
+    {
+      "id": "accessory",
+      "title": "Аксессуар",
+      "items": [
+        {"id": "accessory_none", "title": "Без аксессуара"},
+        {"id": "accessory_badge", "title": "Значок «Защитник»", "unlock": ["lesson:invest_scam", "lesson:safe_exit"]}
+      ]
+    },
+    {
+      "id": "makeup",
+      "title": "Макияж",
+      "items": [
+        {"id": "makeup_none", "title": "Без макияжа"},
+        {"id": "makeup_freckles", "title": "Веснушки", "unlock": ["lesson:inflation"]}
+      ]
+    },
+    {
+      "id": "background",
+      "title": "Фон",
+      "items": [
+        {"id": "bg_blue", "title": "Синий «Старт»"},
+        {"id": "bg_mountains", "title": "Снежные горы — дом Бита", "unlock": ["xp:150"]}
+      ]
+    }
+  ]
+}

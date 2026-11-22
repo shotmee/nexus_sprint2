@@ -31,6 +31,7 @@ def to_state(account) -> dict:
         "evidence": account.evidence,
         "events": account.events,
         "scenarios": account.scenarios,
+        "avatar": account.avatar,
     }
 
 
@@ -50,6 +51,7 @@ def from_state(state: dict):
         evidence=state.get("evidence", {}),
         events=state.get("events", []),
         scenarios=state.get("scenarios", {}),
+        avatar=state.get("avatar", {}),
     )
 
 

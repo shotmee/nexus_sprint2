@@ -50,6 +50,8 @@ class Account:
     events: list[dict] = field(default_factory=list)
     # Проходы сценариев (services/demo.py): id сценария → шаг, «пройден» и снимок счёта до начала прохода
     scenarios: dict[str, dict] = field(default_factory=dict)
+    # Аватар: категория → код предмета из content/avatar.json. Рисованный, без фото и биометрии (C66)
+    avatar: dict[str, str] = field(default_factory=dict)
 
     @property
     def balance(self) -> float:

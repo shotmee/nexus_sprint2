@@ -1,6 +1,8 @@
 import type {
   AssistantReply,
   AuthStatus,
+  AvatarSelection,
+  AvatarState,
   DemoState,
   Goal,
   LegalItem,
@@ -125,6 +127,10 @@ export const api = {
   getProgress: (personaId: string) => request<Progress>(`/api/progress/${personaId}`),
   progress: (personaId: string, body: { lesson_id?: string; quest_id?: string; action?: string }) =>
     post<Progress>('/api/progress', { persona_id: personaId, ...body }),
+
+  avatar: (personaId: string) => request<AvatarState>(`/api/avatar/${personaId}`),
+  saveAvatar: (personaId: string, selected: AvatarSelection) =>
+    request<AvatarState>('/api/avatar', { method: 'PUT', body: JSON.stringify({ persona_id: personaId, selected }) }),
 
   goals: (personaId: string) => request<Goal[]>(`/api/goals/${personaId}`),
   createGoal: (personaId: string, title: string, target: number) =>

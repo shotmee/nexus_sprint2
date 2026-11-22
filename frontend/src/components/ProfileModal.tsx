@@ -1,16 +1,19 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import type { Lesson, Persona, Progress } from '../api/types'
+import type { AvatarState, Lesson, Persona, Progress } from '../api/types'
 import { AVATAR_GRADIENT, CARD_GRADIENT, heroCards, rub } from '../lib'
+import Avatar from './Avatar'
 import Icon from './Icon'
 import Modal from './Modal'
 import StoryArt, { storyBackground } from './StoryArt'
 
-export default function ProfileModal({ persona, progress, stories, onClose, onOpenStory, onOpenQuest }: {
+export default function ProfileModal({ persona, progress, stories, avatar, onEditAvatar, onClose, onOpenStory, onOpenQuest }: {
   persona: Persona
   progress: Progress
   stories: Lesson[]
+  avatar: AvatarState | null
+  onEditAvatar: () => void
   onClose: () => void
   onOpenStory: (index: number) => void
   onOpenQuest: () => void
@@ -31,12 +34,23 @@ export default function ProfileModal({ persona, progress, stories, onClose, onOp
   return (
     <Modal onClose={onClose} width="max-w-[640px]" title="Профиль">
       <div className="flex items-center gap-4">
-        <div className="grid size-16 place-items-center rounded-3xl text-3xl font-extrabold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
-          {persona.name[0]}
-        </div>
+        {avatar ? (
+          <button onClick={onEditAvatar} className="shrink-0 transition hover:-translate-y-0.5" title="Настроить аватар">
+            <Avatar selected={avatar.selected} uid="profile" className="size-16 rounded-3xl" />
+          </button>
+        ) : (
+          <div className="grid size-16 place-items-center rounded-3xl text-3xl font-extrabold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
+            {persona.name[0]}
+          </div>
+        )}
         <div className="flex-1">
           <div className="text-2xl font-extrabold">{persona.name}, {persona.age}</div>
           <div className="text-sm text-muted">{persona.description}</div>
+          {avatar && (
+            <button onClick={onEditAvatar} className="mt-1.5 text-sm font-semibold text-brand hover:underline">
+              Настроить аватар · открыто {avatar.unlocked.length} из {avatar.categories.reduce((n, c) => n + c.items.length, 0)}
+            </button>
+          )}
         </div>
       </div>
 

@@ -194,6 +194,8 @@ CLOSED = [
     ("POST", "/api/assistant/chat", {"persona_id": "artem", "message": "привет", "history": []}),
     ("GET", "/api/metrics/summary?persona_id=artem", None),
     ("PUT", "/api/personas/artem", {}),
+    ("GET", "/api/avatar/artem", None),
+    ("PUT", "/api/avatar", {"persona_id": "artem", "selected": {"hair": "hair_long"}}),
     # несуществующие пути тоже закрыты (наружу не видно, какие маршруты есть)
     ("GET", "/api/no-such-endpoint", None),
     ("POST", "/api/no-such-endpoint", {}),

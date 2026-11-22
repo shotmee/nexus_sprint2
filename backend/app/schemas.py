@@ -277,6 +277,18 @@ class ProgressRequest(BaseModel):
     result: Annotated[str, Field(max_length=32)] = "done"
 
 
+class AvatarRequest(BaseModel):
+    """Выбор предметов аватара: категория → предмет. Только коды из content/avatar.json, без картинок и фото."""
+    persona_id: PersonaId
+    selected: Annotated[dict[ContentId, ContentId], Field(min_length=1, max_length=20)]
+
+
+class AvatarState(BaseModel):
+    categories: list[dict]  # каталог из content/avatar.json
+    selected: dict[str, str]
+    unlocked: list[str]
+
+
 class ProgressResponse(BaseModel):
     xp: int
     level: int
