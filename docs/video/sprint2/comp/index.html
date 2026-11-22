@@ -1,0 +1,671 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: #0b0a24; }
+  body { font-family: Manrope, system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+  #stage { position: absolute; inset: 0; overflow: hidden; }
+  .abs { position: absolute; }
+  .layer { position: absolute; inset: 0; will-change: transform, opacity; }
+
+  /* фон */
+  #bg { background: radial-gradient(120% 120% at 50% 0%, #19145a 0%, #0b0a24 60%); }
+  .blob { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+  #dots { background-image: radial-gradient(rgba(255,255,255,.09) 1.2px, transparent 1.3px); background-size: 28px 28px; }
+
+  /* браузер */
+  .browser { position: absolute; border-radius: 22px; overflow: hidden; background: #f3f4f8;
+    box-shadow: 0 40px 120px rgba(5,4,30,.65), 0 0 0 1px rgba(255,255,255,.08); }
+  .bar { height: 44px; background: #fff; display: flex; align-items: center; padding: 0 18px; gap: 9px; border-bottom: 1px solid #e7e8ef; }
+  .bar i { width: 13px; height: 13px; border-radius: 50%; display: block; }
+  .url { margin-left: 18px; flex: 1; max-width: 520px; height: 28px; border-radius: 14px; background: #f1f2f7; color: #5b5e70;
+    font: 600 14px/28px Manrope; padding-left: 14px; display: flex; align-items: center; gap: 8px; }
+  .viewport { position: relative; overflow: hidden; }
+  .viewport img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+
+  /* телефоны */
+  .phone { position: absolute; background: #0d0d12; box-shadow: 0 40px 100px rgba(5,4,30,.7), inset 0 0 0 2px #2a2a35; }
+  .phone .screen { position: absolute; overflow: hidden; background: #000; }
+  .phone .screen img { width: 100%; height: 100%; display: block; }
+  .island { position: absolute; background: #000; z-index: 3; }
+  .ptag { position: absolute; font: 700 22px Manrope; letter-spacing: .02em; display: flex; align-items: center; gap: 10px;
+    padding: 10px 18px; border-radius: 999px; background: rgba(255,255,255,.1); backdrop-filter: blur(10px); white-space: nowrap; }
+  .ptag b { color: #c6f432; font-weight: 800; }
+
+  /* субтитры */
+  #sub { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); max-width: 1640px; padding: 16px 30px;
+    border-radius: 22px; background: rgba(12,11,36,.78); backdrop-filter: blur(16px); box-shadow: 0 18px 50px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.08);
+    font: 700 31px/1.3 Manrope; text-align: center; white-space: normal; }
+  #sub .w { display: inline-block; white-space: pre; }
+  #sub .hl { color: #c6f432; }
+  #sub .new { display: inline-block; font: 800 15px/1 Manrope; letter-spacing: .12em; color: #0b0a24; background: #c6f432; padding: 7px 10px; border-radius: 8px; vertical-align: 6px; margin-right: 12px; }
+
+  /* метка главы */
+  #chapter { position: absolute; left: 64px; top: 48px; display: flex; align-items: center; gap: 14px; font: 700 20px Manrope; letter-spacing: .14em; text-transform: uppercase; }
+  #chapter .num { font: 800 20px Unbounded; color: #c6f432; }
+  #chapter .line { height: 3px; background: linear-gradient(90deg,#c6f432,#ff5fa2); border-radius: 2px; }
+
+  .display { font-family: Unbounded, Manrope; font-weight: 800; letter-spacing: -.01em; }
+  .grad { background: linear-gradient(90deg, #8b7bff 0%, #c86bff 45%, #ff5fa2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .card { position: absolute; border-radius: 28px; padding: 34px 38px; background: rgba(255,255,255,.07); box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); backdrop-filter: blur(14px); }
+  .card .big { font: 800 84px/1 Unbounded; }
+  .card .txt { margin-top: 14px; font: 600 27px/1.35 Manrope; color: rgba(255,255,255,.86); }
+  .law { position: absolute; display: flex; gap: 14px; align-items: flex-start; width: 440px; padding: 16px 20px; border-radius: 20px;
+    background: rgba(14,12,40,.9); backdrop-filter: blur(14px); box-shadow: 0 20px 50px rgba(0,0,0,.4), inset 0 0 0 1px rgba(198,244,50,.35); }
+  .law .ico { flex: none; width: 44px; height: 44px; border-radius: 12px; background: #c6f432; color: #0b0a24; font: 800 28px/44px Manrope, 'Helvetica Neue', Arial; text-align: center; }
+  .law .lt { font: 800 22px/1.2 Manrope; color: #c6f432; }
+  .law .ld { margin-top: 4px; font: 600 19px/1.3 Manrope; color: rgba(255,255,255,.9); }
+  .slide { position: absolute; border-radius: 24px; overflow: hidden; background: #fff; box-shadow: 0 40px 120px rgba(5,4,30,.6); }
+  .slide img { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .thumb { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.4); background:#fff; }
+  .thumb img { width: 100%; height: 100%; display: block; }
+  .glow { position: absolute; border-radius: 18px; box-shadow: 0 0 0 5px #c6f432, 0 0 40px rgba(198,244,50,.7); pointer-events: none; }
+  #wipe { position: absolute; top: -20%; height: 140%; width: 70%; background: linear-gradient(90deg,#3b2bff,#a03dff 55%,#ff5fa2); transform: skewX(-16deg); }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="bg" class="layer">
+    <div class="blob" id="b1" style="width:900px;height:900px;background:#3b2bff"></div>
+    <div class="blob" id="b2" style="width:760px;height:760px;background:#b13dff"></div>
+    <div class="blob" id="b3" style="width:640px;height:640px;background:#ff4f9a"></div>
+    <div class="blob" id="b4" style="width:520px;height:520px;background:#2ec5ff;opacity:.35"></div>
+  </div>
+  <div id="dots" class="layer"></div>
+
+  <!-- 1. интро -->
+  <div id="intro" class="layer">
+    <img id="introMark" class="abs" src="mark.svg" style="width:200px;height:200px;left:860px;top:250px">
+    <div id="introTitle" class="abs display" style="left:0;right:0;top:480px;text-align:center;font-size:150px;line-height:1">Старт</div>
+    <div id="introSub" class="abs" style="left:0;right:0;top:668px;text-align:center;font:700 36px Manrope;color:rgba(255,255,255,.88)">защищает подростков от вербовки в дропы</div>
+    <div id="introMeta" class="abs" style="left:0;right:0;top:760px;text-align:center;font:700 22px Manrope;letter-spacing:.18em;text-transform:uppercase;color:#c6f432">команда nexus · Спринт 2</div>
+  </div>
+
+  <!-- 2. завязка -->
+  <div id="hook" class="layer"></div>
+
+  <!-- 3–4. сайт -->
+  <div id="site" class="layer">
+    <div class="browser" id="browser">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i>
+        <div class="url"><svg width="12" height="14" viewBox="0 0 12 14"><path fill="#7a7d8f" d="M6 0a4 4 0 0 0-4 4v2H1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1V4a4 4 0 0 0-4-4Zm-2.5 4a2.5 2.5 0 0 1 5 0v2h-5V4Z"/></svg><span id="urltext">nexus-start.ru</span></div>
+      </div>
+      <div class="viewport" id="siteVp"><img id="siteImg"></div>
+    </div>
+  </div>
+
+  <!-- 5. что видит банк -->
+  <div id="bank" class="layer">
+    <div class="browser" id="bankBrowser">
+      <div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i>
+        <div class="url"><svg width="12" height="14" viewBox="0 0 12 14"><path fill="#7a7d8f" d="M6 0a4 4 0 0 0-4 4v2H1a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7a1 1 0 0 0-1-1h-1V4a4 4 0 0 0-4-4Zm-2.5 4a2.5 2.5 0 0 1 5 0v2h-5V4Z"/></svg><span>nexus-start.ru/u/artem</span></div>
+      </div>
+      <div class="viewport" id="bankVp"><img id="bankImg" src="bank.png"></div>
+    </div>
+    <div id="cost1" class="card" style="width:430px;padding:26px 30px"><div style="font:700 22px Manrope;color:rgba(255,255,255,.7)">без «Старта»</div><div class="big" style="font-size:64px;color:#ff6b7a">10 603 ₽</div></div>
+    <div id="cost2" class="card" style="width:430px;padding:26px 30px"><div style="font:700 22px Manrope;color:rgba(255,255,255,.7)">со «Стартом»</div><div class="big" style="font-size:64px;color:#c6f432">150 ₽</div></div>
+  </div>
+
+  <!-- 6. приложение -->
+  <div id="app" class="layer">
+    <div id="phA" class="phone"><div class="screen"><img id="imgA"></div><div class="island" id="islA"></div></div>
+    <div id="phB" class="phone"><div class="screen"><img id="imgB"></div><div class="island" id="islB"></div></div>
+    <div id="tagA" class="ptag"><svg width="22" height="22" viewBox="0 0 24 24"><path fill="#c6f432" d="M17.6 9.48 19.44 6.3a.38.38 0 0 0-.66-.38l-1.86 3.22a11.4 11.4 0 0 0-9.84 0L5.22 5.92a.38.38 0 0 0-.66.38L6.4 9.48A10.8 10.8 0 0 0 1 18h22a10.8 10.8 0 0 0-5.4-8.52ZM7 15.25a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Zm10 0a1.25 1.25 0 1 1 0-2.5 1.25 1.25 0 0 1 0 2.5Z"/></svg>Android · <b>APK</b></div>
+    <div id="tagB" class="ptag"><svg width="20" height="22" viewBox="0 0 20 24"><path fill="#c6f432" d="M16.4 12.7c0-3 2.5-4.5 2.6-4.6a5.6 5.6 0 0 0-4.4-2.4c-1.9-.2-3.7 1.1-4.6 1.1-1 0-2.4-1.1-4-1.1A5.9 5.9 0 0 0 1 8.8c-2.1 3.7-.5 9.1 1.5 12.1 1 1.5 2.2 3.1 3.8 3 1.5 0 2.1-1 4-1 1.8 0 2.3 1 3.9 1 1.6 0 2.7-1.5 3.7-3a13 13 0 0 0 1.7-3.4 5.3 5.3 0 0 1-3.2-4.8ZM13.4 3.8A5.3 5.3 0 0 0 14.6 0a5.5 5.5 0 0 0-3.6 1.9 5.1 5.1 0 0 0-1.3 3.7 4.5 4.5 0 0 0 3.7-1.8Z"/></svg>iPhone · <b>веб-версия</b></div>
+  </div>
+
+  <!-- 6б. схемы воркшопа -->
+  <div id="schemes" class="layer">
+    <div id="schTitle" class="abs" style="left:0;right:0;top:120px;text-align:center"><div class="display" style="font-size:58px">15 схем защиты данных</div>
+      <div style="margin-top:14px;font:700 28px Manrope;color:rgba(255,255,255,.8)">по воркшопу Академии «Защита данных: от требований закона к техническим решениям», 20.11</div></div>
+    <div id="thumbs"></div>
+    <div class="slide" id="slide"><img id="slideImg"><div id="glows"></div></div>
+    <div id="schLaws"></div>
+  </div>
+
+  <!-- 7. защита данных -->
+  <div id="sec" class="layer">
+    <div id="secTitle" class="abs display" style="left:120px;top:150px;font-size:66px;line-height:1.1">Защита данных — <span class="grad">проверена кодом</span></div>
+    <div id="secSub" class="abs" style="left:122px;top:250px;font:700 27px Manrope;color:rgba(255,255,255,.75)"><span style="font-family:monospace;color:#c6f432">make security-check</span> — на каждом изменении в CI</div>
+    <div class="card" id="c1" style="left:120px;top:330px;width:820px;height:250px"><div class="big" id="n1">376</div><div class="txt">автотестов — в CI все идут с запретом сети, как в закрытом контуре банка</div></div>
+    <div class="card" id="c2" style="left:980px;top:330px;width:820px;height:250px"><div class="big" id="n2">52</div><div class="txt">утверждения о защите данных: 42 проверены тестом, 10 — мера в контуре банка</div></div>
+    <div class="card" id="c3" style="left:120px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">ИИ только объясняет</div><div class="txt">вердикт ставит классификатор, не LLM; имена, номера карт и телефоны маскируются до LLM</div></div>
+    <div class="card" id="c4" style="left:980px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">Закрытый стенд</div><div class="txt">вход по логинам, данные героя — только с его сессией, журнал действий с подписью HMAC</div></div>
+  </div>
+
+  <!-- 8. финал -->
+  <div id="outro" class="layer">
+    <img id="outroLogo" class="abs" src="nexus.png" style="height:120px;left:50%;top:300px">
+    <div id="outroT" class="abs display" style="left:0;right:0;top:470px;text-align:center;font-size:84px">«Старт»</div>
+    <div id="outroS" class="abs" style="left:0;right:0;top:590px;text-align:center;font:700 32px Manrope;color:rgba(255,255,255,.85)">раздел банка для 14–22 лет: защищает и учит обращаться с деньгами</div>
+    <div id="outroU" class="abs" style="left:0;right:0;top:700px;text-align:center"><span style="display:inline-block;padding:16px 30px;border-radius:999px;background:#c6f432;color:#0b0a24;font:800 30px Manrope">nexus-start.ru · вход по логину из формы</span></div>
+  </div>
+
+  <div id="siteLaws"></div>
+  <div id="chapter"><span class="num" id="chNum"></span><span id="chText"></span><span class="line" id="chLine"></span></div>
+  <div id="sub"></div>
+  <div id="wipe"></div>
+</div>
+
+<script>
+// ---------- утилиты ----------
+const $ = (id) => document.getElementById(id)
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x))
+const lerp = (a, b, k) => a + (b - a) * k
+const eOut = (k) => 1 - Math.pow(1 - clamp(k), 3)
+const eInOut = (k) => { k = clamp(k); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2 }
+const eBack = (k) => { k = clamp(k); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2) }
+const prog = (t, a, d) => clamp((t - a) / d)
+// появление/исчезновение в окне [a, b]
+const win = (t, a, b, fin = .45, fout = .4) => Math.min(eOut(prog(t, a, fin)), 1 - eInOut(prog(t, b - fout, fout)))
+
+// ---------- клипы ----------
+const META = {}
+async function loadMeta() {
+  for (const k of ['raw_site', 'raw_app_scenario', 'raw_app_shield']) {
+    META[k] = await (await fetch(`../${k}/meta.json`)).json()
+  }
+}
+function srcTime(segs, u) { // время клипа u (выход) → время записи
+  let acc = 0
+  for (const [s, e, sp] of segs) {
+    const d = (e - s) / sp
+    if (u <= acc + d) return s + (u - acc) * sp
+    acc += d
+  }
+  const l = segs[segs.length - 1]; return l[1]
+}
+function outTime(segs, src) { // время записи → время клипа
+  let acc = 0
+  for (const [s, e, sp] of segs) {
+    if (src <= e) return acc + Math.max(0, src - s) / sp
+    acc += (e - s) / sp
+  }
+  return acc
+}
+const segDur = (segs) => segs.reduce((a, [s, e, sp]) => a + (e - s) / sp, 0)
+function frameAt(key, ts) {
+  const fr = META[key].frames
+  let lo = 0, hi = fr.length - 1
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (fr[m][0] <= ts) lo = m; else hi = m - 1 }
+  return `../${key}/${fr[lo][1]}`
+}
+const pending = []
+function setImg(el, src) {
+  if (el.dataset.src === src) return
+  el.dataset.src = src; el.src = src
+  pending.push(el.decode().catch(() => {}))
+}
+
+// ---------- сценарий монтажа (секунды) ----------
+const SITE_INTRO = [[0.8, 5.0, 1.0], [5.0, 18.2, 2.0]]
+const SITE_SCN = [[22.0, 36.4, 2.4], [36.4, 40.2, 1.0], [40.2, 44.2, 3.0], [44.2, 51.5, 1.6], [51.5, 58.9, 1.0], [58.9, 65.6, 1.0], [65.6, 85.6, 2.6], [85.6, 89.2, 1.0]]
+const APP_A = [[4.3, 14.6, 1.6], [14.6, 27.3, 2.4], [27.3, 41.4, 1.6], [41.4, 47.9, 1.0], [47.9, 63.0, 2.2]]
+const APP_B = [[6.2, 11.8, 1.2], [11.8, 18.5, 1.0], [18.5, 25.3, 1.0]]
+
+const T = {}
+T.intro = [0, 5.5]
+T.hook = [5.5, 14]
+T.siteA = [14, 14 + segDur(SITE_INTRO)]
+T.siteB = [T.siteA[1], T.siteA[1] + segDur(SITE_SCN)]
+T.bank = [T.siteB[1], T.siteB[1] + 7.5]
+T.app = [T.bank[1], T.bank[1] + segDur(APP_A) + 0.6]
+const SCHEMES = [
+  { img: '02_data_map.png', dur: 6.6, keys: [[0, 1, .5, .5], [1.1, 1.22, .5, .36], [3.6, 1.22, .5, .68], [6.6, 1.04, .5, .5]],
+    laws: [[3.4, '152-ФЗ · ч. 3 ст. 6', 'оператор ПДн — банк, команда обрабатывает по поручению']],
+    sub: 'Карта данных шире основного потока: Щит, журналы, теневая модель и сигнал родителю — тоже маршруты данных' },
+  { img: '05_applicability.png', dur: 8.4, keys: [[0, 1, .5, .5], [1.0, 1.08, .5, .4], [6.6, 1.08, .5, .62], [8.4, 1.02, .5, .5]],
+    laws: [[1.2, '161-ФЗ · ч. 3.6 ст. 8', 'банк обязан объяснить остановку и дать рекомендации'], [2.6, '115-ФЗ · ст. 7 п. 6', 'нельзя раскрывать клиенту меры ПОД/ФТ'],
+      [4.0, '152-ФЗ · ч. 1 ст. 9', 'согласие на ПДн — отдельно от других условий'], [5.4, '152-ФЗ · ч. 3.1 ст. 21', 'утечка: уведомить Роскомнадзор за 24 и 72 часа']],
+    sub: 'Матрица применимости: какой закон касается «Старта», наше решение и кто проверяет — тест, банк или юристы' },
+  { img: '10_ai_boundary.png', dur: 6.8, keys: [[0, 1, .5, .5], [0.8, 1.14, .5, .44], [6.8, 1.04, .5, .5]],
+    glow: { at: 1.2, step: .85, boxes: [[52, 350, 306, 165], [426, 350, 308, 165], [800, 350, 308, 165], [1174, 350, 308, 165], [1548, 350, 308, 165]] },
+    sub: 'ИИ не решает, кому доступны данные: сессия героя → маскирование → LLM пишет только текст → проверка ответа' },
+  { img: '13_incident.png', dur: 6.2, keys: [[0, 1, .5, .5], [1.0, 1.2, .56, .42], [6.2, 1.04, .5, .5]],
+    laws: [[1.4, '152-ФЗ · ч. 3.1 ст. 21', '24 ч — уведомление, 72 ч — итоги расследования; уведомляет банк']],
+    sub: 'Инцидент: кто и когда решает. Наш журнал действий с подписью HMAC — источник данных для банка' },
+]
+const SCH_INTRO = 3.4
+T.schemes = [T.app[1], T.app[1] + SCH_INTRO + SCHEMES.reduce((a, x) => a + x.dur, 0)]
+T.sec = [T.schemes[1], T.schemes[1] + 10]
+T.outro = [T.sec[1], T.sec[1] + 6.5]
+const TOTAL = T.outro[1]
+
+// диалоги на сайте: [начало, конец (время записи), bbox в CSS-пикселях окна 1600×900, масштаб]
+const ZOOMS = [
+  [36.7, 40.0, { x: 540, y: 128, w: 520, h: 646 }, 1.22],
+  [44.5, 47.5, { x: 540, y: 206, w: 520, h: 490 }, 1.3],
+  [48.1, 51.2, { x: 540, y: 63, w: 520, h: 773 }, 1.08],
+  [51.8, 58.8, { x: 540, y: 134, w: 520, h: 632 }, 1.25],
+  [59.4, 65.4, { x: 540, y: 189, w: 520, h: 522 }, 1.45],
+  [66.1, 85.4, { x: 540, y: 36, w: 520, h: 828 }, 1.04],
+]
+
+// субтитры: [начало, конец, текст]; «…» и числа с ₽ подсвечиваются, [NEW] — плашка «новое»
+const SUBS = [
+  [T.siteA[0] + .5, T.siteA[0] + 4.6, 'Стенд «Старта» в браузере: сайт банка глазами подростка'],
+  [T.siteA[0] + 4.8, T.siteA[1] - .1, 'История Артёма — комиксом: вербовщики приходят туда же, где подростки'],
+]
+{
+  const o = (src) => T.siteB[0] + outTime(SITE_SCN, src)
+  SUBS.push(
+    [o(22.3), o(36.4), 'Слева — банк Артёма, справа — чат с «работодателем» и то, что видит банк'],
+    [o(36.5), o(40.1), 'Пришли 30 000 ₽ от незнакомца — банк настораживается и объясняет почему'],
+    [o(44.3), o(51.4), 'Вербовщик торопит: «Переведи 27 000 ₽, 3 тысячи твои»'],
+    [o(51.6), o(58.8), 'Антифрод банка останавливает перевод. «Старт» объясняет: через карту хотят провести чужие деньги'],
+    [o(59.0), o(65.5), '[NEW] Экран «Перевод отменён»: чужие 30 000 ₽ и одна главная кнопка «Вернуть деньги через банк»'],
+    [o(65.7), o(85.5), '«Безопасный выход» по шагам: вернуть деньги, заблокировать, сохранить переписку, рассказать взрослому'],
+    [o(85.7), T.siteB[1] - .1, 'Итог: чужие деньги заморожены, банк получил обращение с доказательствами'],
+  )
+}
+SUBS.push([T.bank[0] + .6, T.bank[1] - .2, '[NEW] «Что видит банк»: остановка дроп-перевода стоит банку 10 603 ₽, со «Стартом» — 150 ₽'])
+{
+  const a = T.app[0] + .3, oa = (src) => a + outTime(APP_A, src)
+  SUBS.push(
+    [T.app[0] + .7, a + 6.6, 'То же приложение на телефоне: счёт и проверки — на сервере стенда'],
+    [a + 6.8, a + 12.3, 'Щит: вставили сообщение — проверка идёт на телефоне, текст никуда не уходит'],
+    [a + 12.5, oa(41.3), 'Вердикт ставит классификатор: «Вербовка в дропы», признаки и что делать'],
+    [oa(41.4), oa(47.8), 'Перехват перевода — с теми же причинами, что на сайте'],
+    [oa(47.9), T.app[1] - .15, '«Безопасный выход» — по шагам, каждое действие одной кнопкой'],
+  )
+}
+{
+  let at = T.schemes[0] + SCH_INTRO
+  SUBS.push([T.schemes[0] + .6, at - .1, 'Эксперты воркшопа показали, что учесть до первого пилота, — мы разобрали это на своём продукте'])
+  SCHEMES.forEach((x) => { SUBS.push([at + .4, at + x.dur - .2, x.sub]); at += x.dur })
+}
+SUBS.push([T.sec[0] + 3.2, T.sec[1] - .3, 'Отчёт проверок с номером коммита — в репозитории: docs/security/check_report.md'])
+
+const SITE_LAWS = [
+  [51.9, 58.8, '161-ФЗ · ч. 3.6 ст. 8', 'банк обязан объяснить остановку — «Старт» делает это понятно подростку'],
+  [53.0, 58.8, 'УК РФ · ст. 187', 'дроппинг — уголовная ответственность с 16 лет'],
+]
+const CHAPTERS = [[T.siteA[0], T.siteB[1], '01', 'Сайт'], [T.bank[0], T.bank[1], '01', 'Сайт · что видит банк'], [T.app[0], T.app[1], '02', 'Приложение'], [T.schemes[0], T.schemes[1], '03', 'Защита данных · схемы воркшопа'], [T.sec[0], T.sec[1], '03', 'Защита данных · проверки']]
+const WIPES = [T.hook[0], T.siteA[0], T.bank[0], T.app[0], T.schemes[0], T.sec[0], T.outro[0]]
+
+// ---------- субтитры ----------
+let subKey = null
+function renderSub(t) {
+  const el = $('sub')
+  const s = SUBS.find(([a, b]) => t >= a && t < b)
+  if (!s) { el.style.opacity = 0; subKey = null; return }
+  const [a, b, text] = s
+  if (subKey !== text) {
+    subKey = text
+    let html = '', isNew = text.startsWith('[NEW] ')
+    let body = isNew ? text.slice(6) : text
+    if (isNew) html += '<span class="new">НОВОЕ В СПРИНТЕ 2</span>'
+    // подсветка «…» и чисел с ₽
+    const tokens = body.split(/(\s+)/)
+    let inQ = false
+    tokens.forEach((tok) => {
+      if (/^\s+$/.test(tok)) { html += tok; return }
+      const startQ = tok.includes('«'), endQ = tok.includes('»')
+      if (startQ) inQ = true
+      const hl = inQ || /\d/.test(tok) || tok === '₽'
+      html += `<span class="w${hl ? ' hl' : ''}">${tok}</span>`
+      if (endQ) inQ = false
+    })
+    el.innerHTML = html
+  }
+  const k = win(t, a, b, .35, .3)
+  el.style.opacity = k
+  el.style.transform = `translateX(-50%) translateY(${(1 - eOut(prog(t, a, .45))) * 30}px)`
+  const ws = el.querySelectorAll('.w')
+  ws.forEach((w, i) => {
+    const kk = eOut(prog(t, a + .05 + i * .035, .35))
+    w.style.opacity = kk
+    w.style.transform = `translateY(${(1 - kk) * 14}px)`
+    w.style.filter = `blur(${(1 - kk) * 6}px)`
+  })
+}
+
+function renderChapter(t) {
+  const c = CHAPTERS.find(([a, b]) => t >= a && t < b)
+  const el = $('chapter')
+  if (!c) { el.style.opacity = 0; return }
+  const [a, b, n, txt] = c
+  $('chNum').textContent = n; $('chText').textContent = txt
+  el.style.opacity = win(t, a + .3, b, .5, .35)
+  $('chLine').style.width = `${eOut(prog(t, a + .4, .8)) * 120}px`
+}
+
+function renderWipe(t) {
+  const el = $('wipe')
+  const w = WIPES.find((x) => t > x - .45 && t < x + .45)
+  if (!w) { el.style.display = 'none'; return }
+  el.style.display = 'block'
+  const k = eInOut((t - (w - .45)) / .9)
+  el.style.left = `${lerp(-90, 140, k)}%`
+}
+
+// ---------- фон ----------
+function renderBg(t) {
+  const p = (id, x, y) => { $(id).style.transform = `translate(${x}px, ${y}px)` }
+  p('b1', -200 + Math.sin(t * .23) * 160, -260 + Math.cos(t * .17) * 120)
+  p('b2', 1200 + Math.cos(t * .19) * 180, -120 + Math.sin(t * .21) * 140)
+  p('b3', 900 + Math.sin(t * .15 + 1) * 260, 640 + Math.cos(t * .2) * 90)
+  p('b4', 120 + Math.cos(t * .27) * 140, 700 + Math.sin(t * .18) * 120)
+  $('dots').style.transform = `translateY(${-(t * 6) % 28}px)`
+}
+
+function show(id, on) { $(id).style.display = on ? 'block' : 'none' }
+
+// ---------- сцены ----------
+function renderIntro(t) {
+  const [a, b] = T.intro
+  show('intro', t < b + .5)
+  if (t >= b + .5) return
+  const out = eInOut(prog(t, b - .5, .5))
+  $('intro').style.opacity = 1 - out
+  $('intro').style.transform = `scale(${1 + out * .15})`
+  const m = eBack(prog(t, .2, .8))
+  $('introMark').style.transform = `scale(${m}) rotate(${(1 - eOut(prog(t, .2, 1))) * -25}deg)`
+  $('introMark').style.opacity = clamp(prog(t, .2, .3))
+  // буквы заголовка
+  const title = $('introTitle')
+  if (!title.dataset.split) { title.innerHTML = [...'Старт'].map((c) => `<span style="display:inline-block">${c}</span>`).join(''); title.dataset.split = 1 }
+  title.querySelectorAll('span').forEach((s, i) => {
+    const k = eBack(prog(t, .7 + i * .07, .6))
+    s.style.transform = `translateY(${(1 - k) * 120}px) scale(${.6 + .4 * clamp(k, 0, 1.2)})`
+    s.style.opacity = clamp(prog(t, .7 + i * .07, .25))
+  })
+  const s1 = eOut(prog(t, 1.5, .7)); $('introSub').style.opacity = s1; $('introSub').style.transform = `translateY(${(1 - s1) * 30}px)`
+  const s2 = eOut(prog(t, 2.0, .7)); $('introMeta').style.opacity = s2; $('introMeta').style.letterSpacing = `${.18 + (1 - s2) * .3}em`
+}
+
+const HOOK = [
+  { t: 0.0, d: 2.0, html: '<span class="display" style="font-size:120px">Артёму <span class="grad">16</span></span>' },
+  { t: 2.0, d: 2.1, html: '<span class="display" style="font-size:150px;color:#c6f432">+<span id="cnt">30 000</span> ₽</span><div style="font:700 40px Manrope;margin-top:18px;color:rgba(255,255,255,.85)">от незнакомого человека</div>' },
+  { t: 4.1, d: 2.2, html: '<div style="font:700 30px Manrope;color:rgba(255,255,255,.6);margin-bottom:22px">сообщение в мессенджере</div><span style="display:inline-block;padding:30px 44px;border-radius:34px 34px 34px 8px;background:#fff;color:#16171d;font:700 54px/1.25 Manrope">«Перешли 27 000 — 3 тыс. твои.<br>Только быстро!»</span>' },
+  { t: 6.3, d: 2.2, html: '<span class="display" style="font-size:96px">С 16 лет это <span style="color:#ff5f6d">ст. 187 УК</span></span><div style="font:700 38px Manrope;margin-top:24px;color:rgba(255,255,255,.85)">а карту и онлайн-банк блокируют</div>' },
+]
+function renderHook(t) {
+  const [a, b] = T.hook
+  const on = t >= a - .1 && t < b + .1
+  show('hook', on); if (!on) return
+  const el = $('hook'), lt = t - a
+  const i = HOOK.findIndex((h) => lt >= h.t && lt < h.t + h.d)
+  const h = HOOK[Math.max(0, i)]
+  if (el.dataset.i != i) {
+    el.dataset.i = i
+    el.innerHTML = `<div id="hk" class="abs" style="left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center"><div>${h.html}</div></div>`
+  }
+  const k = lt - h.t
+  const inn = eBack(prog(k, 0, .55)), out = eInOut(prog(k, h.d - .3, .3))
+  const hk = $('hk')
+  hk.style.opacity = clamp(prog(k, 0, .25)) * (1 - out)
+  hk.style.transform = `translateY(${(1 - clamp(inn, 0, 1.1)) * 70 - out * 60}px) scale(${.92 + .08 * inn + out * .06})`
+  hk.style.filter = `blur(${(1 - clamp(prog(k, 0, .35))) * 12 + out * 10}px)`
+  const cnt = document.getElementById('cnt')
+  if (cnt) cnt.textContent = Math.round(30000 * eOut(prog(k, .1, 1.1))).toLocaleString('ru-RU').replace(/,/g, ' ')
+}
+
+function zoomFor(src) {
+  // плавный переход к рамке диалога и обратно
+  let best = { s: 1, cx: .5, cy: .5 }, wsum = 0, acc = { s: 0, cx: 0, cy: 0 }
+  for (const [a, b, bb, s] of ZOOMS) {
+    const wIn = clamp((src - a) / .5), wOut = clamp((b - src) / .45)
+    const w = eInOut(Math.min(wIn, wOut))
+    if (w > 0) {
+      const cx = (bb.x + bb.w / 2) / 1600, cy = (bb.y + bb.h / 2) / 900
+      acc.s += w * s; acc.cx += w * cx; acc.cy += w * cy; wsum += w
+    }
+  }
+  if (wsum > 0) {
+    const w = Math.min(1, wsum)
+    best = { s: lerp(1, acc.s / wsum, w), cx: lerp(.5, acc.cx / wsum, w), cy: lerp(.5, acc.cy / wsum, w) }
+  }
+  return best
+}
+
+function placeBrowser(el, vp, img, x, y, w, h) {
+  el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = (h + 44) + 'px'
+  vp.style.width = w + 'px'; vp.style.height = h + 'px'
+  img.style.width = w + 'px'; img.style.height = h + 'px'
+}
+
+function renderSite(t) {
+  const on = t >= T.siteA[0] - .5 && t < T.siteB[1] + .5
+  show('site', on); if (!on) return
+  const W = 1380, H = 776, X = (1920 - W) / 2, Y = 104
+  placeBrowser($('browser'), $('siteVp'), $('siteImg'), X, Y, W, H)
+  let src
+  if (t < T.siteA[1]) { src = srcTime(SITE_INTRO, t - T.siteA[0]); $('urltext').textContent = 'nexus-start.ru' }
+  else { src = srcTime(SITE_SCN, t - T.siteB[0]); $('urltext').textContent = 'nexus-start.ru/u/artem' }
+  setImg($('siteImg'), frameAt('raw_site', src))
+  // вход/выход сцены
+  const inn = eOut(prog(t, T.siteA[0], .9)), out = eInOut(prog(t, T.siteB[1] - .5, .5))
+  const b = $('browser')
+  b.style.transform = `perspective(2000px) translateY(${(1 - inn) * 160 + out * -40}px) rotateX(${(1 - inn) * 14}deg) scale(${.9 + .1 * inn - out * .05})`
+  b.style.opacity = clamp(prog(t, T.siteA[0], .4)) * (1 - out)
+  // зум
+  let z = { s: 1, cx: .5, cy: .5 }
+  if (t >= T.siteB[0]) z = zoomFor(src)
+  // лёгкий «дыхательный» зум на лендинге
+  if (t < T.siteA[1]) z = { s: 1 + .03 * Math.sin((t - T.siteA[0]) * .6), cx: .5, cy: .45 }
+  const s = z.s
+  let tx = W / 2 - z.cx * W * s, ty = H / 2 - z.cy * H * s
+  tx = clamp(tx, W - W * s, 0); ty = clamp(ty, H - H * s, 0)
+  $('siteImg').style.transform = `translate(${tx}px, ${ty}px) scale(${s})`
+}
+
+function renderBank(t) {
+  const [a, b] = T.bank
+  const on = t >= a - .5 && t < b + .5
+  show('bank', on); if (!on) return
+  const W = 1240, H = 698, X = 120, Y = 170
+  placeBrowser($('bankBrowser'), $('bankVp'), $('bankImg'), X, Y, W, H)
+  const inn = eOut(prog(t, a, .8)), out = eInOut(prog(t, b - .5, .5))
+  const br = $('bankBrowser')
+  br.style.transform = `perspective(2000px) translateX(${(1 - inn) * -200}px) rotateY(${(1 - inn) * 12 + 4}deg) scale(${.94 + .06 * inn})`
+  br.style.opacity = clamp(prog(t, a, .4)) * (1 - out)
+  // медленный наезд на блок «Сколько стоит банку этот кейс»
+  const k = eInOut(prog(t, a + 1.2, 3.2)), s = lerp(1, 1.55, k)
+  const cx = lerp(.5, .5, k), cy = lerp(.5, .72, k)
+  let tx = W / 2 - cx * W * s, ty = H / 2 - cy * H * s
+  tx = clamp(tx, W - W * s, 0); ty = clamp(ty, H - H * s, 0)
+  $('bankImg').style.transform = `translate(${tx}px, ${ty}px) scale(${s})`
+  const c1 = eBack(prog(t, a + 2.2, .6)), c2 = eBack(prog(t, a + 3.0, .6))
+  const place = (id, y, k) => { const e = $(id); e.style.left = '1420px'; e.style.top = y + 'px'; e.style.opacity = clamp(k) * (1 - out); e.style.transform = `translateX(${(1 - clamp(k, 0, 1.1)) * 120}px) scale(${.9 + .1 * clamp(k, 0, 1.1)})` }
+  place('cost1', 300, c1); place('cost2', 500, c2)
+}
+
+function placePhone(id, img, isl, cx, top, h, kind) {
+  const ph = $(id), sw = h * 390 / 844, pad = 14
+  ph.style.left = (cx - sw / 2 - pad) + 'px'; ph.style.top = top + 'px'
+  ph.style.width = (sw + pad * 2) + 'px'; ph.style.height = (h + pad * 2) + 'px'
+  ph.style.borderRadius = kind === 'ios' ? '64px' : '46px'
+  const sc = ph.querySelector('.screen')
+  sc.style.left = pad + 'px'; sc.style.top = pad + 'px'; sc.style.width = sw + 'px'; sc.style.height = h + 'px'
+  sc.style.borderRadius = kind === 'ios' ? '50px' : '34px'
+  const i = $(isl)
+  if (kind === 'ios') { i.style.width = '110px'; i.style.height = '32px'; i.style.borderRadius = '16px'; i.style.left = (pad + sw / 2 - 55) + 'px'; i.style.top = (pad + 12) + 'px' }
+  else { i.style.width = '18px'; i.style.height = '18px'; i.style.borderRadius = '9px'; i.style.left = (pad + sw / 2 - 9) + 'px'; i.style.top = (pad + 12) + 'px' }
+  return { sw, pad }
+}
+
+function renderApp(t) {
+  const [a, b] = T.app
+  const on = t >= a - .5 && t < b + .5
+  show('app', on); if (!on) return
+  const H = 700, top = 150
+  const A = placePhone('phA', 'imgA', 'islA', 700, top, H, 'android')
+  const B = placePhone('phB', 'imgB', 'islB', 1220, top, H, 'ios')
+  const u = t - a - .3
+  setImg($('imgA'), frameAt('raw_app_scenario', srcTime(APP_A, Math.max(0, u))))
+  setImg($('imgB'), frameAt('raw_app_shield', srcTime(APP_B, Math.max(0, u))))
+  const out = eInOut(prog(t, b - .5, .5))
+  const ia = eOut(prog(t, a, .9)), ib = eOut(prog(t, a + .25, .9))
+  const fl = (o) => Math.sin((t + o) * 1.1) * 6
+  $('phA').style.transform = `translate(${(1 - ia) * -420}px, ${fl(0) + out * 60}px) rotate(${(1 - ia) * -12 - 2.2}deg)`
+  $('phB').style.transform = `translate(${(1 - ib) * 420}px, ${fl(1.7) + out * 60}px) rotate(${(1 - ib) * 12 + 2.2}deg)`
+  $('phA').style.opacity = clamp(prog(t, a, .35)) * (1 - out)
+  $('phB').style.opacity = clamp(prog(t, a + .25, .35)) * (1 - out)
+  // ярлыки над телефонами
+  const ta = $('tagA'), tb = $('tagB')
+  const ka = eBack(prog(t, a + .8, .5)), kb = eBack(prog(t, a + 1.0, .5))
+  ta.style.left = (700 - ta.offsetWidth / 2) + 'px'; ta.style.top = '84px'
+  tb.style.left = (1220 - tb.offsetWidth / 2) + 'px'; tb.style.top = '84px'
+  ta.style.opacity = clamp(ka) * (1 - out); tb.style.opacity = clamp(kb) * (1 - out)
+  ta.style.transform = `translateY(${(1 - clamp(ka, 0, 1.1)) * -30}px)`
+  tb.style.transform = `translateY(${(1 - clamp(kb, 0, 1.1)) * -30}px)`
+}
+
+function renderSec(t) {
+  const [a, b] = T.sec
+  const on = t >= a - .5 && t < b + .5
+  show('sec', on); if (!on) return
+  const out = eInOut(prog(t, b - .5, .5))
+  $('sec').style.opacity = 1 - out
+  const tt = eOut(prog(t, a + .2, .7))
+  $('secTitle').style.opacity = tt; $('secTitle').style.transform = `translateY(${(1 - tt) * 40}px)`
+  const st = eOut(prog(t, a + .6, .7)); $('secSub').style.opacity = st
+  ;['c1', 'c2', 'c3', 'c4'].forEach((id, i) => {
+    const k = eBack(prog(t, a + 1.0 + i * .45, .7))
+    const e = $(id)
+    e.style.opacity = clamp(prog(t, a + 1.0 + i * .45, .3))
+    e.style.transform = `translateY(${(1 - clamp(k, 0, 1.1)) * 80}px) scale(${.92 + .08 * clamp(k, 0, 1.1)})`
+  })
+  const n = (id, v, at) => { $(id).textContent = Math.round(v * eOut(prog(t, at, 1.2))) }
+  n('n1', 376, a + 1.1); n('n2', 52, a + 1.55)
+}
+
+function renderOutro(t) {
+  const [a, b] = T.outro
+  const on = t >= a - .1
+  show('outro', on); if (!on) return
+  const l = eBack(prog(t, a + .3, .8))
+  const logo = $('outroLogo'); logo.style.opacity = clamp(prog(t, a + .3, .3)); logo.style.transform = `translateX(-50%) scale(${.7 + .3 * clamp(l, 0, 1.1)})`
+  const k1 = eOut(prog(t, a + .8, .7)); $('outroT').style.opacity = k1; $('outroT').style.transform = `translateY(${(1 - k1) * 40}px)`
+  const k2 = eOut(prog(t, a + 1.2, .7)); $('outroS').style.opacity = k2; $('outroS').style.transform = `translateY(${(1 - k2) * 30}px)`
+  const k3 = eBack(prog(t, a + 1.8, .6)); $('outroU').style.opacity = clamp(k3); $('outroU').style.transform = `scale(${.8 + .2 * clamp(k3, 0, 1.1)})`
+  const fade = prog(t, b - .8, .8); $('stage').style.opacity = 1 - fade
+}
+
+function lawHtml(t, d) { return `<div class="ico">§</div><div><div class="lt">${t}</div><div class="ld">${d}</div></div>` }
+function renderLaws(box, list, t, x0, y0, endT) {
+  // list: [[at, title, desc]] в абсолютном времени
+  if (box.dataset.key !== list.map((l) => l[1]).join('|')) {
+    box.dataset.key = list.map((l) => l[1]).join('|')
+    box.innerHTML = list.map((l) => `<div class="law">${lawHtml(l[1], l[2])}</div>`).join('')
+  }
+  ;[...box.children].forEach((el, i) => {
+    const [at] = list[i]
+    const k = eBack(prog(t, at, .55)), out = eInOut(prog(t, endT - .35, .35))
+    el.style.left = x0 + 'px'; el.style.top = (y0 + i * 118) + 'px'
+    el.style.opacity = clamp(prog(t, at, .25)) * (1 - out)
+    el.style.transform = `translateX(${(1 - clamp(k, 0, 1.1)) * 160 + out * 60}px) scale(${.9 + .1 * clamp(k, 0, 1.1)})`
+  })
+}
+
+function renderSiteLaws(t) {
+  const box = $('siteLaws')
+  const a = T.siteB[0] + outTime(SITE_SCN, SITE_LAWS[0][0]), b = T.siteB[0] + outTime(SITE_SCN, SITE_LAWS[0][1])
+  if (t < a - .1 || t > b + .1) { box.style.display = 'none'; return }
+  box.style.display = 'block'
+  const list = SITE_LAWS.map(([s, e, ti, d]) => [T.siteB[0] + outTime(SITE_SCN, s), ti, d])
+  renderLaws(box, list, t, 1390, 250, b)
+}
+
+function keyAt(keys, lt) {
+  let i = 0
+  while (i < keys.length - 1 && keys[i + 1][0] <= lt) i++
+  if (i >= keys.length - 1) return keys[keys.length - 1].slice(1)
+  const [t0, s0, x0, y0] = keys[i], [t1, s1, x1, y1] = keys[i + 1]
+  const k = eInOut((lt - t0) / (t1 - t0))
+  return [lerp(s0, s1, k), lerp(x0, x1, k), lerp(y0, y1, k)]
+}
+
+function renderSchemes(t) {
+  const [a, b] = T.schemes
+  const on = t >= a - .5 && t < b + .5
+  show('schemes', on); if (!on) return
+  const SW = 1360, SH = 765, SX = 56, SY = 120
+  // сетка миниатюр
+  const th = $('thumbs')
+  if (!th.children.length) {
+    for (let i = 1; i <= 15; i++) {
+      const f = ['01_data_types', '02_data_map', '03_roles', '04_facts_to_measures', '05_applicability', '06_collect_when_needed', '07_delete_lifecycle', '08_access_matrix', '09_external_recipients', '10_ai_boundary', '11_cases', '12_requirement_to_evidence', '13_incident', '14_verified', '15_checklist'][i - 1]
+      th.insertAdjacentHTML('beforeend', `<div class="thumb"><img src="schemes/${f}.png"></div>`)
+    }
+  }
+  const lt = t - a
+  const TW = 300, TH = 169, GX = (1920 - (5 * TW + 4 * 26)) / 2, GY = 300
+  const fly = eInOut(prog(lt, SCH_INTRO - .75, .75))
+  ;[...th.children].forEach((el, i) => {
+    const cx = GX + (i % 5) * (TW + 26), cy = GY + Math.floor(i / 5) * (TH + 26)
+    const k = eBack(prog(lt, .3 + i * .07, .5))
+    el.style.left = cx + 'px'; el.style.top = cy + 'px'; el.style.width = TW + 'px'; el.style.height = TH + 'px'
+    el.style.opacity = clamp(prog(lt, .3 + i * .07, .25)) * (i === 1 ? (fly > 0 ? 0 : 1) : 1 - fly)
+    el.style.transform = `translateY(${(1 - clamp(k, 0, 1.1)) * 60 + fly * 40}px) rotate(${(1 - clamp(k, 0, 1)) * (i % 2 ? 8 : -8)}deg) scale(${.85 + .15 * clamp(k, 0, 1.1) - fly * .1})`
+  })
+  const tt = win(lt, .1, SCH_INTRO, .5, .5)
+  $('schTitle').style.opacity = tt; $('schTitle').style.transform = `translateY(${(1 - eOut(prog(lt, .1, .5))) * 30}px)`
+  // текущая схема
+  let acc = SCH_INTRO, cur = null, clt = 0
+  for (const x of SCHEMES) { if (lt >= acc - .001 && lt < acc + x.dur) { cur = x; clt = lt - acc; break } acc += x.dur }
+  const slide = $('slide'), img = $('slideImg')
+  if (lt < SCH_INTRO) {
+    if (fly <= 0) { slide.style.opacity = 0; return renderLaws($('schLaws'), [], t, 0, 0, b) }
+    // миниатюра схемы 02 раскрывается в слайд
+    const cx = GX + 1 * (TW + 26), cy = GY
+    const L = lerp(cx, SX, fly), Tp = lerp(cy, SY, fly), Wd = lerp(TW, SW, fly), Hd = Wd * 9 / 16
+    slide.style.opacity = 1; slide.style.left = L + 'px'; slide.style.top = Tp + 'px'; slide.style.width = Wd + 'px'; slide.style.height = Hd + 'px'
+    slide.style.transform = 'none'; slide.style.borderRadius = lerp(12, 24, fly) + 'px'
+    img.src.endsWith('02_data_map.png') || (img.src = 'schemes/02_data_map.png')
+    img.style.width = Wd + 'px'; img.style.height = Hd + 'px'; img.style.transform = 'none'
+    $('glows').innerHTML = ''
+    renderLaws($('schLaws'), [], t, 0, 0, b)
+    return
+  }
+  if (!cur) { slide.style.opacity = 0; return }
+  const first = cur === SCHEMES[0]
+  slide.style.left = SX + 'px'; slide.style.top = SY + 'px'; slide.style.width = SW + 'px'; slide.style.height = SH + 'px'; slide.style.borderRadius = '24px'
+  const src = 'schemes/' + cur.img
+  if (img.dataset.src !== src) { img.dataset.src = src; img.src = src; pending.push(img.decode().catch(() => {})) }
+  img.style.width = SW + 'px'; img.style.height = SH + 'px'
+  const inn = first ? 1 : eOut(prog(clt, 0, .55)), last = cur === SCHEMES[SCHEMES.length - 1]
+  const out = last ? eInOut(prog(t, b - .5, .5)) : eInOut(prog(clt, cur.dur - .4, .4))
+  slide.style.opacity = clamp(first ? 1 : prog(clt, 0, .3)) * (1 - out * (last ? 1 : .0))
+  slide.style.transform = `perspective(2200px) translateX(${(1 - inn) * 900 - out * 900}px) rotateY(${(1 - inn) * -28 + out * 28}deg) scale(${.94 + .06 * inn - out * .06})`
+  const [s, cx, cy] = keyAt(cur.keys, clt)
+  let tx = SW / 2 - cx * SW * s, ty = SH / 2 - cy * SH * s
+  tx = clamp(tx, SW - SW * s, 0); ty = clamp(ty, SH - SH * s, 0)
+  img.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`
+  // подсветка цепочки
+  const g = $('glows')
+  if (cur.glow) {
+    if (g.children.length !== cur.glow.boxes.length) g.innerHTML = cur.glow.boxes.map(() => '<div class="glow"></div>').join('')
+    const k = SW / 1920
+    ;[...g.children].forEach((el, i) => {
+      const [x, y, w, h] = cur.glow.boxes[i]
+      const at = cur.glow.at + i * cur.glow.step
+      const on = clamp(prog(clt, at, .3)) * (1 - clamp(prog(clt, at + cur.glow.step + .15, .35)))
+      el.style.left = (tx + x * k * s) + 'px'; el.style.top = (ty + y * k * s) + 'px'
+      el.style.width = (w * k * s) + 'px'; el.style.height = (h * k * s) + 'px'
+      el.style.opacity = on; el.style.transform = `scale(${1 + .04 * (1 - on)})`
+    })
+  } else g.innerHTML = ''
+  // плашки законов справа
+  const absStart = t - clt
+  const list = (cur.laws || []).map(([at, ti, d]) => [absStart + at, ti, d])
+  renderLaws($('schLaws'), list, t, 1446, 170, absStart + cur.dur - (last ? .1 : .3))
+}
+
+window.TOTAL = TOTAL
+window.ready = loadMeta()
+window.render = async (t) => {
+  pending.length = 0
+  $('stage').style.opacity = 1
+  renderBg(t); renderIntro(t); renderHook(t); renderSite(t); renderBank(t); renderApp(t); renderSchemes(t); renderSec(t); renderSiteLaws(t); renderOutro(t)
+  renderChapter(t); renderSub(t); renderWipe(t)
+  await Promise.all(pending)
+  return true
+}
+</script>
+</body>
+</html>
