@@ -31,12 +31,12 @@ export function StoriesRow({ stories, done, onOpen, onOpenQuest, questDone = fal
   return (
     <div className="relative">
       {edges.left && (
-        <button onClick={() => scroll(-1)} className="absolute -left-5 top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-ink sm:grid" style={{ boxShadow: 'var(--shadow-pop)' }} aria-label="Предыдущие истории">
+        <button onClick={() => scroll(-1)} className="absolute -left-5 top-1/2 xl:-left-14 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-ink sm:grid" style={{ boxShadow: 'var(--shadow-pop)' }} aria-label="Предыдущие истории">
           <Icon name="back" />
         </button>
       )}
       {edges.right && (
-        <button onClick={() => scroll(1)} className="absolute -right-5 top-1/2 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-ink sm:grid" style={{ boxShadow: 'var(--shadow-pop)' }} aria-label="Следующие истории">
+        <button onClick={() => scroll(1)} className="absolute -right-5 top-1/2 xl:-right-14 z-10 hidden size-11 -translate-y-1/2 place-items-center rounded-full bg-surface text-ink sm:grid" style={{ boxShadow: 'var(--shadow-pop)' }} aria-label="Следующие истории">
           <Icon name="chevron" />
         </button>
       )}
