@@ -544,6 +544,16 @@ export default function Cabinet() {
               <Icon name="reset" size={16} />
             </button>
             <ThemeToggle />
+            <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-surface" title="Профиль">
+              {avatar ? (
+                <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
+              ) : (
+                <span className="grid size-9 place-items-center rounded-full font-bold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
+                  {persona.name[0]}
+                </span>
+              )}
+              <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
+            </button>
             <button
               onClick={() => setModal({ kind: 'profile' })}
               className="flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm transition hover:-translate-y-0.5"
@@ -558,16 +568,6 @@ export default function Cabinet() {
                 <span className="block h-full rounded-full bg-gradient-to-r from-logo-a to-logo-b transition-all duration-700" style={{ width: `${xp % 100}%` }} />
               </span>
               <span className="hidden text-xs text-muted sm:inline">{xp % 100}/100</span>
-            </button>
-            <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-surface" title="Профиль">
-              {avatar ? (
-                <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
-              ) : (
-                <span className="grid size-9 place-items-center rounded-full font-bold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
-                  {persona.name[0]}
-                </span>
-              )}
-              <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
             </button>
             <button onClick={() => setSwitching(true)} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-line hover:text-ink" title="Сменить аккаунт" aria-label="Сменить аккаунт">
               <Icon name="logout" size={19} />
