@@ -41,7 +41,7 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
   let offset = 0
 
   return (
-    <div className="card p-6 sm:p-7">
+    <div className="card flex flex-col p-6 sm:p-7">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[22px] font-bold">Операции за месяц</h3>
         <button onClick={() => setHistory(true)} className="chip border border-line font-semibold hover:bg-page">
@@ -59,7 +59,8 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
           </button>
         ))}
       </div>
-      <div className="mt-5 flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center">
+      {/* Карточка тянется до низа колонки — список и диаграмма по центру свободного места */}
+      <div className="mt-5 flex flex-1 flex-col-reverse items-center justify-center gap-6 sm:flex-row sm:items-center">
         <ul className="w-full flex-1 space-y-1">
           {items.length === 0 && <li className="text-muted">Операций пока нет</li>}
           {items.map((x) => (

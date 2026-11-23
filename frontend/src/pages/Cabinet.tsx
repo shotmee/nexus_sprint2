@@ -580,7 +580,8 @@ export default function Cabinet() {
 
         <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
           {/* ---------- Левая колонка ---------- */}
-          <div className="space-y-5">
+          {/* Колонки — стопки, последняя карточка тянется до низа: низ обеих колонок на одной высоте */}
+          <div className="flex flex-col gap-5">
             <div className="relative overflow-hidden rounded-[28px] p-6 text-white" style={{ background: CARD_GRADIENT[mainCard.kind], boxShadow: 'var(--shadow-card)' }}>
               <div className="absolute -right-10 -top-12 size-44 rounded-full bg-white/10" />
               <div className="absolute -bottom-16 right-10 size-36 rounded-full bg-lime/20" />
@@ -684,11 +685,13 @@ export default function Cabinet() {
             </button>
 
             <BankSees live={live} />
-            <DemoMetrics personaId={personaId} tick={live} />
+            <div className="flex-1 [&>button]:h-full">
+              <DemoMetrics personaId={personaId} tick={live} />
+            </div>
           </div>
 
           {/* ---------- Правая колонка ---------- */}
-          <div className="space-y-5">
+          <div className="flex flex-col gap-5">
             <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
               {tiles.map((t) => (
                 <button
@@ -721,7 +724,9 @@ export default function Cabinet() {
               <Icon name="chevron" className="text-muted" />
             </button>
 
-            <Spending txs={txs} />
+            <div className="flex-1 [&>.card]:h-full">
+              <Spending txs={txs} />
+            </div>
           </div>
         </div>
       </main>
