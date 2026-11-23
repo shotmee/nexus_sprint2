@@ -20,9 +20,9 @@ export default function DemoMetrics({ personaId, tick }: { personaId: string; ti
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="card w-full p-5 text-left transition hover:-translate-y-0.5">
+      <button onClick={() => setOpen(true)} className="card w-full p-5 text-left transition hover:-translate-y-0.5" style={{ background: 'color-mix(in srgb, var(--color-story-sky) 10%, var(--color-surface))' }}>
         <div className="flex items-center gap-2.5">
-          <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
+          <span className="grid size-9 place-items-center rounded-xl bg-story-sky text-white">
             <Icon name="spark" size={18} />
           </span>
           <h3 className="flex-1 text-lg font-bold">Метрики</h3>

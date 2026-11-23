@@ -44,13 +44,13 @@ export function StoriesRow({ stories, done, onOpen, onOpenQuest, questDone = fal
       {onOpenQuest && (
         <button
           onClick={onOpenQuest}
-          className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${questDone ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
+          className={`animate-rise group relative shrink-0 rounded-[27px] p-[3px] transition hover:-translate-y-0.5 ${questDone ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
           aria-label="Квест «А что было бы, если…»"
         >
-          <div className="relative size-[148px] overflow-hidden rounded-[27px] border-[3px] border-page sm:size-[164px]" style={{ background: storyBackground('quest') }}>
+          <div className="relative size-[124px] overflow-hidden rounded-[24px] border-[3px] border-page sm:size-[138px]" style={{ background: storyBackground('quest') }}>
             <StoryArt id="quest" uid="tile" className="absolute inset-0 size-full transition duration-300 group-hover:scale-105" />
             <span className="absolute left-2.5 top-2.5 rounded-full bg-lime px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink">Квест</span>
-            <div className="absolute inset-x-0 bottom-0 p-3.5 pt-8 text-left text-[16px] font-bold leading-tight" style={{ color: STORY_INK, background: `linear-gradient(to top, ${STORY_BG} 35%, transparent)` }}>
+            <div className="absolute inset-x-0 bottom-0 p-3 pt-7 text-left text-[14px] font-bold leading-tight" style={{ color: STORY_INK, background: `linear-gradient(to top, ${STORY_BG} 35%, transparent)` }}>
               А что было бы, если…
             </div>
           </div>
@@ -62,13 +62,13 @@ export function StoriesRow({ stories, done, onOpen, onOpenQuest, questDone = fal
           <button
             key={s.id}
             onClick={() => onOpen(i)}
-            className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${seen ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
+            className={`animate-rise group relative shrink-0 rounded-[27px] p-[3px] transition hover:-translate-y-0.5 ${seen ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
             style={{ animationDelay: `${i * 50}ms` }}
             aria-label={s.short}
           >
-            <div className="relative size-[148px] overflow-hidden rounded-[27px] border-[3px] border-page sm:size-[164px]" style={{ background: storyBackground(s.id) }}>
+            <div className="relative size-[124px] overflow-hidden rounded-[24px] border-[3px] border-page sm:size-[138px]" style={{ background: storyBackground(s.id) }}>
               <StoryArt id={s.id} uid="tile" className="absolute inset-0 size-full transition duration-300 group-hover:scale-105" />
-              <div className="absolute inset-x-0 bottom-0 p-3.5 pt-8 text-left text-[16px] font-bold leading-tight" style={{ color: STORY_INK, background: `linear-gradient(to top, ${STORY_BG} 35%, transparent)` }}>
+              <div className="absolute inset-x-0 bottom-0 p-3 pt-7 text-left text-[14px] font-bold leading-tight" style={{ color: STORY_INK, background: `linear-gradient(to top, ${STORY_BG} 35%, transparent)` }}>
                 {s.short}
               </div>
               {seen && (

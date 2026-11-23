@@ -591,7 +591,7 @@ export default function Cabinet() {
       <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white" style={{ background: CARD_GRADIENT[mainCard.kind] }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
         <div className="relative mx-auto max-w-[1180px] px-4 pb-8 pt-3 sm:px-8">
-          <div className="text-[17px] text-white/85">{greeting()}, {persona.name}</div>
+          <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
           <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
           <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
           {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
@@ -623,7 +623,7 @@ export default function Cabinet() {
                 key={t.title}
                 onClick={t.onClick}
                 className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
-                  t.accent ? 'border-white/30 bg-story-coral/40 hover:bg-story-coral/50' : 'border-white/20 bg-white/15 hover:bg-white/25'
+                  t.accent ? 'border-white/40 bg-story-coral/85 shadow-lg shadow-story-coral/30 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
                 }`}
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110">
@@ -679,6 +679,14 @@ export default function Cabinet() {
               </button>
             )}
 
+            {/* Разница высоты колонок делится между карточками поровну — ни одна не пустеет */}
+            <div className="flex flex-1 flex-col [&>button]:flex-1">
+              <BankSees live={live} />
+            </div>
+            <div className="flex flex-1 flex-col [&>button]:flex-1">
+              <DemoMetrics personaId={personaId} tick={live} />
+            </div>
+
             <button
               onClick={() => setModal({ kind: 'shield', text: lastRecruiterMessage() })}
               className="card flex w-full flex-1 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
@@ -692,14 +700,6 @@ export default function Cabinet() {
               </span>
               <Icon name="chevron" className="text-muted" />
             </button>
-
-            {/* Разница высоты колонок делится между карточками поровну — ни одна не пустеет */}
-            <div className="flex flex-1 flex-col [&>button]:flex-1">
-              <BankSees live={live} />
-            </div>
-            <div className="flex flex-1 flex-col [&>button]:flex-1">
-              <DemoMetrics personaId={personaId} tick={live} />
-            </div>
           </div>
 
           {/* ---------- Правая колонка: копилка, операции, свои люди ---------- */}
