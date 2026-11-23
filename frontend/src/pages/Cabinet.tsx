@@ -72,6 +72,15 @@ export default function Cabinet() {
   const [live, setLive] = useState<LiveRisk | null>(null)
   const [modal, setModal] = useState<ModalState>(null)
   const [switching, setSwitching] = useState(false)
+  // Шапка прилипает к верху: в самом верху — прозрачная на градиенте, как только страницу сдвинули — светлая
+  const heroRef = useRef<HTMLElement>(null)
+  const [pastHero, setPastHero] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setPastHero(window.scrollY > 8)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
   const [scenario, setScenario] = useState<DemoState | null>(null)
   const [nudge, setNudge] = useState<Nudge | null>(null)
   const [assistantRun, setAssistantRun] = useState(0)
@@ -535,50 +544,52 @@ export default function Cabinet() {
 
   return (
     <div className={`min-h-screen transition-[padding] ${scenario ? 'sm:pr-[420px]' : ''}`}>
-      {/* ---------- Герой-зона: шапка, баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
-      <section className="relative overflow-hidden text-white" style={{ background: CARD_GRADIENT[mainCard.kind] }}>
-        <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
-        <header className="relative">
+      {/* ---------- Шапка: прилипает к верху. Над герой-зоной — прозрачная, ниже — светлая с размытием ---------- */}
+      <header className={`sticky top-0 z-20 transition-colors duration-300 ${pastHero ? 'border-b border-line bg-page/85 text-ink backdrop-blur' : 'border-b border-transparent text-white'}`}>
           <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3.5 sm:px-8">
             <Link to="/"><Logo size={34} /></Link>
-            <ThemeToggle className="bg-white/15 text-white hover:bg-white/25" />
-            <button className="hidden size-10 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25 sm:grid" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
+            <ThemeToggle className={pastHero ? 'text-muted' : 'bg-white/15 text-white hover:bg-white/25'} />
+            <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
               <Icon name="reset" size={16} />
             </button>
             <div className="ml-auto flex items-center gap-2 sm:gap-3">
               {!scenario && (
-                <button className="btn px-4 py-2.5 text-sm bg-white text-brand hover:bg-white/90" onClick={startScenario}>
+                <button className={`btn px-4 py-2.5 text-sm ${pastHero ? 'btn-primary' : 'bg-white text-brand hover:bg-white/90'}`} onClick={startScenario}>
                   <Icon name="play" size={16} />{' '}
                   <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
                 </button>
               )}
-              <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-white/15" title="Профиль">
+              <button onClick={() => setModal({ kind: 'profile' })} className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`} title="Профиль">
                 {avatar ? (
                   <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
                 ) : (
-                  <span className="grid size-9 place-items-center rounded-full bg-white/20 font-bold text-white">{persona.name[0]}</span>
+                  <span className="grid size-9 place-items-center rounded-full bg-brand/80 font-bold text-white">{persona.name[0]}</span>
                 )}
                 <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
               </button>
               <button
                 onClick={() => setModal({ kind: 'profile' })}
-                className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm backdrop-blur transition hover:bg-white/25"
+                className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition ${pastHero ? 'bg-surface' : 'bg-white/15 backdrop-blur hover:bg-white/25'}`}
+                style={pastHero ? { boxShadow: 'var(--shadow-card)' } : undefined}
                 title={`Уровень ${progress.level}: ${xp % 100} из 100 XP. Историй пройдено: ${storiesDone} из ${stories.length}`}
               >
                 <Icon name="star" size={15} />
                 <span className="font-bold">Ур. {progress.level}</span>
-                <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-white/25 sm:block">
-                  <span className="block h-full rounded-full bg-white transition-all duration-700" style={{ width: `${xp % 100}%` }} />
+                <span className={`hidden h-1.5 w-16 overflow-hidden rounded-full sm:block ${pastHero ? 'bg-page' : 'bg-white/25'}`}>
+                  <span className={`block h-full rounded-full transition-all duration-700 ${pastHero ? 'bg-gradient-to-r from-logo-a to-logo-b' : 'bg-white'}`} style={{ width: `${xp % 100}%` }} />
                 </span>
-                <span className="hidden text-xs text-white/75 sm:inline">{xp % 100}/100</span>
+                <span className={`hidden text-xs sm:inline ${pastHero ? 'text-muted' : 'text-white/75'}`}>{xp % 100}/100</span>
               </button>
-              <button onClick={() => setSwitching(true)} className="grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white" title="Сменить аккаунт" aria-label="Сменить аккаунт">
+              <button onClick={() => setSwitching(true)} className={`grid size-10 place-items-center rounded-full transition ${pastHero ? 'text-muted hover:bg-line hover:text-ink' : 'text-white/80 hover:bg-white/15 hover:text-white'}`} title="Сменить аккаунт" aria-label="Сменить аккаунт">
                 <Icon name="logout" size={19} />
               </button>
             </div>
           </div>
-        </header>
+      </header>
 
+      {/* ---------- Герой-зона: баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
+      <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white" style={{ background: CARD_GRADIENT[mainCard.kind] }}>
+        <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
         <div className="relative mx-auto max-w-[1180px] px-4 pb-8 pt-3 sm:px-8">
           <div className="text-[17px] text-white/85">{greeting()}, {persona.name}</div>
           <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
