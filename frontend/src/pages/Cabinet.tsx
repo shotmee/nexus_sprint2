@@ -34,9 +34,15 @@ import { AfterCancelModal, InterceptModal, ShieldModal, SosModal } from '../comp
 import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
+import FrequentRecipients from '../components/FrequentRecipients'
+import { STORY_INK } from '../components/StoryArt'
 import ThemeToggle from '../components/ThemeToggle'
 import { StoriesRow, StoryViewer } from '../components/Stories'
-import { AVATAR_GRADIENT, CARD_GRADIENT, greeting, heroCards, rub } from '../lib'
+import { CARD_GRADIENT, greeting, heroCards, rub } from '../lib'
+
+// Мягкие «сияния» поверх градиента карты в герой-зоне
+const HERO_GLOW =
+  'radial-gradient(55% 90% at 88% 0%, rgb(255 255 255 / 0.26) 0%, transparent 60%), radial-gradient(45% 80% at 5% 100%, rgb(255 255 255 / 0.14) 0%, transparent 70%), radial-gradient(35% 60% at 55% 70%, rgb(46 197 255 / 0.22) 0%, transparent 70%)'
 
 type ModalState =
   | { kind: 'topup' }
@@ -529,60 +535,103 @@ export default function Cabinet() {
 
   return (
     <div className={`min-h-screen transition-[padding] ${scenario ? 'sm:pr-[420px]' : ''}`}>
-      {/* ---------- Шапка ---------- */}
-      <header className="sticky top-0 z-10 border-b border-line bg-page/85 backdrop-blur">
-        <div className="mx-auto flex max-w-[1180px] items-center gap-4 px-4 py-3.5 sm:px-8">
-          <Link to="/"><Logo size={34} /></Link>
-          <ThemeToggle />
-          <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу">
-            <Icon name="reset" size={16} />
-          </button>
-          <div className="ml-auto flex items-center gap-2 sm:gap-3">
-            {!scenario && (
-              <button className="btn-primary px-4 py-2.5 text-sm" onClick={startScenario}>
-                <Icon name="play" size={16} />{' '}
-                <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
+      {/* ---------- Герой-зона: шапка, баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
+      <section className="relative overflow-hidden text-white" style={{ background: CARD_GRADIENT[mainCard.kind] }}>
+        <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
+        <header className="relative">
+          <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3.5 sm:px-8">
+            <Link to="/"><Logo size={34} /></Link>
+            <ThemeToggle className="bg-white/15 text-white hover:bg-white/25" />
+            <button className="hidden size-10 place-items-center rounded-full bg-white/15 text-white transition hover:bg-white/25 sm:grid" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
+              <Icon name="reset" size={16} />
+            </button>
+            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+              {!scenario && (
+                <button className="btn px-4 py-2.5 text-sm bg-white text-brand hover:bg-white/90" onClick={startScenario}>
+                  <Icon name="play" size={16} />{' '}
+                  <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
+                </button>
+              )}
+              <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-white/15" title="Профиль">
+                {avatar ? (
+                  <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
+                ) : (
+                  <span className="grid size-9 place-items-center rounded-full bg-white/20 font-bold text-white">{persona.name[0]}</span>
+                )}
+                <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
               </button>
-            )}
-            <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-surface" title="Профиль">
-              {avatar ? (
-                <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
-              ) : (
-                <span className="grid size-9 place-items-center rounded-full font-bold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
-                  {persona.name[0]}
+              <button
+                onClick={() => setModal({ kind: 'profile' })}
+                className="flex items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-sm backdrop-blur transition hover:bg-white/25"
+                title={`Уровень ${progress.level}: ${xp % 100} из 100 XP. Историй пройдено: ${storiesDone} из ${stories.length}`}
+              >
+                <Icon name="star" size={15} />
+                <span className="font-bold">Ур. {progress.level}</span>
+                <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-white/25 sm:block">
+                  <span className="block h-full rounded-full bg-white transition-all duration-700" style={{ width: `${xp % 100}%` }} />
+                </span>
+                <span className="hidden text-xs text-white/75 sm:inline">{xp % 100}/100</span>
+              </button>
+              <button onClick={() => setSwitching(true)} className="grid size-10 place-items-center rounded-full text-white/80 transition hover:bg-white/15 hover:text-white" title="Сменить аккаунт" aria-label="Сменить аккаунт">
+                <Icon name="logout" size={19} />
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <div className="relative mx-auto max-w-[1180px] px-4 pb-8 pt-3 sm:px-8">
+          <div className="text-[17px] text-white/85">{greeting()}, {persona.name}</div>
+          <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
+          <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
+          {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
+
+          {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
+            <div className="mt-4 flex flex-wrap gap-2 text-sm">
+              {moreCards.map((card) => (
+                <span key={card.kind} className="flex items-center gap-2 rounded-2xl border border-white/20 bg-white/15 px-3.5 py-2 backdrop-blur">
+                  <Icon name="card" size={16} /> {card.title} · <b>{rub(card.amount)}</b>
+                </span>
+              ))}
+              {suspicious > 0 && (
+                <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
+                  <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
                 </span>
               )}
-              <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
-            </button>
-            <button
-              onClick={() => setModal({ kind: 'profile' })}
-              className="flex items-center gap-2 rounded-full bg-surface px-3 py-1.5 text-sm transition hover:-translate-y-0.5"
-              style={{ boxShadow: 'var(--shadow-card)' }}
-              title={`Уровень ${progress.level}: ${xp % 100} из 100 XP. Историй пройдено: ${storiesDone} из ${stories.length}`}
-            >
-              <span className="grid size-6 place-items-center rounded-full bg-story-butter/20 text-story-butter">
-                <Icon name="star" size={14} />
-              </span>
-              <span className="font-bold">Ур. {progress.level}</span>
-              <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-page sm:block">
-                <span className="block h-full rounded-full bg-gradient-to-r from-logo-a to-logo-b transition-all duration-700" style={{ width: `${xp % 100}%` }} />
-              </span>
-              <span className="hidden text-xs text-muted sm:inline">{xp % 100}/100</span>
-            </button>
-            <button onClick={() => setSwitching(true)} className="grid size-10 place-items-center rounded-full text-muted transition hover:bg-line hover:text-ink" title="Сменить аккаунт" aria-label="Сменить аккаунт">
-              <Icon name="logout" size={19} />
-            </button>
+              {frozen > 0 && (
+                <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
+                  <Icon name="lock" size={16} /> {rub(frozen)} заморожено, вернётся отправителю
+                </span>
+              )}
+            </div>
+          )}
+
+          {/* Действия — «стеклянные» плитки прямо на градиенте */}
+          <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+            {tiles.map((t) => (
+              <button
+                key={t.title}
+                onClick={t.onClick}
+                className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
+                  t.accent ? 'border-white/30 bg-story-coral/40 hover:bg-story-coral/50' : 'border-white/20 bg-white/15 hover:bg-white/25'
+                }`}
+              >
+                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110">
+                  <Icon name={t.icon} size={19} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[15px] font-bold leading-tight">{t.title}</span>
+                  <span className="block truncate text-[12px] text-white/75">{t.sub}</span>
+                </span>
+              </button>
+            ))}
           </div>
         </div>
-      </header>
+      </section>
 
-      <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-8 sm:px-8">
-        <h1 className="text-[34px] font-extrabold tracking-tight sm:text-[44px]">
-          {greeting()}, {persona.name}
-        </h1>
-
+      <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 sm:px-8">
         {stories.length > 0 && (
-          <section className="mt-6">
+          <section>
+            <h2 className="mb-3 text-[20px] font-bold">Истории</h2>
             <StoriesRow
               stories={stories}
               done={done}
@@ -594,48 +643,9 @@ export default function Cabinet() {
         )}
 
         <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
-          {/* ---------- Левая колонка ---------- */}
-          {/* Колонки — стопки; низ на одной высоте: слева растягивается карта, справа — «Операции за месяц» */}
+          {/* ---------- Левая колонка: защита и демо-слой ---------- */}
+          {/* Колонки — стопки; низ на одной высоте: слева карточки делят разницу, справа тянутся «Частые получатели» */}
           <div className="flex flex-col gap-5">
-            <div className="relative min-h-[210px] flex-1 overflow-hidden rounded-[28px] p-7 text-white" style={{ background: CARD_GRADIENT[mainCard.kind], boxShadow: 'var(--shadow-card)' }}>
-              <div className="absolute -right-10 -top-12 size-44 rounded-full bg-white/10" />
-              <div className="absolute -bottom-16 right-10 size-36 rounded-full bg-lime/20" />
-              <div className="relative">
-                <div className="text-sm text-white/75">{mainCard.title}</div>
-                <div className="mt-3 text-[46px] font-extrabold leading-none tracking-tight">{rub(mainCard.amount)}</div>
-                {mainCard.note && <div className="mt-1 text-sm text-white/75">{mainCard.note}</div>}
-                {(suspicious > 0 || frozen > 0) && (
-                  <div className="mt-4 space-y-1.5 text-sm">
-                    {suspicious > 0 && (
-                      <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2">
-                        <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
-                      </div>
-                    )}
-                    {frozen > 0 && (
-                      <div className="flex items-center gap-2 rounded-xl bg-white/15 px-3 py-2">
-                        <Icon name="lock" size={16} /> {rub(frozen)} заморожено, вернётся отправителю
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {moreCards.map((card) => (
-              <div
-                key={card.kind}
-                className="flex items-center gap-4 rounded-[22px] px-5 py-4 text-white"
-                style={{ background: CARD_GRADIENT[card.kind], boxShadow: 'var(--shadow-card)' }}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-white/85">{card.title}</div>
-                  {card.note && <div className="text-xs text-white/75">{card.note}</div>}
-                </div>
-                <div className="text-2xl font-extrabold tracking-tight">{rub(card.amount)}</div>
-              </div>
-            ))}
-
-
             {persona.segment !== 'start' && (
               <button
                 onClick={() =>
@@ -660,7 +670,7 @@ export default function Cabinet() {
 
             <button
               onClick={() => setModal({ kind: 'shield', text: lastRecruiterMessage() })}
-              className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
+              className="card flex w-full flex-1 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
             >
               <span className="grid size-11 place-items-center rounded-2xl bg-story-mint/15 text-story-mint">
                 <Icon name="shield" size={21} />
@@ -672,56 +682,54 @@ export default function Cabinet() {
               <Icon name="chevron" className="text-muted" />
             </button>
 
-            <BankSees live={live} />
-            <DemoMetrics personaId={personaId} tick={live} />
+            {/* Разница высоты колонок делится между карточками поровну — ни одна не пустеет */}
+            <div className="flex flex-1 flex-col [&>button]:flex-1">
+              <BankSees live={live} />
+            </div>
+            <div className="flex flex-1 flex-col [&>button]:flex-1">
+              <DemoMetrics personaId={personaId} tick={live} />
+            </div>
           </div>
 
-          {/* ---------- Правая колонка ---------- */}
+          {/* ---------- Правая колонка: копилка, операции, свои люди ---------- */}
           <div className="flex flex-col gap-5">
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
-              {tiles.map((t) => (
-                <button
-                  key={t.title}
-                  onClick={t.onClick}
-                  className={`card group flex min-h-[148px] flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 ${t.accent ? 'ring-2 ring-story-coral/25' : ''}`}
-                >
-                  <span className={`grid size-11 place-items-center rounded-2xl transition group-hover:scale-110 ${t.accent ? 'bg-story-coral/15 text-story-coral' : 'bg-brand-soft text-brand'}`}>
-                    <Icon name={t.icon} size={21} />
-                  </span>
-                  <span>
-                    <span className="block text-[17px] font-bold">{t.title}</span>
-                    <span className="mt-0.5 block text-[13px] leading-snug text-muted">{t.sub}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            <button onClick={() => setModal({ kind: 'goals' })} className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-story-sky/15 text-story-sky">
-                <Icon name="piggy" size={22} />
-              </span>
-              <div className="flex-1">
-                {mainGoal ? (
-                  <>
-                    <div className="flex justify-between text-[15px]">
-                      <span className="font-bold">Копилка: {mainGoal.title}</span>
-                      <span className="text-muted">{rub(mainGoal.saved)} / {rub(mainGoal.target)}</span>
-                    </div>
-                    <div className="mt-2 h-2 overflow-hidden rounded-full bg-page">
-                      <div className="h-full rounded-full bg-story-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
-                    </div>
-                  </>
-                ) : (
-                  <>
-                    <div className="font-bold">Копилка</div>
-                    <div className="text-sm text-muted">Поставьте первую цель</div>
-                  </>
-                )}
-              </div>
+            {/* Копилка — акцентный баннер */}
+            <button
+              onClick={() => setModal({ kind: 'goals' })}
+              className="relative overflow-hidden rounded-[28px] px-6 py-5 text-left transition hover:-translate-y-0.5"
+              style={{ background: 'linear-gradient(120deg, #eef1ff 0%, #dfe5ff 60%, #d3f0fd 100%)', boxShadow: 'var(--shadow-card)', color: STORY_INK }}
+            >
+              {mainGoal ? (
+                <>
+                  <div className="text-sm font-semibold opacity-70">Копилка: {mainGoal.title}</div>
+                  <div className="mt-1 text-[24px] font-extrabold leading-tight">
+                    {mainGoal.saved >= mainGoal.target ? 'Цель собрана!' : `До цели осталось ${rub(mainGoal.target - mainGoal.saved)}`}
+                  </div>
+                  <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/80">
+                    <div className="h-full rounded-full bg-story-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
+                  </div>
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <span className="text-sm opacity-70">{rub(mainGoal.saved)} из {rub(mainGoal.target)}</span>
+                    <span className="btn-primary inline-flex px-4 py-2 text-sm">Пополнить копилку</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="text-sm font-semibold opacity-70">Копилка</div>
+                  <div className="mt-1 text-[24px] font-extrabold leading-tight">Поставьте первую цель</div>
+                  <span className="btn-primary mt-4 inline-flex px-4 py-2 text-sm">Создать цель</span>
+                </>
+              )}
             </button>
 
+            <Spending txs={txs} compact />
+
             <div className="flex-1 [&>.card]:h-full">
-              <Spending txs={txs} />
+              <FrequentRecipients
+                names={[...new Set(['Мама', 'Папа', ...(live?.profile?.known_recipients ?? [])])]}
+                onPick={(to) => setModal({ kind: 'transfer', prefill: { to } })}
+                onNew={() => setModal({ kind: 'transfer' })}
+              />
             </div>
           </div>
         </div>

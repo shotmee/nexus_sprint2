@@ -10,7 +10,7 @@ const INCOME_COLORS = ['#5b3df5', '#3cc3f0', '#22b07d', '#ff9f43', '#ff5fa2', '#
 const SUSPICIOUS = 'От незнакомого человека'
 
 // Операции за месяц: кольцо и чипы по категориям (как в веб-кабинетах банков).
-export default function Spending({ txs }: { txs: Transaction[] }) {
+export default function Spending({ txs, compact = false }: { txs: Transaction[]; compact?: boolean }) {
   const [tab, setTab] = useState<'out' | 'in'>('out')
   const [history, setHistory] = useState(false)
   // Сколько последних операций влезает до низа левой колонки (на широком экране карточка тянется по сетке).
@@ -66,14 +66,14 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
   let offset = 0
 
   return (
-    <div className="card flex flex-col p-6 sm:p-7">
+    <div className={`card flex flex-col ${compact ? 'p-5 sm:p-6' : 'p-6 sm:p-7'}`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-[22px] font-bold">Операции за месяц</h3>
         <button onClick={() => setHistory(true)} className="chip border border-line font-semibold hover:bg-page">
           <Icon name="book" size={16} /> История операций
         </button>
       </div>
-      <div className="mt-4 flex gap-2">
+      <div className={`${compact ? 'mt-3' : 'mt-4'} flex gap-2`}>
         {(['out', 'in'] as const).map((k) => (
           <button
             key={k}
@@ -84,11 +84,11 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
           </button>
         ))}
       </div>
-      <div className="mt-5 flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center">
+      <div className={`${compact ? 'mt-2' : 'mt-5'} flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center`}>
         <ul className="w-full flex-1 space-y-1">
           {items.length === 0 && <li className="text-muted">Операций пока нет</li>}
           {items.map((x) => (
-            <li key={x.key} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-[15px]">
+            <li key={x.key} className={`flex items-center gap-3 rounded-xl px-2 text-[15px] ${compact ? 'py-1' : 'py-1.5'}`}>
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: x.color }} />
               <span className="min-w-0 flex-1 truncate">{x.label}</span>
               <span className="text-sm text-muted">{total ? Math.round((x.value / total) * 100) : 0}%</span>
@@ -96,7 +96,7 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
             </li>
           ))}
         </ul>
-        <div className="relative size-[210px] shrink-0 sm:size-[230px]">
+        <div className={`relative shrink-0 ${compact ? 'size-[130px]' : 'size-[210px] sm:size-[230px]'}`}>
           <svg viewBox="0 0 170 170" className="-rotate-90">
             <circle cx="85" cy="85" r={R} fill="none" stroke="var(--color-page)" strokeWidth="16" />
             {items.map((x) => {
@@ -121,14 +121,14 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className="text-2xl font-bold">{rub(total)}</div>
+              <div className={compact ? 'text-lg font-bold' : 'text-2xl font-bold'}>{rub(total)}</div>
               <div className="text-sm text-muted">{tab === 'out' ? 'Траты' : 'Пополнения'}</div>
             </div>
           </div>
         </div>
       </div>
       {/* Последние операции занимают остаток карточки; на широком экране свой размер не влияет на высоту сетки */}
-      <div ref={box} className="min-h-0 flex-1 lg:[contain:size]">
+      <div ref={box} className={compact ? 'hidden' : 'min-h-0 flex-1 lg:[contain:size]'}>
         {recent.length > 0 && fit > 0 && (
           <div className="mt-3 border-t border-line pt-3">
             <div data-head className="flex items-center justify-between">
