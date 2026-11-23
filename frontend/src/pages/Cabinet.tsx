@@ -43,7 +43,7 @@ import { CARD_GRADIENT, greeting, heroCards, rub } from '../lib'
 
 // Мягкие «сияния» поверх градиента карты в герой-зоне
 const HERO_GLOW =
-  'radial-gradient(55% 90% at 88% 0%, rgb(255 255 255 / 0.26) 0%, transparent 60%), radial-gradient(45% 80% at 5% 100%, rgb(255 255 255 / 0.14) 0%, transparent 70%), radial-gradient(35% 60% at 55% 70%, rgb(46 197 255 / 0.22) 0%, transparent 70%)'
+  'radial-gradient(45% 80% at 5% 100%, rgb(255 255 255 / 0.14) 0%, transparent 70%), radial-gradient(35% 60% at 55% 70%, rgb(46 197 255 / 0.22) 0%, transparent 70%)'
 
 type ModalState =
   | { kind: 'topup' }

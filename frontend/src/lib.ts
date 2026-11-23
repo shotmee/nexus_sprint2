@@ -68,7 +68,8 @@ export function heroCards(p: Persona): [HeroCard, ...HeroCard[]] {
 
 /** Цвета карт — как в приложении: «Старт» фирменный, «Детский банк» голубой, «Пушкинская» оранжево-розовая */
 export const CARD_GRADIENT: Record<HeroCard['kind'], string> = {
-  start: 'linear-gradient(135deg, #2b3cff, #2ec5ff)',
+  // Радиальный: светлое голубое пятно в свободном месте между балансом и «Дизайном карты» → синий из лого к краям
+  start: 'radial-gradient(circle at 58% 40%, #d9f3ff 3%, #2ec5ff 20%, #2b3cff 56%)',
   kids: 'linear-gradient(135deg, #3cc3f0 0%, #5b3df5 55%, #ff9f43 120%)',
   pushkin: 'linear-gradient(135deg, #ff9f43 0%, #ff5fa2 55%, #8b3df5 120%)',
 }
