@@ -54,7 +54,7 @@ export default function ProfileModal({ persona, progress, stories, avatar, onEdi
         </div>
       </div>
 
-      <div className="mt-6 rounded-3xl p-5 text-white" style={{ background: 'linear-gradient(135deg, #5b3df5, #ff5fa2)' }}>
+      <div className="mt-6 rounded-3xl p-5 text-white" style={{ background: 'linear-gradient(135deg, #2b3cff, #2ec5ff)' }}>
         <div className="flex items-end justify-between">
           <div>
             <div className="text-sm text-white/75">Уровень</div>

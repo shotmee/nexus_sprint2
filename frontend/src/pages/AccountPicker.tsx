@@ -125,7 +125,7 @@ function Hero() {
         <h1 className="mt-4 text-[38px] font-extrabold leading-[1.05] tracking-tight sm:text-[68px]">
           В 14 детский банк заканчивается.
           <br />
-          <span className="bg-gradient-to-r from-brand to-pink bg-clip-text text-transparent">Вербовщики — нет.</span>
+          <span className="bg-gradient-to-r from-logo-a to-logo-b bg-clip-text text-transparent">Вербовщики — нет.</span>
         </h1>
         <p className="mt-5 max-w-[620px] text-lg leading-relaxed text-muted">
           «Старт» — буфер между детским и взрослым банком: защищает подростка, когда его пытаются использовать, и учит обращаться с первыми деньгами.
@@ -159,7 +159,7 @@ function WhyNow() {
       <div className="mt-6 grid gap-2.5 sm:mt-8 sm:gap-4 md:grid-cols-3">
         {stats.map(([n, text, src]) => (
           <div key={text} className="card flex items-center gap-4 p-4 sm:block sm:p-6">
-            <div className="w-[96px] shrink-0 whitespace-nowrap bg-gradient-to-r from-brand to-pink bg-clip-text text-[34px] font-extrabold leading-none text-transparent sm:w-auto sm:text-[48px]">{n}</div>
+            <div className="w-[96px] shrink-0 whitespace-nowrap bg-gradient-to-r from-logo-a to-logo-b bg-clip-text text-[34px] font-extrabold leading-none text-transparent sm:w-auto sm:text-[48px]">{n}</div>
             <div>
               <p className="text-[14px] font-semibold leading-snug sm:mt-3 sm:text-[16px]">{text}</p>
               <p className="mt-1 text-xs text-muted sm:mt-3">{src}</p>
@@ -218,7 +218,7 @@ function Algorithm() {
         <div className="hidden place-items-center md:grid">
           <Icon name="next" className="text-muted" />
         </div>
-        <div className="rounded-[28px] p-6 text-white sm:p-8" style={{ background: 'linear-gradient(135deg, #5b3df5, #ff5fa2)' }}>
+        <div className="rounded-[28px] p-6 text-white sm:p-8" style={{ background: 'linear-gradient(135deg, #2b3cff, #2ec5ff)' }}>
           <div className="text-sm font-bold text-white/85">Этап 2 · Перевод</div>
           <h3 className="mt-2 text-xl font-bold">Банк останавливает — «Старт» объясняет</h3>
           <p className="mt-3 text-[15px] leading-relaxed text-white/90">

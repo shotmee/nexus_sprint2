@@ -359,7 +359,7 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
       </ol>
       <p className="mt-4 text-xs text-muted">Это не юридическая консультация. Тексты — из открытых материалов ЦБ и МВД.</p>
       {finished && (
-        <div className="animate-rise mt-5 rounded-3xl p-5 text-white" style={{ background: 'linear-gradient(135deg, #5b3df5, #ff5fa2)' }}>
+        <div className="animate-rise mt-5 rounded-3xl p-5 text-white" style={{ background: 'linear-gradient(135deg, #2b3cff, #2ec5ff)' }}>
           <div className="text-lg font-bold">Вы всё сделали правильно</div>
           <p className="mt-1 text-sm text-white/85">Банк получил обращение. Дальше с вами свяжется специалист.</p>
           <button className="btn mt-4 bg-surface text-ink" onClick={() => { onComplete(); onClose() }}>

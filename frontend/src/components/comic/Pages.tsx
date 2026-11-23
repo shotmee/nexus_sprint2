@@ -121,7 +121,7 @@ export const PAGES: ComicPageDef[] = [
             <Teen x={210} y={740} s={1.05} mood="happy" />
           </Frame>
         </Art>
-        <Sfx x={380} y={430} size={84} rotate={-10} color="#ff5fa2">14!</Sfx>
+        <Sfx x={372} y={388} size={84} rotate={-10} color="#ff5fa2">14!</Sfx>
         <Caption x={44} y={44} w={330}>Артёму исполнилось 14.</Caption>
         <Push x={300} y={150} w={262} title="Детский банк" text="Вам 14 — детский режим завершён." />
       </>
@@ -145,7 +145,7 @@ export const PAGES: ComicPageDef[] = [
         <Row x={98} y={354} w={244} locked>Вклады · 18+</Row>
         <Row x={98} y={426} w={244} locked>Кешбэк и бонусы · 18+</Row>
         <Row x={98} y={510} w={244}>Родительский контроль: выключен</Row>
-        <Bubble x={360} y={240} w={210} tail="none">…и что мне теперь можно?</Bubble>
+        <Bubble x={384} y={240} w={180} tail="none">…и что мне теперь можно?</Bubble>
       </>
     ),
   },
@@ -216,13 +216,13 @@ export const PAGES: ComicPageDef[] = [
           <Frame x={24} y={384} w={552} h={392} fill="var(--comic-cream)" dots="d-tr">
             <Teen x={140} y={770} s={0.9} mood="shock" />
           </Frame>
-          <Spiky cx={455} cy={660} r={96} fill="#f0443a" n={14} />
+          <Spiky cx={492} cy={694} r={74} fill="#f0443a" n={14} />
         </Art>
         <Caption x={44} y={44} w={240}>Однажды на карту падают чужие деньги.</Caption>
         <Push x={178} y={150} w={244} title="+30 000 ₽" text="Перевод от «Иван К.»" tone="ok" />
         <Bubble x={250} y={410} w={300} tail="left">Перешли 27 000 на этот номер, 3 тыс. — твои. Только быстро!</Bubble>
-        <div className="comic-stamp absolute" style={{ ...pos(395, 625, 120) }}>ст. 187 УК</div>
-        <Caption x={44} y={672} w={330}>С 16 лет это уголовная статья. А карту банк заблокирует.</Caption>
+        <div className="comic-stamp absolute" style={{ ...pos(437, 652, 110) }}>ст. 187 УК</div>
+        <Caption x={222} y={530} w={236}>С 16 лет это уголовная статья. А карту банк заблокирует.</Caption>
       </>
     ),
   },
@@ -246,8 +246,8 @@ export const PAGES: ComicPageDef[] = [
             <path d="M160 470q140 70 280 0v26q-140 70-280 0z" fill="url(#bridge-g)" stroke={INK} strokeWidth="5" />
             <defs>
               <linearGradient id="bridge-g" x1="0" x2="1">
-                <stop offset="0" stopColor="#5b3df5" />
-                <stop offset="1" stopColor="#ff5fa2" />
+                <stop offset="0" stopColor="#2b3cff" />
+                <stop offset="1" stopColor="#2ec5ff" />
               </linearGradient>
             </defs>
             <path d="M160 470q140 70 280 0" fill="none" stroke="#fff" strokeWidth="3" strokeDasharray="10 12" />
@@ -279,8 +279,8 @@ export const PAGES: ComicPageDef[] = [
         <Row x={68} y={372} w={244}>Почему: деньги пришли от незнакомца 1 мин назад, вы пересылаете 90%</Row>
         <div className="comic-btn absolute" style={pos(68, 490, 244)}>Отменить перевод</div>
         <div className="comic-btn comic-btn-ghost absolute" style={pos(68, 552, 244)}>Мне предложили подработку</div>
-        <Bubble x={360} y={250} w={200} tail="none">Фух. Хорошо, что объяснили.</Bubble>
-        <Caption x={350} y={360} w={210}>А если деньги уже пришли — «Безопасный выход» по шагам.</Caption>
+        <Bubble x={360} y={200} w={200} tail="none">Фух. Хорошо, что объяснили.</Bubble>
+        <Caption x={350} y={300} w={210}>А если деньги уже пришли — «Безопасный выход» по шагам.</Caption>
       </>
     ),
   },
@@ -297,10 +297,10 @@ export const PAGES: ComicPageDef[] = [
           </Frame>
           <Frame x={24} y={274} w={552} h={230} fill="var(--comic-sky)" dots="d-gr">
             <g transform="translate(470 395)" stroke={INK} strokeWidth="5" strokeLinejoin="round">
+              <path d="M-40 28v44M30 28v44" strokeWidth="8" />
               <ellipse cx="0" cy="0" rx="70" ry="54" fill="#ff9ec4" />
               <circle cx="58" cy="-6" r="20" fill="#ff9ec4" />
               <path d="M-20 -54h40" strokeWidth="7" />
-              <path d="M-40 50v20M30 50v20" strokeWidth="8" />
               <circle cx="20" cy="-14" r="5" fill={INK} stroke="none" />
             </g>
           </Frame>

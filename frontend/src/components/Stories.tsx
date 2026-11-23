@@ -44,11 +44,11 @@ export function StoriesRow({ stories, done, onOpen, onOpenQuest, questDone = fal
       {onOpenQuest && (
         <button
           onClick={onOpenQuest}
-          className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${questDone ? 'bg-line' : 'bg-gradient-to-br from-lime via-sky to-brand'}`}
+          className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${questDone ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
           aria-label="Квест «А что было бы, если…»"
         >
           <div className="relative size-[148px] overflow-hidden rounded-[27px] border-[3px] border-page sm:size-[164px]" style={{ background: storyBackground('quest') }}>
-            <StoryArt id="quest" uid="tile" className="absolute -right-3 -top-2 size-[118px] transition duration-300 group-hover:scale-110 sm:size-[130px]" />
+            <StoryArt id="quest" uid="tile" className="absolute left-1/2 top-2 size-[100px] -translate-x-1/2 transition duration-300 group-hover:scale-110 sm:top-2.5 sm:size-[112px]" />
             <span className="absolute left-2.5 top-2.5 rounded-full bg-lime px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-ink">Квест</span>
             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-3.5 pt-8 text-left text-[16px] font-bold leading-tight text-white">
               А что было бы, если…
@@ -62,12 +62,12 @@ export function StoriesRow({ stories, done, onOpen, onOpenQuest, questDone = fal
           <button
             key={s.id}
             onClick={() => onOpen(i)}
-            className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${seen ? 'bg-line' : 'bg-gradient-to-br from-brand via-pink to-lime'}`}
+            className={`animate-rise group relative shrink-0 rounded-[30px] p-[3px] transition hover:-translate-y-0.5 ${seen ? 'bg-line' : 'bg-gradient-to-br from-logo-a to-logo-b'}`}
             style={{ animationDelay: `${i * 50}ms` }}
             aria-label={s.short}
           >
             <div className="relative size-[148px] overflow-hidden rounded-[27px] border-[3px] border-page sm:size-[164px]" style={{ background: storyBackground(s.id) }}>
-              <StoryArt id={s.id} uid="tile" className="absolute -right-4 -top-3 size-[118px] transition duration-300 group-hover:scale-110 sm:size-[130px]" />
+              <StoryArt id={s.id} uid="tile" className="absolute left-1/2 top-2 size-[100px] -translate-x-1/2 transition duration-300 group-hover:scale-110 sm:top-2.5 sm:size-[112px]" />
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/55 to-transparent p-3.5 pt-8 text-left text-[16px] font-bold leading-tight text-white">
                 {s.short}
               </div>

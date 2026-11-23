@@ -629,7 +629,7 @@ export default function Cabinet() {
                   <span className="text-muted">{xp % 100} / 100 XP</span>
                 </div>
                 <div className="mt-2 h-2 overflow-hidden rounded-full bg-page">
-                  <div className="h-full rounded-full bg-gradient-to-r from-brand to-pink transition-all duration-700" style={{ width: `${xp % 100}%` }} />
+                  <div className="h-full rounded-full bg-gradient-to-r from-logo-a to-logo-b transition-all duration-700" style={{ width: `${xp % 100}%` }} />
                 </div>
                 <div className="mt-1.5 text-xs text-muted">
                   Историй пройдено: {storiesDone} из {stories.length} · открыть профиль

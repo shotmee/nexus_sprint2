@@ -169,7 +169,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
   // done
   return (
     <Modal onClose={actions.close} title="Сценарий пройден">
-      <div className="rounded-3xl p-6 text-white" style={{ background: 'linear-gradient(135deg, #5b3df5, #ff5fa2)' }}>
+      <div className="rounded-3xl p-6 text-white" style={{ background: 'linear-gradient(135deg, #2b3cff, #2ec5ff)' }}>
         <div className="text-2xl font-extrabold">{personaName}, вы всё сделали правильно</div>
         <p className="mt-2 text-white/85">{popup.text ?? 'Опасные деньги не ушли дальше, банк получил обращение с доказательствами.'}</p>
         <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1.5 text-sm font-semibold">
