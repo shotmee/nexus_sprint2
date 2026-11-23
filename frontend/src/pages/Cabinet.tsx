@@ -534,6 +534,9 @@ export default function Cabinet() {
         <div className="mx-auto flex max-w-[1180px] items-center gap-4 px-4 py-3.5 sm:px-8">
           <Link to="/"><Logo size={34} /></Link>
           <ThemeToggle />
+          <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу">
+            <Icon name="reset" size={16} />
+          </button>
           <div className="ml-auto flex items-center gap-2 sm:gap-3">
             {!scenario && (
               <button className="btn-primary px-4 py-2.5 text-sm" onClick={startScenario}>
@@ -541,9 +544,6 @@ export default function Cabinet() {
                 <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
               </button>
             )}
-            <button className="btn-ghost hidden px-3 py-2.5 text-sm sm:inline-flex" onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу">
-              <Icon name="reset" size={16} />
-            </button>
             <button onClick={() => setModal({ kind: 'profile' })} className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 hover:bg-surface" title="Профиль">
               {avatar ? (
                 <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
