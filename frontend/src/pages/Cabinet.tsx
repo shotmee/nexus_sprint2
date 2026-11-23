@@ -654,8 +654,8 @@ export default function Cabinet() {
         )}
 
         <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
-          {/* ---------- Левая колонка: защита и демо-слой ---------- */}
-          {/* Колонки — стопки; низ на одной высоте: слева карточки делят разницу, справа тянутся «Частые получатели» */}
+          {/* ---------- Левая колонка: демо-слой, защита, свои люди ---------- */}
+          {/* Колонки — стопки; низ на одной высоте: тянутся «Частые получатели» слева и «Операции» справа (они дополняются последними операциями) */}
           <div className="flex flex-col gap-4">
             {persona.segment !== 'start' && (
               <button
@@ -679,17 +679,12 @@ export default function Cabinet() {
               </button>
             )}
 
-            {/* Разница высоты колонок делится между карточками поровну — ни одна не пустеет */}
-            <div className="flex flex-1 flex-col [&>button]:flex-1">
-              <BankSees live={live} />
-            </div>
-            <div className="flex flex-1 flex-col [&>button]:flex-1">
-              <DemoMetrics personaId={personaId} tick={live} />
-            </div>
+            <BankSees live={live} />
+            <DemoMetrics personaId={personaId} tick={live} />
 
             <button
               onClick={() => setModal({ kind: 'shield', text: lastRecruiterMessage() })}
-              className="card flex w-full flex-1 items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
+              className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
             >
               <span className="grid size-11 place-items-center rounded-2xl bg-story-mint/15 text-story-mint">
                 <Icon name="shield" size={21} />
@@ -700,9 +695,17 @@ export default function Cabinet() {
               </span>
               <Icon name="chevron" className="text-muted" />
             </button>
+
+            <div className="flex-1 [&>.card]:h-full">
+              <FrequentRecipients
+                names={[...new Set(['Мама', 'Папа', ...(live?.profile?.known_recipients ?? [])])]}
+                onPick={(to) => setModal({ kind: 'transfer', prefill: { to } })}
+                onNew={() => setModal({ kind: 'transfer' })}
+              />
+            </div>
           </div>
 
-          {/* ---------- Правая колонка: копилка, операции, свои люди ---------- */}
+          {/* ---------- Правая колонка: копилка и операции ---------- */}
           <div className="flex flex-col gap-4">
             {/* Копилка — акцентный баннер */}
             <button
@@ -733,15 +736,10 @@ export default function Cabinet() {
               )}
             </button>
 
-            <Spending txs={txs} compact />
-
             <div className="flex-1 [&>.card]:h-full">
-              <FrequentRecipients
-                names={[...new Set(['Мама', 'Папа', ...(live?.profile?.known_recipients ?? [])])]}
-                onPick={(to) => setModal({ kind: 'transfer', prefill: { to } })}
-                onNew={() => setModal({ kind: 'transfer' })}
-              />
+              <Spending txs={txs} />
             </div>
+
           </div>
         </div>
       </main>
