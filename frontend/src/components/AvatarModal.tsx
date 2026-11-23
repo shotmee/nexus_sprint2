@@ -54,9 +54,14 @@ export default function AvatarModal({ personaId, state, stories, onClose, onSave
           <div className="mt-3 rounded-2xl bg-brand-soft p-3 text-[13px] leading-snug">
             <span className="font-bold">Бит:</span> открыто {unlocked.size} из {total}. Остальное откроется за уроки — загляни в «Истории».
           </div>
-          <p className="mt-2 text-xs leading-snug text-muted">
-            Аватар рисованный: без фото и распознавания лица. Храним только выбранные варианты.
-          </p>
+          {/* Кнопки — под превью: колонка закреплена, листать до низа не нужно */}
+          <div className="mt-3 flex gap-2.5">
+            <button className="btn-ghost flex-1" onClick={onClose}>Отмена</button>
+            <button className="btn-primary flex-1" disabled={!changed || saving} onClick={save}>
+              {saving ? 'Сохраняем…' : 'Сохранить'}
+            </button>
+          </div>
+          {error && <div className="mt-3 rounded-2xl bg-risk-high/10 p-3 text-sm text-risk-high">{error}</div>}
         </div>
 
         <div className="space-y-5">
@@ -99,13 +104,6 @@ export default function AvatarModal({ personaId, state, stories, onClose, onSave
         </div>
       </div>
 
-      {error && <div className="mt-4 rounded-2xl bg-risk-high/10 p-3 text-sm text-risk-high">{error}</div>}
-      <div className="mt-6 flex gap-3">
-        <button className="btn-ghost flex-1" onClick={onClose}>Отмена</button>
-        <button className="btn-primary flex-1" disabled={!changed || saving} onClick={save}>
-          {saving ? 'Сохраняем…' : 'Сохранить'}
-        </button>
-      </div>
     </Modal>
   )
 }
