@@ -35,6 +35,7 @@ import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
 import FrequentRecipients from '../components/FrequentRecipients'
+import { CardDesignModal, loadCardDesign, saveCardDesign } from '../components/CardDesigns'
 import { STORY_INK } from '../components/StoryArt'
 import ThemeToggle from '../components/ThemeToggle'
 import { StoriesRow, StoryViewer } from '../components/Stories'
@@ -74,6 +75,10 @@ export default function Cabinet() {
   const [switching, setSwitching] = useState(false)
   // Шапка прилипает к верху: в самом верху — прозрачная на градиенте, как только страницу сдвинули — светлая
   const heroRef = useRef<HTMLElement>(null)
+  // Дизайн карты в герой-зоне: выбирается кнопкой-палитрой, хранится в браузере у каждого героя
+  const [cardDesign, setCardDesign] = useState<string | null>(null)
+  const [designOpen, setDesignOpen] = useState(false)
+  useEffect(() => setCardDesign(loadCardDesign(personaId ?? '')), [personaId])
   const [pastHero, setPastHero] = useState(false)
   useEffect(() => {
     const onScroll = () => setPastHero(window.scrollY > 8)
@@ -588,11 +593,16 @@ export default function Cabinet() {
       </header>
 
       {/* ---------- Герой-зона: баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
-      <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white" style={{ background: CARD_GRADIENT[mainCard.kind] }}>
+      <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white transition-[background] duration-500" style={{ background: cardDesign ?? CARD_GRADIENT[mainCard.kind] }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
         <div className="relative mx-auto max-w-[1180px] px-4 pb-8 pt-3 sm:px-8">
           <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
-          <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
+          <div className="mt-5 flex items-center justify-between gap-3">
+            <div className="text-sm text-white/75">{mainCard.title}</div>
+            <button onClick={() => setDesignOpen(true)} className="grid size-10 place-items-center rounded-full bg-white/15 transition hover:bg-white/25" aria-label="Поменять дизайн карты">
+              <Icon name="palette" size={19} />
+            </button>
+          </div>
           <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
           {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
 
@@ -623,7 +633,7 @@ export default function Cabinet() {
                 key={t.title}
                 onClick={t.onClick}
                 className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
-                  t.accent ? 'border-white/40 bg-story-coral/85 shadow-lg shadow-story-coral/30 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
+                  t.accent ? 'glow-danger border-[#ff3b3b] bg-story-coral/85 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
                 }`}
               >
                 <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110">
@@ -743,6 +753,19 @@ export default function Cabinet() {
           </div>
         </div>
       </main>
+
+      {designOpen && (
+        <CardDesignModal
+          base={CARD_GRADIENT[mainCard.kind]}
+          current={cardDesign ?? CARD_GRADIENT[mainCard.kind]}
+          onPick={(d) => {
+            setCardDesign(d)
+            saveCardDesign(persona.id, d)
+            setDesignOpen(false)
+          }}
+          onClose={() => setDesignOpen(false)}
+        />
+      )}
 
       {/* ---------- Сценарий ---------- */}
       {scenario && (

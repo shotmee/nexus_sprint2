@@ -93,6 +93,17 @@ body {
   font-feature-settings: 'tnum' 1;
 }
 
+/* Красная светящаяся окантовка для «Я влип»: заметнее остальных действий, мягко пульсирует */
+.glow-danger {
+  border-width: 2px;
+  box-shadow: 0 0 0 1px rgb(255 59 59 / 0.55), 0 0 18px 2px rgb(255 59 59 / 0.55), 0 0 36px 6px rgb(255 59 59 / 0.25);
+  animation: glow-danger 2.4s ease-in-out infinite;
+}
+@keyframes glow-danger {
+  50% { box-shadow: 0 0 0 1px rgb(255 59 59 / 0.75), 0 0 26px 4px rgb(255 59 59 / 0.7), 0 0 48px 10px rgb(255 59 59 / 0.3); }
+}
+@media (prefers-reduced-motion: reduce) { .glow-danger { animation: none; } }
+
 @utility card {
   @apply rounded-[28px] bg-surface;
   box-shadow: var(--shadow-card);
