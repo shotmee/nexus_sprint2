@@ -34,7 +34,7 @@ function Bubble({ x, y, w, tail = 'left', tone = 'white', children }: {
 }
 
 function Push({ x, y, w, title, text, tone = 'brand' }: { x: number; y: number; w: number; title: string; text: string; tone?: 'brand' | 'danger' | 'ok' }) {
-  const color = tone === 'danger' ? '#f0443a' : tone === 'ok' ? '#22b07d' : '#5b3df5'
+  const color = tone === 'danger' ? '#f0443a' : tone === 'ok' ? '#22b07d' : '#2b3cff'
   return (
     <div className="comic-push absolute" style={pos(x, y, w)}>
       <span className="comic-push-dot" style={{ background: color }} />

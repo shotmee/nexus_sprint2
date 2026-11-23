@@ -28,8 +28,8 @@
   --color-bubble: #dcf8c6;  /* свои сообщения в чатах */
   --color-chat: #eef1f5;    /* фон переписки */
 
-  --color-brand: #5b3df5;
-  --color-brand-soft: #eeeaff;
+  --color-brand: #2b3cff;   /* синий из лого */
+  --color-brand-soft: #e8edff;
   --color-logo-a: #2b3cff;  /* градиент лого: ультрамарин → голубой */
   --color-logo-b: #2ec5ff;
   --color-lime: #c8f135;
@@ -54,7 +54,8 @@
   --color-muted: #a0a4b4;
   --color-line: #2c2e3a;
   --color-night: #2b2d3b;
-  --color-brand-soft: #262046;
+  --color-brand: #4d6bff;   /* синий светлее — читается на тёмном фоне */
+  --color-brand-soft: #1a2350;
   --color-ok: #5bd6a0;
   --color-bubble: #1f4a37;
   --color-chat: #111218;
@@ -183,7 +184,7 @@ body {
 .comic-stamp { color: #fff; text-align: center; font: 800 5cqw/1.05 var(--font-display); transform: rotate(-12deg); -webkit-text-stroke: 0.4cqw #16171d; paint-order: stroke fill; }
 .comic-sign { background: #fff; color: #16171d; border: 0.5cqw solid #16171d; border-radius: 1.4cqw; text-align: center; padding: 1cqw; font: 700 2.8cqw/1.15 var(--font-comic); }
 .comic-sign-brand { background: linear-gradient(135deg, #2b3cff, #2ec5ff); color: #fff; font: 800 3.8cqw/1.1 var(--font-display); }
-.comic-btn { background: #5b3df5; color: #fff; border-radius: 2cqw; text-align: center; padding: 1.8cqw; font: 700 2.8cqw/1.2 var(--font-sans); }
+.comic-btn { background: var(--color-brand); color: #fff; border-radius: 2cqw; text-align: center; padding: 1.8cqw; font: 700 2.8cqw/1.2 var(--font-sans); }
 .comic-btn-ghost { background: #eeeaff; color: #16171d; }
 .comic-cta {
   background: #c8f135; color: #16171d; border: 0.6cqw solid #16171d; border-radius: 3cqw; padding: 3cqw;
