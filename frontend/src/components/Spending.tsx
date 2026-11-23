@@ -25,8 +25,8 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
       if (!wide.matches) return setFit(3)
       const head = el.querySelector<HTMLElement>('[data-head]')
       const row = el.querySelector<HTMLElement>('li')
-      const free = el.clientHeight - (head?.offsetHeight ?? 24) - 29
-      setFit(Math.max(0, Math.min(8, Math.floor(free / (row?.offsetHeight ?? 44)))))
+      const free = el.clientHeight - (head?.offsetHeight ?? 24) - 25
+      setFit(Math.max(0, Math.min(8, Math.floor(free / (row?.offsetHeight ?? 38)))))
     }
     measure()
     const ro = new ResizeObserver(measure)
@@ -130,14 +130,14 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
       {/* Последние операции занимают остаток карточки; на широком экране свой размер не влияет на высоту сетки */}
       <div ref={box} className="min-h-0 flex-1 lg:[contain:size]">
         {recent.length > 0 && fit > 0 && (
-          <div className="mt-4 border-t border-line pt-3">
+          <div className="mt-3 border-t border-line pt-3">
             <div data-head className="flex items-center justify-between">
               <h4 className="font-bold">Последние операции</h4>
               <button onClick={() => setHistory(true)} className="text-sm font-semibold text-brand hover:underline">Все</button>
             </div>
             <ul className="mt-1 divide-y divide-line">
               {recent.slice(0, fit).map((t) => (
-                <li key={t.id} className="flex items-center gap-3 py-2.5 text-[15px]">
+                <li key={t.id} className="flex items-center gap-3 py-2 text-[15px]">
                   <span
                     className="size-2.5 shrink-0 rounded-full"
                     style={{ background: t.flagged && !t.frozen ? 'var(--color-risk-high)' : t.direction === 'in' ? 'var(--color-brand)' : CATEGORIES[categoryOf(t)].color }}

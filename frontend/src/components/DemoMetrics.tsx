@@ -20,19 +20,19 @@ export default function DemoMetrics({ personaId, tick }: { personaId: string; ti
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="card w-full p-6 text-left transition hover:-translate-y-0.5">
+      <button onClick={() => setOpen(true)} className="card w-full p-5 text-left transition hover:-translate-y-0.5">
         <div className="flex items-center gap-2.5">
           <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
             <Icon name="spark" size={18} />
           </span>
-          <h3 className="text-lg font-bold">Метрики</h3>
+          <h3 className="flex-1 text-lg font-bold">Метрики</h3>
+          <span className="flex items-center gap-1 text-[15px] font-semibold text-brand">
+            Подробнее <Icon name="chevron" size={16} />
+          </span>
         </div>
-        <div className="mt-4 flex items-end gap-3">
+        <div className="mt-3 flex items-end gap-3">
           <span className="text-[34px] font-extrabold leading-none text-brand">{m.prevented_transits}</span>
           <span className="pb-1 text-[14px] leading-snug text-muted">предотвращённых транзитов в этой сессии демо</span>
-        </div>
-        <div className="mt-3 flex items-center gap-1 text-[15px] font-semibold text-brand">
-          Подробнее <Icon name="chevron" size={16} />
         </div>
       </button>
 

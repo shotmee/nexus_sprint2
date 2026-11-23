@@ -53,7 +53,7 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
 
   return (
     <>
-      <button onClick={() => setOpen(true)} className="card w-full p-6 text-left transition hover:-translate-y-0.5">
+      <button onClick={() => setOpen(true)} className="card w-full p-5 text-left transition hover:-translate-y-0.5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <span className="grid size-9 place-items-center rounded-xl bg-brand-soft text-brand">
@@ -65,7 +65,7 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
             {RISK_LABEL[live.level]} риск
           </span>
         </div>
-        <div className="mt-5">
+        <div className="mt-4">
           <RiskBar live={live} />
         </div>
         <div className="mt-3 flex items-center justify-between gap-3">
@@ -74,6 +74,9 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
               ? `${live.signals.length} ${live.signals.length === 1 ? 'сигнал' : live.signals.length < 5 ? 'сигнала' : 'сигналов'}: ${live.signals[0]}`
               : 'Операции совпадают с вашим обычным поведением'}
           </span>
+          <span className="flex shrink-0 items-center gap-1 text-[15px] font-semibold text-brand">
+            Подробнее <Icon name="chevron" size={16} />
+          </span>
         </div>
         {live.case_stopped && (
           <div className="mt-3 text-[14px]">
@@ -81,9 +84,6 @@ export default function BankSees({ live }: { live: LiveRisk | null }) {
             <b className="text-risk-low">{rub(STOP_COST.withStart.total)}</b> со «Стартом»
           </div>
         )}
-        <div className="mt-3 flex items-center gap-1 text-[15px] font-semibold text-brand">
-          Подробнее <Icon name="chevron" size={16} />
-        </div>
       </button>
 
       {open && <BankSeesModal live={live} onClose={() => setOpen(false)} />}
