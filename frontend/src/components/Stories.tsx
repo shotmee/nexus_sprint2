@@ -182,8 +182,9 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
         </div>
 
         {/* Картинка */}
-        <div className="relative flex flex-1 items-center justify-center">
-          <StoryArt id={story.id} uid="viewer" className={`w-[78%] max-w-[330px] transition duration-500 ${isQuiz || isFinal ? 'scale-75 opacity-60' : ''}`} />
+        {/* Картинка сжимается под свободное место: на вопросе и награде — меньше, чтобы кнопки всегда были видны */}
+        <div className="relative flex min-h-0 flex-1 items-center justify-center">
+          <StoryArt id={story.id} uid="viewer" className={`max-h-full transition-all duration-500 ${isQuiz || isFinal ? 'w-[42%] max-w-[180px] opacity-70' : 'w-[78%] max-w-[330px]'}`} />
           {/* Зоны нажатия: слева — назад, справа — вперёд */}
           {!isQuiz && !isFinal && (
             <>
@@ -194,7 +195,7 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
         </div>
 
         {/* Текст */}
-        <div key={`${si}-${ci}`} className="animate-rise relative z-10 px-6 pb-7 sm:px-8 sm:pb-8">
+        <div key={`${si}-${ci}`} className="animate-rise relative z-10 max-h-[78%] shrink-0 overflow-y-auto px-6 pb-7 sm:px-8 sm:pb-8">
           {!isQuiz && !isFinal && (
             <>
               <h2 className="text-[34px] font-extrabold leading-[1.05] tracking-tight sm:text-[38px]">{story.cards[ci].title}</h2>
@@ -221,7 +222,7 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
               {answer !== null && (
                 <>
                   <p className="animate-fade mt-3 text-[15px] opacity-80">{correct ? 'Верно.' : 'Не совсем — правильный ответ подсвечен зелёным.'}</p>
-                  <button onClick={next} className="btn mt-4 w-full bg-lime text-ink">Дальше</button>
+                  <button onClick={next} className="btn btn-primary mt-4 w-full">Дальше</button>
                 </>
               )}
             </>
@@ -229,7 +230,7 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
 
           {isFinal && (
             <div className="text-center">
-              <div className="mx-auto grid size-20 place-items-center rounded-[26px] bg-lime text-ink" style={{ boxShadow: '0 0 60px rgb(200 241 53 / 0.5)' }}>
+              <div className="mx-auto grid size-20 place-items-center rounded-[26px] bg-story-butter/20 text-story-butter">
                 <Icon name="star" size={38} strokeWidth={2.2} />
               </div>
               <h2 className="mt-5 text-[30px] font-extrabold leading-tight">
@@ -245,11 +246,11 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
                   </button>
                 )}
                 {si < stories.length - 1 ? (
-                  <button onClick={() => goStory(si + 1)} className="btn w-full bg-lime text-ink">
+                  <button onClick={() => goStory(si + 1)} className="btn btn-primary w-full">
                     Следующая: {stories[si + 1].short}
                   </button>
                 ) : (
-                  <button onClick={onClose} className="btn w-full bg-lime text-ink">Готово</button>
+                  <button onClick={onClose} className="btn btn-primary w-full">Готово</button>
                 )}
               </div>
             </div>
