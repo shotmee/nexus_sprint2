@@ -595,20 +595,20 @@ export default function Cabinet() {
       {/* ---------- Герой-зона: баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
       <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white transition-[background] duration-500" style={{ background: cardDesign ?? CARD_GRADIENT[mainCard.kind] }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
-        <div className="relative mx-auto max-w-[1180px] px-4 pb-8 pt-3 sm:px-8">
-          <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
-          <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
-          <div className="mt-1 flex flex-wrap items-center gap-4">
-            <div className="text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
-            {/* Дизайн карты — плашка с мини-картой в текущем дизайне, как карта в приложении банка */}
+        <div className="relative mx-auto max-w-[1180px] px-4 pb-10 pt-6 sm:px-8">
+          {/* Приветствие слева, «Дизайн карты» — в правом верхнем углу, правый край ровно под кнопкой выхода */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
             <button
               onClick={() => setDesignOpen(true)}
-              className="flex items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
+              className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
             >
               <span className="h-7 w-11 rounded-md border border-white/70" style={{ background: cardDesign ?? CARD_GRADIENT[mainCard.kind], boxShadow: '0 2px 6px rgb(0 0 0 / 0.2)' }} />
-              Дизайн карты
+              <span className="hidden sm:inline">Дизайн карты</span>
             </button>
           </div>
+          <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
+          <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
           {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
 
           {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
@@ -632,7 +632,7 @@ export default function Cabinet() {
           )}
 
           {/* Действия — «стеклянные» плитки прямо на градиенте */}
-          <div className="mt-6 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
             {tiles.map((t) => (
               <button
                 key={t.title}
