@@ -545,7 +545,7 @@ export default function Cabinet() {
   return (
     <div className={`min-h-screen transition-[padding] ${scenario ? 'sm:pr-[420px]' : ''}`}>
       {/* ---------- Шапка: прилипает к верху. Над герой-зоной — прозрачная, ниже — светлая с размытием ---------- */}
-      <header className={`sticky top-0 z-20 transition-colors duration-300 ${pastHero ? 'border-b border-line bg-page/85 text-ink backdrop-blur' : 'border-b border-transparent text-white'}`}>
+      <header className={`sticky top-0 z-20 transition-colors duration-300 ${pastHero ? 'border-b border-line bg-page/85 text-ink backdrop-blur' : 'border-b border-white/15 bg-white/10 text-white backdrop-blur'}`}>
           <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3.5 sm:px-8">
             <Link to="/"><Logo size={34} /></Link>
             <ThemeToggle className={pastHero ? 'text-muted' : 'bg-white/15 text-white hover:bg-white/25'} />
@@ -653,10 +653,10 @@ export default function Cabinet() {
           </section>
         )}
 
-        <div className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-[380px_1fr]">
+        <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-[380px_1fr]">
           {/* ---------- Левая колонка: защита и демо-слой ---------- */}
           {/* Колонки — стопки; низ на одной высоте: слева карточки делят разницу, справа тянутся «Частые получатели» */}
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4">
             {persona.segment !== 'start' && (
               <button
                 onClick={() =>
@@ -703,7 +703,7 @@ export default function Cabinet() {
           </div>
 
           {/* ---------- Правая колонка: копилка, операции, свои люди ---------- */}
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-4">
             {/* Копилка — акцентный баннер */}
             <button
               onClick={() => setModal({ kind: 'goals' })}
