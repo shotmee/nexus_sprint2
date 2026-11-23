@@ -74,6 +74,7 @@ export default function AccountPicker() {
       <header className="fixed inset-x-0 top-0 z-[60] border-b border-line bg-page/85 backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3 sm:px-8">
           <button onClick={() => goToSlide('hero')} aria-label="В начало"><Logo size={34} /></button>
+          <ThemeToggle />
           <div className="ml-auto flex items-center gap-1 sm:gap-2">
             {!locked && (
               <button onClick={() => goToSlide('how')} className="chip hidden hover:bg-line sm:inline-flex">Как это работает</button>
@@ -81,7 +82,6 @@ export default function AccountPicker() {
             <button onClick={toScenarios} className="chip bg-brand text-white hover:brightness-110">
               <Icon name="play" size={14} /> Сценарии
             </button>
-            <ThemeToggle />
           </div>
         </div>
       </header>
