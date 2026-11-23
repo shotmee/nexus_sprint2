@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 
 import Icon from './Icon'
 import OperationsModal from './Operations'
 
 import type { Transaction } from '../api/types'
-import { CATEGORIES, categoryOf, rub } from '../lib'
+import { CATEGORIES, categoryOf, formatDate, rub, signedRub } from '../lib'
 
 const INCOME_COLORS = ['#5b3df5', '#3cc3f0', '#22b07d', '#ff9f43', '#ff5fa2', '#b7bccb']
 const SUSPICIOUS = 'От незнакомого человека'
@@ -13,6 +13,30 @@ const SUSPICIOUS = 'От незнакомого человека'
 export default function Spending({ txs }: { txs: Transaction[] }) {
   const [tab, setTab] = useState<'out' | 'in'>('out')
   const [history, setHistory] = useState(false)
+  // Сколько последних операций влезает до низа левой колонки (на широком экране карточка тянется по сетке).
+  // На узком экране колонка одна — показываем 3.
+  const box = useRef<HTMLDivElement>(null)
+  const [fit, setFit] = useState(3)
+  useLayoutEffect(() => {
+    const el = box.current
+    if (!el) return
+    const wide = window.matchMedia('(min-width: 1024px)')
+    const measure = () => {
+      if (!wide.matches) return setFit(3)
+      const head = el.querySelector<HTMLElement>('[data-head]')
+      const row = el.querySelector<HTMLElement>('li')
+      const free = el.clientHeight - (head?.offsetHeight ?? 24) - 29
+      setFit(Math.max(0, Math.min(8, Math.floor(free / (row?.offsetHeight ?? 44)))))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(el)
+    wide.addEventListener('change', measure)
+    return () => {
+      ro.disconnect()
+      wide.removeEventListener('change', measure)
+    }
+  }, [])
   const monthAgo = Date.now() - 31 * 86_400_000
   const list = txs.filter((t) => t.direction === tab && new Date(t.ts).getTime() >= monthAgo)
 
@@ -35,6 +59,7 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
             : INCOME_COLORS[i % INCOME_COLORS.length],
     }))
   const total = items.reduce((s, x) => s + x.value, 0)
+  const recent = [...list].sort((a, b) => b.ts.localeCompare(a.ts)).slice(0, 8)
 
   const R = 70
   const C = 2 * Math.PI * R
@@ -59,12 +84,11 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
           </button>
         ))}
       </div>
-      {/* Карточка тянется до низа колонки — список и диаграмма по центру свободного места */}
-      <div className="mt-5 flex flex-1 flex-col-reverse items-center justify-center gap-6 sm:flex-row sm:items-center">
+      <div className="mt-5 flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center">
         <ul className="w-full flex-1 space-y-1">
           {items.length === 0 && <li className="text-muted">Операций пока нет</li>}
           {items.map((x) => (
-            <li key={x.key} className="flex items-center gap-3 rounded-xl px-2 py-2 text-[15px]">
+            <li key={x.key} className="flex items-center gap-3 rounded-xl px-2 py-1.5 text-[15px]">
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: x.color }} />
               <span className="min-w-0 flex-1 truncate">{x.label}</span>
               <span className="text-sm text-muted">{total ? Math.round((x.value / total) * 100) : 0}%</span>
@@ -72,7 +96,7 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
             </li>
           ))}
         </ul>
-        <div className="relative size-[170px] shrink-0">
+        <div className="relative size-[210px] shrink-0 sm:size-[230px]">
           <svg viewBox="0 0 170 170" className="-rotate-90">
             <circle cx="85" cy="85" r={R} fill="none" stroke="var(--color-page)" strokeWidth="16" />
             {items.map((x) => {
@@ -97,11 +121,37 @@ export default function Spending({ txs }: { txs: Transaction[] }) {
           </svg>
           <div className="absolute inset-0 grid place-items-center text-center">
             <div>
-              <div className="text-lg font-bold">{rub(total)}</div>
+              <div className="text-2xl font-bold">{rub(total)}</div>
               <div className="text-sm text-muted">{tab === 'out' ? 'Траты' : 'Пополнения'}</div>
             </div>
           </div>
         </div>
+      </div>
+      {/* Последние операции занимают остаток карточки; на широком экране свой размер не влияет на высоту сетки */}
+      <div ref={box} className="min-h-0 flex-1 lg:[contain:size]">
+        {recent.length > 0 && fit > 0 && (
+          <div className="mt-4 border-t border-line pt-3">
+            <div data-head className="flex items-center justify-between">
+              <h4 className="font-bold">Последние операции</h4>
+              <button onClick={() => setHistory(true)} className="text-sm font-semibold text-brand hover:underline">Все</button>
+            </div>
+            <ul className="mt-1 divide-y divide-line">
+              {recent.slice(0, fit).map((t) => (
+                <li key={t.id} className="flex items-center gap-3 py-2.5 text-[15px]">
+                  <span
+                    className="size-2.5 shrink-0 rounded-full"
+                    style={{ background: t.flagged && !t.frozen ? 'var(--color-risk-high)' : t.direction === 'in' ? 'var(--color-brand)' : CATEGORIES[categoryOf(t)].color }}
+                  />
+                  <span className="min-w-0 flex-1 truncate font-medium">{t.counterparty}</span>
+                  <span className="shrink-0 text-sm text-muted">{formatDate(t.ts)}</span>
+                  <span className={`w-[96px] shrink-0 text-right font-semibold tabular-nums ${t.direction === 'in' ? 'text-risk-low' : ''} ${t.frozen ? 'text-muted line-through' : ''}`}>
+                    {signedRub(t)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
       {history && <OperationsModal txs={txs} onClose={() => setHistory(false)} />}
     </div>
