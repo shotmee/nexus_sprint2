@@ -32,6 +32,11 @@
   --color-brand-soft: #e8edff;
   --color-logo-a: #2b3cff;  /* градиент лого: ультрамарин → голубой */
   --color-logo-b: #2ec5ff;
+  /* мягкие цвета иллюстраций историй — для значков в ЛК */
+  --color-story-butter: #e3a336;
+  --color-story-coral: #ff7d6e;
+  --color-story-mint: #3fb884;
+  --color-story-sky: #4cb8e6;
   --color-lime: #c8f135;
   --color-coral: #ff6b5a;
   --color-sky: #3cc3f0;

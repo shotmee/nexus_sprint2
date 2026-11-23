@@ -621,7 +621,7 @@ export default function Cabinet() {
             ))}
 
             <button onClick={() => setModal({ kind: 'profile' })} className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-lime text-ink">
+              <span className="grid size-12 place-items-center rounded-2xl bg-story-butter/15 text-story-butter">
                 <Icon name="star" size={22} />
               </span>
               <div className="flex-1">
@@ -661,7 +661,7 @@ export default function Cabinet() {
             )}
 
             <button onClick={() => setModal({ kind: 'goals' })} className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5">
-              <span className="grid size-12 place-items-center rounded-2xl bg-sky/15 text-sky">
+              <span className="grid size-12 place-items-center rounded-2xl bg-story-sky/15 text-story-sky">
                 <Icon name="piggy" size={22} />
               </span>
               <div className="flex-1">
@@ -672,7 +672,7 @@ export default function Cabinet() {
                       <span className="text-muted">{rub(mainGoal.saved)} / {rub(mainGoal.target)}</span>
                     </div>
                     <div className="mt-2 h-2 overflow-hidden rounded-full bg-page">
-                      <div className="h-full rounded-full bg-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
+                      <div className="h-full rounded-full bg-story-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
                     </div>
                   </>
                 ) : (
@@ -697,9 +697,9 @@ export default function Cabinet() {
                 <button
                   key={t.title}
                   onClick={t.onClick}
-                  className={`card group flex min-h-[148px] flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 ${t.accent ? 'ring-2 ring-coral/30' : ''}`}
+                  className={`card group flex min-h-[148px] flex-col justify-between p-5 text-left transition hover:-translate-y-0.5 ${t.accent ? 'ring-2 ring-story-coral/25' : ''}`}
                 >
-                  <span className={`grid size-11 place-items-center rounded-2xl transition group-hover:scale-110 ${t.accent ? 'bg-coral text-white' : 'bg-brand-soft text-brand'}`}>
+                  <span className={`grid size-11 place-items-center rounded-2xl transition group-hover:scale-110 ${t.accent ? 'bg-story-coral/15 text-story-coral' : 'bg-brand-soft text-brand'}`}>
                     <Icon name={t.icon} size={21} />
                   </span>
                   <span>
@@ -714,7 +714,7 @@ export default function Cabinet() {
               onClick={() => setModal({ kind: 'shield', text: lastRecruiterMessage() })}
               className="card flex w-full items-center gap-4 p-5 text-left transition hover:-translate-y-0.5"
             >
-              <span className="grid size-11 place-items-center rounded-2xl bg-night text-lime">
+              <span className="grid size-11 place-items-center rounded-2xl bg-story-mint/15 text-story-mint">
                 <Icon name="shield" size={21} />
               </span>
               <span className="flex-1">
