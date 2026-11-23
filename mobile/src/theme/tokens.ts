@@ -2,8 +2,8 @@
 // Собственный стиль раздела: логотипы и фирменные цвета банков не используем.
 
 export const palette = {
-  brand: '#5b3df5',
-  brandDeep: '#4a2ee0',
+  brand: '#2b3cff', // синий из лого
+  brandDeep: '#1b25b5',
   violet: '#8b3df5',
   lime: '#c8f135',
   coral: '#ff6b5a',
@@ -29,7 +29,7 @@ export const light = {
   ok: '#137a55',
   bubble: '#dcf8c6',
   chat: '#eef1f5',
-  brandSoft: '#eeeaff',
+  brandSoft: '#e8edff',
   dangerSoft: '#fdecea',
   overlay: 'rgba(14, 15, 20, 0.45)',
   shadow: '#16171d',
@@ -49,20 +49,20 @@ export const dark: Colors = {
   ok: '#5bd6a0',
   bubble: '#1f4a37',
   chat: '#111218',
-  brandSoft: '#262046',
+  brandSoft: '#1a2350',
   dangerSoft: '#3a1d1f',
   overlay: 'rgba(0, 0, 0, 0.6)',
   shadow: '#000000',
 }
 
 export const gradients = {
-  brand: ['#5b3df5', '#8b3df5', '#ff5fa2'] as const,
-  logo: ['#5b3df5', '#ff5fa2'] as const,
+  brand: ['#1b25b5', '#2b3cff', '#2ec5ff'] as const, // «Глубокий»: как карта «Старт» на сайте
+  logo: ['#2b3cff', '#2ec5ff'] as const,
   nexus: ['#2b3cff', '#2ec5ff'] as const, // знак команды nexus «ультрамарин» — как иконка приложения
   danger: ['#f0443a', '#ff5fa2'] as const,
   good: ['#22b07d', '#3cc3f0'] as const,
   lime: ['#c8f135', '#3cc3f0'] as const,
-  night: ['#1e1650', '#5b3df5'] as const,
+  night: ['#0f1650', '#2b3cff'] as const,
 }
 
 // Градиент аватарки у каждого героя — как на сайте

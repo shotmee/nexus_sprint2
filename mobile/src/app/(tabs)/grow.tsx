@@ -3,7 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
 
-import { StoryArt, storyTheme } from '@/components/story-art'
+import { STORY_BG, STORY_INK, StoryArt } from '@/components/story-art'
 import { Section, TabScreen } from '@/components/tab-screen'
 import { Icon } from '@/components/ui/icon'
 import { Card, IconTile, Progress, SectionHeader } from '@/components/ui/kit'
@@ -75,20 +75,19 @@ export default function Grow() {
         <SectionHeader title="Истории" />
         <View style={styles.grid}>
           {LESSONS.map((l) => {
-            const t = storyTheme(l.id)
             const seen = done.has(`lesson:${l.id}`)
             return (
               <PressableScale key={l.id} onPress={() => router.push(`/story/${l.id}`)} style={styles.story}>
-                <LinearGradient colors={[t.from, t.to]} start={{ x: 0, y: 0 }} end={{ x: 0.7, y: 1 }} style={StyleSheet.absoluteFill} />
+                <View style={[StyleSheet.absoluteFill, { backgroundColor: STORY_BG }]} />
                 <View style={styles.storyArt}>
-                  <StoryArt id={l.id} uid="grid" size={130} />
+                  <StoryArt id={l.id} size={130} />
                 </View>
-                <LinearGradient colors={['transparent', 'rgba(0,0,0,0.65)']} style={styles.storyFade} />
+                <LinearGradient colors={['rgba(235,239,255,0)', STORY_BG]} locations={[0, 0.55]} style={styles.storyFade} />
                 <View style={styles.storyText}>
-                  <T variant="title" color="#fff" numberOfLines={2}>
+                  <T variant="title" color={STORY_INK} numberOfLines={2}>
                     {l.short}
                   </T>
-                  <T variant="caption" color="rgba(255,255,255,0.75)">
+                  <T variant="caption" color="rgba(35,42,102,0.65)">
                     {seen ? 'Пройдено' : `+${l.xp} XP`}
                   </T>
                 </View>

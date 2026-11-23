@@ -8,7 +8,7 @@ import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
 import { CatAvatar } from '@/components/cat-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
-import { StoryArt, storyTheme } from '@/components/story-art'
+import { STORY_BG, StoryArt } from '@/components/story-art'
 import { ThemeButton } from '@/components/theme-button'
 import { Icon } from '@/components/ui/icon'
 import { Button, Progress } from '@/components/ui/kit'
@@ -151,12 +151,11 @@ export default function Profile() {
       </T>
       {LESSONS.map((l) => {
         const seen = done.has(`lesson:${l.id}`)
-        const t = storyTheme(l.id)
         return (
           <PressableScale key={l.id} onPress={() => router.push(`/story/${l.id}`)} style={styles.story}>
             <View style={styles.thumb}>
-              <LinearGradient colors={[t.from, t.to]} style={StyleSheet.absoluteFill} />
-              <StoryArt id={l.id} uid="profile" size={52} />
+              <View style={[StyleSheet.absoluteFill, { backgroundColor: STORY_BG }]} />
+              <StoryArt id={l.id} size={52} />
             </View>
             <View style={{ flex: 1 }}>
               <T variant="title">{l.short}</T>

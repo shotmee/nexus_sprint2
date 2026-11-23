@@ -20,7 +20,7 @@ type Colors = readonly [string, string, ...string[]]
 
 /** Цвета карт: «Старт» — фирменный градиент, «Детский банк» — голубой, «Пушкинская» — оранжево-розовый */
 export const CARD_COLORS: Record<CardKind, Colors> = {
-  start: gradients.brand,
+  start: gradients.brand, // «Глубокий»: #1b25b5 → #2b3cff → #2ec5ff
   kids: ['#3cc3f0', '#5b3df5', '#ff9f43'],
   pushkin: ['#ff9f43', '#ff5fa2', '#8b3df5'],
 }

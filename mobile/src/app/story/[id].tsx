@@ -10,8 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 
 import * as bank from '@/bank'
-import { Glow } from '@/components/glow'
-import { StoryArt, storyTheme } from '@/components/story-art'
+import { STORY_BG, STORY_INK, StoryArt } from '@/components/story-art'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
@@ -56,7 +55,6 @@ export default function StoryViewer() {
   const isQuiz = !!story.quiz && ci === story.cards.length
   const isFinal = ci === slides - 1
   const auto = !isQuiz && !isFinal
-  const theme = storyTheme(story.id)
 
   const goStory = (k: number) => {
     if (k < 0) return
@@ -131,8 +129,7 @@ export default function StoryViewer() {
     <View style={styles.backdrop}>
       <GestureDetector gesture={pan}>
         <Animated.View style={[styles.sheet, sheetStyle]}>
-          <LinearGradient colors={[theme.from, theme.to]} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 1 }} style={StyleSheet.absoluteFill} />
-          <Glow color={theme.glow} size={520} opacity={0.6} style={styles.glow} />
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: STORY_BG }]} />
 
           <View style={[styles.top, { paddingTop: insets.top + 10 }]}>
             <View style={styles.bars}>
@@ -142,7 +139,7 @@ export default function StoryViewer() {
             </View>
             <View style={styles.topRow}>
               <View style={styles.tag}>
-                <T variant="small" color="#fff" style={{ fontFamily: fonts.semibold }}>
+                <T variant="small" color={STORY_INK} style={{ fontFamily: fonts.semibold }}>
                   {story.short} · +{story.xp} XP
                 </T>
               </View>
@@ -154,7 +151,7 @@ export default function StoryViewer() {
 
           <View style={styles.middle}>
             <Enter key={story.id} style={artStyle}>
-              <StoryArt id={story.id} uid="viewer" size={280} />
+              <StoryArt id={story.id} size={isQuiz || isFinal ? 170 : 280} />
             </Enter>
             {auto ? (
               <>
@@ -168,16 +165,16 @@ export default function StoryViewer() {
             {auto ? (
               <Enter>
                 <T style={styles.h}>{story.cards[ci].title}</T>
-                <T variant="body" color="rgba(255,255,255,0.86)" style={{ marginTop: 10, fontSize: 17, lineHeight: 25 }}>
+                <T variant="body" color="rgba(35,42,102,0.82)" style={{ marginTop: 10, fontSize: 17, lineHeight: 25 }}>
                   {story.cards[ci].text}
                 </T>
-                <Button kind="light" title="Дальше" onPress={next} style={{ marginTop: 22 }} />
+                <Button title="Дальше" onPress={next} style={{ marginTop: 22 }} />
               </Enter>
             ) : null}
 
             {isQuiz && story.quiz ? (
               <Enter>
-                <T variant="label" color="rgba(255,255,255,0.6)">
+                <T variant="label" color="rgba(35,42,102,0.6)">
                   Проверьте себя
                 </T>
                 <T style={[styles.h, { fontSize: 25, lineHeight: 30, marginTop: 4 }]}>{story.quiz.question}</T>
@@ -185,7 +182,7 @@ export default function StoryViewer() {
                   {story.quiz.options.map((o, k) => {
                     const right = k === story.quiz!.answer
                     const bg =
-                      answer === null ? 'rgba(255,255,255,0.13)' : right ? palette.riskLow : k === answer ? palette.riskHigh : 'rgba(255,255,255,0.07)'
+                      answer === null ? '#ffffff' : right ? palette.riskLow : k === answer ? palette.riskHigh : '#ffffff'
                     return (
                       <PressableScale
                         key={o}
@@ -198,7 +195,7 @@ export default function StoryViewer() {
                         }}
                         style={[styles.option, { backgroundColor: bg, opacity: answer !== null && !right && k !== answer ? 0.55 : 1 }]}
                       >
-                        <T variant="bodyStrong" color="#fff">
+                        <T variant="bodyStrong" color={answer !== null && (right || k === answer) ? '#fff' : STORY_INK}>
                           {o}
                         </T>
                       </PressableScale>
@@ -207,10 +204,10 @@ export default function StoryViewer() {
                 </View>
                 {answer !== null ? (
                   <Enter kind="fade">
-                    <T variant="body" color="rgba(255,255,255,0.82)" style={{ marginTop: 12 }}>
+                    <T variant="body" color="rgba(35,42,102,0.8)" style={{ marginTop: 12 }}>
                       {correct ? 'Верно.' : 'Не совсем — правильный ответ подсвечен зелёным.'}
                     </T>
-                    <Button kind="lime" title="Дальше" onPress={next} style={{ marginTop: 14 }} />
+                    <Button title="Дальше" onPress={next} style={{ marginTop: 14 }} />
                   </Enter>
                 ) : null}
               </Enter>
@@ -219,18 +216,18 @@ export default function StoryViewer() {
             {isFinal ? (
               <Enter style={{ alignItems: 'center' }}>
                 <View style={styles.star}>
-                  <Icon name="star" size={40} color="#16171d" strokeWidth={2.3} />
+                  <Icon name="star" size={40} color="#e3a336" strokeWidth={2.3} />
                 </View>
                 <T style={[styles.h, { textAlign: 'center', marginTop: 18 }]}>
                   {gained === null ? 'Считаем…' : already ? 'Уже пройдено' : `+${gained} XP`}
                 </T>
-                <T variant="body" color="rgba(255,255,255,0.78)" center style={{ marginTop: 6 }}>
+                <T variant="body" color="rgba(35,42,102,0.75)" center style={{ marginTop: 6 }}>
                   {already ? 'Очки за эту историю вы уже получили.' : 'История пройдена. Очки добавлены к вашему уровню.'}
                 </T>
                 <View style={{ gap: 8, marginTop: 20, alignSelf: 'stretch' }}>
                   {story.cta ? (
                     <Button
-                      kind="light"
+                      kind="outline"
                       title={story.cta.label}
                       onPress={() => {
                         const map: Record<string, string> = { open_sos: '/sos', open_shield: '/shield', open_quest: '/quest' }
@@ -241,9 +238,9 @@ export default function StoryViewer() {
                     />
                   ) : null}
                   {si < LESSONS.length - 1 ? (
-                    <Button kind="lime" title={`Следующая: ${LESSONS[si + 1].short}`} onPress={() => goStory(si + 1)} />
+                    <Button title={`Следующая: ${LESSONS[si + 1].short}`} onPress={() => goStory(si + 1)} />
                   ) : (
-                    <Button kind="lime" title="Готово" onPress={() => router.back()} />
+                    <Button title="Готово" onPress={() => router.back()} />
                   )}
                 </View>
               </Enter>
@@ -262,26 +259,26 @@ const styles = StyleSheet.create({
   glow: { position: 'absolute', top: -160, right: -200 },
   top: { paddingHorizontal: 16, zIndex: 3 },
   bars: { flexDirection: 'row', gap: 5 },
-  barTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(255,255,255,0.25)', overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 2, backgroundColor: '#fff' },
+  barTrack: { flex: 1, height: 3, borderRadius: 2, backgroundColor: 'rgba(35,42,102,0.15)', overflow: 'hidden' },
+  barFill: { height: '100%', borderRadius: 2, backgroundColor: '#2b3cff' },
   topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 },
-  tag: { backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
+  tag: { backgroundColor: 'rgba(255,255,255,0.85)', borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6 },
   close: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#fff', alignItems: 'center', justifyContent: 'center' },
   middle: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   zone: { position: 'absolute', top: 0, bottom: 0 },
   bottom: { paddingHorizontal: 24 },
-  h: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: '#fff' },
+  h: { fontFamily: fonts.extrabold, fontSize: 32, lineHeight: 36, letterSpacing: -0.6, color: '#232a66' },
   option: { borderRadius: 18, paddingHorizontal: 16, paddingVertical: 15 },
   star: {
     width: 84,
     height: 84,
     borderRadius: 28,
-    backgroundColor: palette.lime,
+    backgroundColor: 'rgba(227,163,54,0.18)',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: palette.lime,
-    shadowOpacity: 0.7,
-    shadowRadius: 40,
+    shadowColor: '#e3a336',
+    shadowOpacity: 0.25,
+    shadowRadius: 24,
     shadowOffset: { width: 0, height: 0 },
     elevation: 16,
   },
