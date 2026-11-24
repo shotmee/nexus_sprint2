@@ -552,10 +552,10 @@ export default function Cabinet() {
   const storiesDone = stories.filter((s) => done.has(`lesson:${s.id}`)).length
 
   const tiles = [
-    { icon: 'plus', title: 'Пополнить', sub: 'От родителей или другого человека', onClick: () => setModal({ kind: 'topup' }) },
-    { icon: 'send', title: 'Перевести', sub: 'Своим или по номеру телефона', onClick: () => setModal({ kind: 'transfer' }) },
-    { icon: 'bag', title: 'Оплатить', sub: 'Одежда, еда, кино, подписки', onClick: () => setModal({ kind: 'pay' }) },
-    { icon: 'lifebuoy', title: 'Я влип — что делать?', sub: 'Безопасный выход: план по шагам', onClick: () => setModal({ kind: 'sos' }), accent: true },
+    { icon: 'plus', title: 'Пополнить', sub: 'От родителей или друга', onClick: () => setModal({ kind: 'topup' }) },
+    { icon: 'send', title: 'Перевести', sub: 'Своим или по номеру', onClick: () => setModal({ kind: 'transfer' }) },
+    { icon: 'bag', title: 'Оплатить', sub: 'Одежда, еда, кино', onClick: () => setModal({ kind: 'pay' }) },
+    { icon: 'lifebuoy', title: 'Я влип — что делать?', sub: 'Безопасный выход, шаги', onClick: () => setModal({ kind: 'sos' }), accent: true },
   ]
   // Карты героя: основная крупно, остальные полосой под ней (у Льва после «Открыть карту „Старт“» — ещё «Пушкинская»)
   const [mainCard, ...moreCards] = heroCards(persona)
@@ -657,16 +657,17 @@ export default function Cabinet() {
                 key={t.title}
                 data-tour={t.accent ? 'sos' : undefined}
                 onClick={t.onClick}
-                className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
+                className={`group flex items-center gap-2 rounded-[22px] border px-3 py-3.5 text-left sm:gap-3 sm:px-4 sm:py-4 backdrop-blur transition hover:-translate-y-0.5 ${
                   t.accent ? 'glow-danger border-[#ff3b3b] bg-story-coral/85 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
                 }`}
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110">
+                <span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110 sm:size-10">
                   <Icon name={t.icon} size={19} />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold leading-tight">{t.title}</span>
-                  <span className="block truncate text-[12px] text-white/75">{t.sub}</span>
+                {/* @container: подпись показываем, только если кнопке хватает ширины; без обрезки «…» */}
+                <span className="@container min-w-0 flex-1">
+                  <span className="block break-words text-[14px] font-bold leading-tight sm:text-[15px]">{t.title}</span>
+                  <span className="mt-0.5 hidden text-[12px] leading-snug text-white/80 @[8.5rem]:block">{t.sub}</span>
                 </span>
               </button>
             ))}
