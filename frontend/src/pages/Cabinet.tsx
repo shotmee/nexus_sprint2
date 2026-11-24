@@ -102,7 +102,8 @@ export default function Cabinet() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
   const [scenario, setScenario] = useState<DemoState | null>(null)
-  const [nudge, setNudge] = useState<Nudge | null>(null)
+  // Реплика Снежи и вопрос к ней помнят, для какого героя они: при смене героя чужие не показываем
+  const [nudge, setNudge] = useState<(Nudge & { pid: string }) | null>(null)
   const [assistantRun, setAssistantRun] = useState(0)
   const [toast, setToast] = useState<string | null>(null)
   const [stories, setStories] = useState<Lesson[]>([])
@@ -112,7 +113,7 @@ export default function Cabinet() {
   const avatarSeen = useRef<{ personaId: string; unlocked: string[] } | null>(null) // что уже было открыто — для «новый предмет»
   const seenFlagged = useRef<Set<string> | null>(null)
   const [quest, setQuest] = useState<Quest | null>(null)
-  const [ask, setAsk] = useState<Ask | null>(null)
+  const [ask, setAsk] = useState<(Ask & { pid: string }) | null>(null)
   // ---- проигрывание сценария ----
   const [popup, setPopup] = useState<ScenarioPopup | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
@@ -152,8 +153,8 @@ export default function Cabinet() {
   }, [personaId, doneKey, progress.xp])
 
   const say = useCallback((text: string, suggestions?: string[]) => {
-    setNudge({ id: Date.now() + Math.random(), text, suggestions })
-  }, [])
+    setNudge({ id: Date.now() + Math.random(), text, suggestions, pid: personaId })
+  }, [personaId])
 
   const notify = (text: string) => {
     setToast(text)
@@ -468,7 +469,7 @@ export default function Cabinet() {
     },
     askBit: (question: string) => {
       closePopup()
-      setAsk({ id: Date.now(), text: question })
+      setAsk({ id: Date.now(), text: question, pid: personaId })
     },
     openLesson: () => {
       setPopup(null)
@@ -976,7 +977,17 @@ export default function Cabinet() {
         </div>
       )}
 
-      <Assistant key={`${personaId}-${assistantRun}`} personaId={personaId} personaName={persona.name} nudge={nudge} ask={ask} onAction={onAssistantAction} shifted={Boolean(scenario)} />
+      {persona.id === personaId && (
+        <Assistant
+          key={`${personaId}-${assistantRun}`}
+          personaId={personaId}
+          personaName={persona.name}
+          nudge={nudge?.pid === personaId ? nudge : null}
+          ask={ask?.pid === personaId ? ask : null}
+          onAction={onAssistantAction}
+          shifted={Boolean(scenario)}
+        />
+      )}
     </div>
   )
 }
