@@ -762,7 +762,7 @@ export default function Cabinet() {
                     <div className="h-full rounded-full bg-story-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="text-sm opacity-70">{rub(mainGoal.saved)} из {rub(mainGoal.target)}</span>
+                    <span className="text-sm opacity-70">{rub(mainGoal.saved)} из {rub(mainGoal.target)} · {String(mainGoal.rate).replace('.', ',')}% годовых</span>
                     <span className="btn-primary inline-flex px-4 py-2 text-sm">Пополнить копилку</span>
                   </div>
                 </>
@@ -783,7 +783,7 @@ export default function Cabinet() {
         </div>
       </main>
 
-      {tourAsk && !tourOn && (
+      {tourAsk && !tourOn && !modal && !story && !designOpen && !scenario && (
         <div className="animate-rise fixed bottom-6 left-1/2 z-[65] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-3xl bg-surface p-4 text-ink" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Icon name="help" size={21} /></span>
           <div className="min-w-0 flex-1">

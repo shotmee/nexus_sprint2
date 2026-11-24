@@ -20,6 +20,7 @@ from app.schemas import (
     PushkinActivateResponse,
 )
 from app.security import access
+from app.services import deposits
 from app.services.bank import bank
 from app.services.demo import engine
 
@@ -66,9 +67,22 @@ def goals(persona_id: PathId, request: Request):
 @router.post("/goals", response_model=Goal)
 def create_goal(req: GoalCreate, request: Request):
     _check(req.persona_id, request)
-    goal = Goal(id=uuid.uuid4().hex[:6], title=req.title, target=req.target)
+    try:
+        rate = deposits.rate_for(req.kind, req.term_months)
+    except ValueError as e:
+        raise HTTPException(422, str(e)) from e
+    goal = Goal(
+        id=uuid.uuid4().hex[:6], title=req.title, target=req.target,
+        kind=req.kind, rate=rate, term_months=req.term_months if req.kind == "term" else None,
+    )
     bank.get(req.persona_id).goals.append(goal)
     return goal
+
+
+@router.get("/goals-products", response_model=dict)
+def goal_products():
+    """Виды копилки и ставки — для окна «Новая цель». Не персональные данные."""
+    return deposits.products()
 
 
 @router.post("/goals/{goal_id}/deposit", response_model=GoalResponse)
@@ -90,6 +104,24 @@ def deposit(goal_id: PathId, req: GoalDeposit, request: Request):
         msg += f" · +{gained} XP"
     engine.publish_for_persona(req.persona_id)
     return GoalResponse(goal=goal, balance=account.balance, message=msg)
+
+
+@router.post("/goals/{goal_id}/withdraw", response_model=GoalResponse)
+def withdraw(goal_id: PathId, req: GoalDeposit, request: Request):
+    """Снять деньги с копилки на карту. Со вклада на срок до конца срока снять нельзя."""
+    _check(req.persona_id, request)
+    account = bank.get(req.persona_id)
+    goal = next((g for g in account.goals if g.id == goal_id), None)
+    if not goal:
+        raise HTTPException(404, "Нет такой цели")
+    if goal.kind == "term":
+        raise HTTPException(409, f"Деньги лежат на вкладе {goal.term_months} мес. и вернутся на карту в конце срока")
+    if req.amount > goal.saved:
+        raise HTTPException(422, "В копилке меньше денег")
+    goal.saved -= req.amount
+    account.persona.balance += req.amount
+    engine.publish_for_persona(req.persona_id)
+    return GoalResponse(goal=goal, balance=account.balance, message=f"Со счёта копилки «{goal.title}» снято {_rub(req.amount)}")
 
 
 # ---------- Мост «Детский банк» → «Старт» ----------

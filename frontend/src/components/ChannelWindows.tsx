@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { api } from '../api/client'
-import type { Goal, ScenarioPopup } from '../api/types'
+import type { Goal, GoalProducts, ScenarioPopup } from '../api/types'
 import { rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
@@ -19,8 +19,17 @@ function Title({ icon, children }: { icon: string; children: React.ReactNode }) 
   )
 }
 
+/** Ожидаемый доход по простой ставке: для вклада на срок — за срок, для свободной копилки — за год */
+export function goalIncome(goal: Goal): { amount: number; label: string } {
+  const months = goal.kind === 'term' ? goal.term_months ?? 12 : 12
+  return { amount: (goal.saved * goal.rate * months) / 1200, label: goal.kind === 'term' ? `за ${months} мес` : 'за год' }
+}
+
+const fmtRate = (x: number) => `${String(x).replace('.', ',')}%`
+
 function GoalRow({ goal }: { goal: Goal }) {
   const pct = Math.min(100, Math.round((goal.saved / goal.target) * 100))
+  const inc = goalIncome(goal)
   return (
     <div className="rounded-2xl bg-page p-3.5">
       <div className="flex justify-between text-[15px]">
@@ -29,6 +38,12 @@ function GoalRow({ goal }: { goal: Goal }) {
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface">
         <div className="h-full rounded-full bg-sky transition-all duration-700" style={{ width: `${pct}%` }} />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-[13px] text-muted">
+        <span>
+          {goal.kind === 'term' ? `Вклад на ${goal.term_months} мес.` : 'Свободная копилка'} · {fmtRate(goal.rate)} годовых
+        </span>
+        {goal.saved > 0 && <span className="font-semibold text-ok">+{rub(inc.amount)} {inc.label}</span>}
       </div>
     </div>
   )
@@ -178,49 +193,111 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
 }) {
   const [title, setTitle] = useState('')
   const [target, setTarget] = useState('')
+  const [products, setProducts] = useState<GoalProducts | null>(null)
+  const [kind, setKind] = useState<'flex' | 'term'>('flex')
+  const [months, setMonths] = useState(6)
+  useEffect(() => {
+    api.goalProducts().then(setProducts).catch(() => null)
+  }, [])
 
-  const put = async (g: Goal, amount: number) => {
+  const run = async (fn: () => Promise<{ message: string }>) => {
     try {
-      const r = await api.depositGoal(personaId, g.id, amount)
-      notify(r.message)
+      notify((await fn()).message)
+      await onChanged()
+    } catch (e) {
+      notify((e as Error).message)
+    }
+  }
+  const put = (g: Goal, amount: number) => run(() => api.depositGoal(personaId, g.id, amount))
+  const take = (g: Goal, amount: number) => run(() => api.withdrawGoal(personaId, g.id, amount))
+
+  const create = async () => {
+    if (!title.trim() || !(Number(target) > 0)) return
+    try {
+      await api.createGoal(personaId, title.trim(), Number(target), kind, kind === 'term' ? months : undefined)
+      setTitle('')
+      setTarget('')
       await onChanged()
     } catch (e) {
       notify((e as Error).message)
     }
   }
 
-  const create = async () => {
-    if (!title.trim() || !(Number(target) > 0)) return
-    await api.createGoal(personaId, title.trim(), Number(target))
-    setTitle('')
-    setTarget('')
-    await onChanged()
-  }
+  const flexRate = products?.flex.rate ?? 8.3
+  const termRate = products?.term.find((t) => t.months === months)?.rate ?? 12.9
+  const maxTerm = Math.max(...(products?.term.map((t) => t.rate) ?? [12.9]))
+  const sample = Number(target) > 0 ? Number(target) : 10000
+  const preview = kind === 'flex' ? { v: (sample * flexRate) / 100, label: 'за год' } : { v: (sample * termRate * months) / 1200, label: `за ${months} мес` }
 
   return (
-    <Modal onClose={onClose} title={<Title icon="piggy">Цели и копилка</Title>}>
+    <Modal onClose={onClose} title={<Title icon="piggy">Копилка</Title>}>
       <div className="space-y-3">
         {goals.length === 0 && <p className="text-muted">Пока нет целей — заведите первую.</p>}
         {goals.map((g) => (
           <div key={g.id}>
             <GoalRow goal={g} />
-            <div className="mt-2 flex gap-2">
+            <div className="mt-2 flex flex-wrap gap-2">
               {[100, 500, 1000].map((a) => (
                 <button key={a} className="chip bg-brand-soft text-brand hover:brightness-95" onClick={() => put(g, a)}>
                   +{rub(a)}
                 </button>
               ))}
+              {g.kind === 'flex' && g.saved > 0 && (
+                <button className="chip border border-line text-ink hover:bg-page" onClick={() => take(g, Math.min(500, g.saved))}>
+                  Снять {rub(Math.min(500, g.saved))}
+                </button>
+              )}
+              {g.kind === 'term' && <span className="chip text-muted">Деньги вернутся на карту в конце срока</span>}
             </div>
           </div>
         ))}
       </div>
+
       <div className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Новая цель</div>
       <div className="mt-2 grid grid-cols-[1fr_120px] gap-2">
         <input className="field" placeholder="На что копим?" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className="field" placeholder="Сумма" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value.replace(/\D/g, ''))} />
       </div>
+
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        {([
+          ['flex', 'Свободная копилка', `${fmtRate(flexRate)} годовых`, 'Снимайте деньги в любой момент'],
+          ['term', 'Вклад на срок', `до ${fmtRate(maxTerm)} годовых`, 'Деньги лежат до конца срока — ставка выше'],
+        ] as const).map(([k, name, rate, hint]) => (
+          <button
+            key={k}
+            onClick={() => setKind(k)}
+            aria-pressed={kind === k}
+            className={`rounded-2xl border-2 p-3.5 text-left transition ${kind === k ? 'border-brand bg-brand-soft' : 'border-line hover:bg-page'}`}
+          >
+            <div className="font-bold">{name}</div>
+            <div className="text-[18px] font-extrabold text-brand">{rate}</div>
+            <div className="mt-0.5 text-[13px] leading-snug text-muted">{hint}</div>
+          </button>
+        ))}
+      </div>
+      {kind === 'term' && (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">Срок:</span>
+          {(products?.term ?? [{ months: 3, rate: 12.6 }, { months: 6, rate: 12.9 }, { months: 12, rate: 12.7 }]).map((t) => (
+            <button
+              key={t.months}
+              onClick={() => setMonths(t.months)}
+              aria-pressed={months === t.months}
+              className={`chip border ${months === t.months ? 'border-brand bg-brand-soft text-brand' : 'border-line hover:bg-page'}`}
+            >
+              {t.months} мес. · {fmtRate(t.rate)}
+            </button>
+          ))}
+        </div>
+      )}
+      <p className="mt-3 text-sm text-muted">
+        С {rub(sample)} получится примерно <b className="text-ok">+{rub(preview.v)}</b> {preview.label}. Расчёт условный, по простой ставке, деньги демо.
+      </p>
       <button className="btn-primary mt-3 w-full" onClick={create}>Добавить цель</button>
-      <p className="mt-3 text-xs text-muted">В ВТБ копилка — накопительный счёт для 14–25 лет с ежедневными процентами.</p>
+      <p className="mt-3 text-xs text-muted">
+        Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). Вклад подростка 14–17 лет в банке оформляют с согласия родителя.
+      </p>
     </Modal>
   )
 }

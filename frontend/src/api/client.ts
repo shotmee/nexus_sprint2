@@ -5,6 +5,7 @@ import type {
   AvatarState,
   DemoState,
   Goal,
+  GoalProducts,
   LegalItem,
   Lesson,
   LiveRisk,
@@ -133,8 +134,11 @@ export const api = {
     request<AvatarState>('/api/avatar', { method: 'PUT', body: JSON.stringify({ persona_id: personaId, selected }) }),
 
   goals: (personaId: string) => request<Goal[]>(`/api/goals/${personaId}`),
-  createGoal: (personaId: string, title: string, target: number) =>
-    post<Goal>('/api/goals', { persona_id: personaId, title, target }),
+  goalProducts: () => request<GoalProducts>('/api/goals-products'),
+  createGoal: (personaId: string, title: string, target: number, kind: 'flex' | 'term' = 'flex', termMonths?: number) =>
+    post<Goal>('/api/goals', { persona_id: personaId, title, target, kind, term_months: termMonths ?? null }),
+  withdrawGoal: (personaId: string, goalId: string, amount: number) =>
+    post<{ goal: Goal; balance: number; message: string }>(`/api/goals/${goalId}/withdraw`, { persona_id: personaId, amount }),
   depositGoal: (personaId: string, goalId: string, amount: number) =>
     post<{ goal: Goal; balance: number; message: string }>(`/api/goals/${goalId}/deposit`, { persona_id: personaId, amount }),
   bridge: (personaId: string, parentConsent: boolean) =>
