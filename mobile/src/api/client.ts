@@ -239,7 +239,10 @@ export const api = {
     post<ServerProgress>('/api/progress', { persona_id: id, ...body }),
 
   goals: (id: string) => get<Goal[]>(`/api/goals/${id}`),
-  createGoal: (id: string, title: string, target: number) => post<Goal>('/api/goals', { persona_id: id, title, target }),
+  createGoal: (id: string, title: string, target: number, kind: 'flex' | 'term' = 'flex', termMonths?: number) =>
+    post<Goal>('/api/goals', { persona_id: id, title, target, kind, term_months: termMonths ?? null }),
+  withdrawGoal: (id: string, goalId: string, amount: number) =>
+    post<GoalDepositResponse>(`/api/goals/${goalId}/withdraw`, { persona_id: id, amount }),
   depositGoal: (id: string, goalId: string, amount: number) =>
     post<GoalDepositResponse>(`/api/goals/${goalId}/deposit`, { persona_id: id, amount }),
   bridge: (id: string, parentConsent: boolean) =>

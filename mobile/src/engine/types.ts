@@ -19,6 +19,9 @@ export interface Goal {
   title: string
   target: number
   saved: number
+  kind?: 'flex' | 'term' // нет у старых целей — считаются свободной копилкой
+  rate?: number // % годовых
+  term_months?: number | null
 }
 
 export interface Transaction {

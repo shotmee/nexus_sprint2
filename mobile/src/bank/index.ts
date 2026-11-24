@@ -8,6 +8,7 @@ import { api, ApiError } from '@/api/client'
 import { reply } from '@/engine/assistant'
 import { suspiciousIncoming } from '@/engine/bank'
 import { QUEST } from '@/engine/content'
+import type { DepositKind } from '@/engine/deposits'
 import { liveRisk as localLiveRisk } from '@/engine/risk'
 import * as svc from '@/engine/services'
 import type { Account, AssistantReply, Goal, Lesson, LiveRisk, OperationResult, TransferResult } from '@/engine/types'
@@ -157,9 +158,14 @@ export async function awardAction(action: string): Promise<number> {
 }
 
 // ---------- Копилка ----------
-export async function createGoal(title: string, target: number): Promise<Goal> {
-  if (!isStand()) return local((acc) => svc.createGoal(acc, title, target))
-  return (await remote((id) => api.createGoal(id, title, target))).r
+export async function createGoal(title: string, target: number, kind: DepositKind = 'flex', termMonths?: number): Promise<Goal> {
+  if (!isStand()) return local((acc) => svc.createGoal(acc, title, target, kind, termMonths))
+  return (await remote((id) => api.createGoal(id, title, target, kind, termMonths))).r
+}
+
+export async function withdraw(goalId: string, amount: number): Promise<{ message: string }> {
+  if (!isStand()) return local((acc) => svc.withdraw(acc, goalId, amount))
+  return { message: (await remote((id) => api.withdrawGoal(id, goalId, amount))).r.message }
 }
 
 export async function deposit(goalId: string, amount: number): Promise<{ message: string; gained: number }> {
