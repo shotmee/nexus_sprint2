@@ -1,6 +1,10 @@
 """Слои аватара из рендеров команды: тело по оттенку кожи, глаза, причёски в разных цветах, одежда.
 
-    python docs/brand/avatar/build_avatar.py [папка_с_рендерами]     # по умолчанию ../avatars рядом с репозиторием
+    <python с torch> docs/brand/avatar/segment_avatars.py              # 1) разметка моделью: волосы и одежда → avatars/_masks
+    python docs/brand/avatar/build_avatar.py [папка_с_рендерами]     # 2) слои; по умолчанию ../avatars рядом с репозиторием
+
+Причёски и одежда вырезаются по разметке модели (segment_avatars.py): сплошные, без дыр, кремовое не путается с кожей.
+Нет разметки — запасной путь по разнице с базой (ниже), он грубее: дыры у висков, пятна на светлой одежде.
 
 Исходники (не в репозитории, 2048×2048, белый фон) — `avatars/female|male/`: base_<пол>.jpg (лысая фигура в майке
 и шортах), <пол>_hair1…4 (база + причёска), <пол>_outfit1…4 (база + одежда), <пол>_skintone1…4 (база в другом
@@ -178,21 +182,72 @@ def face_zone() -> np.ndarray:
     return np.clip((1.15 - e) / 0.3, 0, 1).astype(np.float32)  # 1 внутри, мягкий край
 
 
-def align_to_base(var: np.ndarray, base: np.ndarray) -> np.ndarray:
-    """Если Gemini сдвинул голову (как у кудрей парня), подвинуть вариант по глазам, носу и рту базы."""
+def head_shift(var: np.ndarray, base: np.ndarray) -> tuple[int, int] | None:
+    """Если Gemini сдвинул голову (как у кудрей парня) — на сколько: по глазам, носу и рту базы."""
     gb = cv2.cvtColor(base, cv2.COLOR_RGB2GRAY)
     gv = cv2.cvtColor(var, cv2.COLOR_RGB2GRAY)
-    tpl = gb[340:500, 880:1170]
-    r = cv2.matchTemplate(gv[260:580, 800:1250], tpl, cv2.TM_CCOEFF_NORMED)
+    r = cv2.matchTemplate(gv[260:580, 800:1250], gb[340:500, 880:1170], cv2.TM_CCOEFF_NORMED)
     _, score, _, (lx, ly) = cv2.minMaxLoc(r)
     dx, dy = lx + 800 - 880, ly + 260 - 340
     if score < 0.9 or (abs(dx) < 3 and abs(dy) < 3):
-        return var
+        return None
     print(f"  голова сдвинута на ({dx:+d}, {dy:+d}) — выравниваю по базе")
-    m = np.float32([[1, 0, -dx], [0, 1, -dy]])
-    moved = cv2.warpAffine(var, m, (2048, 2048), borderValue=(255, 255, 255))
-    moved[NECK_Y:] = base[NECK_Y:]  # двигаем только голову: тело у варианта и так на месте
+    return dx, dy
+
+
+def move_head(arr: np.ndarray, shift: tuple[int, int] | None, below: np.ndarray | float) -> np.ndarray:
+    """Сдвинуть голову на место базы; ниже шеи — как у базы (тело у варианта и так на месте)."""
+    if shift is None:
+        return arr
+    m = np.float32([[1, 0, -shift[0]], [0, 1, -shift[1]]])
+    moved = cv2.warpAffine(arr, m, (2048, 2048), borderValue=(255, 255, 255) if arr.ndim == 3 else 0)
+    moved[NECK_Y:] = below[NECK_Y:] if isinstance(below, np.ndarray) else below
     return moved
+
+
+def seg(stem: str, part: str) -> np.ndarray | None:
+    """Разметка модели (segment_avatars.py): вероятность «волосы» или «одежда», 0–1. Нет файла — None."""
+    f = SRC / "_masks" / f"{stem}_{part}.png"
+    return np.asarray(Image.open(f), np.float32) / 255 if f.exists() else None
+
+
+def seg_layer(var: np.ndarray, prob: np.ndarray, base_fig: np.ndarray, y0: int, y1: int) -> np.ndarray:
+    """Альфа слоя по разметке: внутри — сплошная (модель местами уверена лишь на 0,5–0,7, мягкая альфа дала бы
+    полупрозрачные пятна), мягкость — только на краю; снаружи силуэта базы — фигура варианта там, где модель видит
+    этот класс (пряди и края одежды на фоне)."""
+    hard = ndimage.binary_closing(prob > 0.3, iterations=3)
+    hard = fill_small_holes(hard.astype(np.float32), 15000) > 0.5
+    core = cv2.GaussianBlur(hard.astype(np.float32), (0, 0), 1.2)
+    near = ndimage.binary_dilation(hard, iterations=6)
+    a = np.where(base_fig > 0.5, core, figure_alpha(var) * near)
+    a[:y0] = 0
+    a[y1:] = 0
+    return a.astype(np.float32)
+
+
+def stubble_cap(var: np.ndarray, base: np.ndarray, base_fig: np.ndarray) -> np.ndarray:
+    """Очень короткая стрижка («ёжик»): модель видит её плохо, а светлая макушка почти не отличается от лысой базы.
+    Линия роста волос — нижняя граница места, где вариант отличается от базы; щетина — вся голова выше неё."""
+    lb = to_lab(cv2.GaussianBlur(base, (0, 0), 3))
+    lv = to_lab(cv2.GaussianBlur(var, (0, 0), 3))
+    m = np.sqrt(((lv - lb) ** 2).sum(-1)) > 6
+    m[430:] = False
+    m = ndimage.binary_opening(m, iterations=3)
+    lab, n = ndimage.label(m)
+    if not n:
+        return np.zeros(base_fig.shape, np.float32)
+    m = lab == 1 + np.argmax(ndimage.sum(m, lab, range(1, n + 1)))
+    m = ndimage.binary_fill_holes(ndimage.binary_closing(m, iterations=8))
+    cols = np.where(m.any(0))[0]
+    bottom = np.array([np.where(m[:, x])[0].max() for x in cols], float)
+    head = np.where((base_fig[100:430] > 0.5).any(0))[0]  # вся ширина головы; за краями найденного — как у края
+    line = ndimage.uniform_filter1d(ndimage.median_filter(np.interp(head, cols, bottom), 41), 31)
+    cap = np.zeros(base_fig.shape, bool)
+    for x, y in zip(head, line):
+        cap[: int(y) + 1, x] = True
+    cap &= base_fig > 0.5
+    cap = ndimage.binary_opening(cap, iterations=2)
+    return cv2.GaussianBlur(cap.astype(np.float32), (0, 0), 2.0)
 
 
 def iris_mask(base: np.ndarray) -> np.ndarray:
@@ -292,6 +347,12 @@ for g in ("female", "male"):
     base = load_g(g, "base_{g}")
     base_fig = figure_alpha(base)
     skin = skin_centers(base)
+    # уши базы: выступы силуэта по бокам головы на высоте глаз — шире черепа, измеренного над ушами
+    skull = np.where(base_fig[250] > 0.5)[0]
+    ears = np.zeros(base_fig.shape, bool)
+    ears[300:500] = base_fig[300:500] > 0.5
+    ears[:, skull.min() + 6: skull.max() - 6] = False
+    ears = ndimage.binary_dilation(ears, iterations=4)
     # майка и шорты базы: почти белое бесцветное ниже шеи внутри фигуры
     base_cloth = ndimage.binary_dilation(near_white(base, NECK_Y + 20) & (base_fig > 0.5), iterations=3).astype(np.float32)
     for code, pat in SKINS.items():
@@ -305,24 +366,43 @@ for g in ("female", "male"):
         save(f"{p}_eyes_{code}", img[y0:y1, x0:x1].astype(np.float32), iris[y0:y1, x0:x1], (x0, y0))
     for i in range(1, 5):
         out = load_g(g, f"{{g}}_outfit{i}")
-        a = diff_layer(out, base, base_fig, NECK_Y, 2048, thr=26)
-        # поверх майки и шорт базы всё в варианте — одежда (кремовый свитер на белой майке «не отличается» от базы)
-        a = np.maximum(a, base_cloth * figure_alpha(out))
-        a = fill_small_holes(a, 40000, 1150)
+        prob = seg(f"{g}_outfit{i}", "cloth")
+        if prob is not None:  # разметка моделью — сплошная вещь без дыр, кремовое не путается с кожей
+            a = fill_small_holes(seg_layer(out, prob, base_fig, NECK_Y - 40, 2048), 40000, 1150)
+        else:  # запасной путь — разница с базой
+            a = diff_layer(out, base, base_fig, NECK_Y, 2048, thr=26)
+            # поверх майки и шорт базы всё в варианте — одежда (кремовый свитер на белой майке «не отличается» от базы)
+            a = np.maximum(a, base_cloth * figure_alpha(out))
+            a = fill_small_holes(a, 40000, 1150)
         # дырки рваных джинсов: там кожа базы — делаем прозрачными, сквозь них видно тело выбранного оттенка
         a = np.where(same_skin(out, base, skin, 1150, 2048, max_dl=12) & (base_fig > 0.5), 0, a)
         a = cv2.GaussianBlur(a, (0, 0), 0.7)
         save(f"{p}_outfit{i}", decontaminate(out, a), a)
-        hair = align_to_base(load_g(g, f"{{g}}_hair{i}"), base)
-        a = diff_layer(hair, base, base_fig, 0, HAIR_MAX_Y, thr=30)
-        a = fill_small_holes(a, 15000)
-        a = keep_attached_to_head(a)
-        # лицо от бровей до подбородка — кожа базы (только внутри силуэта базы: за челюстью волосы остаются)
-        a *= 1 - face * (base_fig > 0.5)
-        # кожа у висков и на линии роста волос — не причёска; майка под длинными волосами — тоже
-        a = np.where(same_skin(hair, base, skin, 250, 700) & (base_fig > 0.5), 0, a)
-        a = np.where(near_white(hair, NECK_Y - 30), 0, a)
-        a = keep_attached_to_head(a)
+        hair = load_g(g, f"{{g}}_hair{i}")
+        shift = head_shift(hair, base)
+        hair = move_head(hair, shift, base)
+        prob = seg(f"{g}_hair{i}", "hair")
+        if prob is not None:  # разметка моделью: волосы отдельно от лица и майки, без дыр у висков
+            prob = move_head(prob, shift, 0.0)
+            a = fill_small_holes(seg_layer(hair, prob, base_fig, 0, HAIR_MAX_Y), 15000)
+            if (prob > 0.5).sum() < 60000:  # «ёжик»: волос почти не видно — щетина по линии роста волос
+                a = np.maximum(a, stubble_cap(hair, base, base_fig))
+            # уши: модель иногда относит их к причёске, «шапка» щетины задевает их верх. В зоне ушей оставляем
+            # только то, что заметно отличается от базы, — волосы поверх уха остаются, открытое ухо — нет
+            d = np.abs(cv2.GaussianBlur(hair.astype(np.float32), (0, 0), 1.6) - cv2.GaussianBlur(base.astype(np.float32), (0, 0), 1.6)).max(-1)
+            a = np.where(ears & (d < 35), 0, a)
+            a = np.where(near_white(hair, NECK_Y - 30) & (prob < 0.6), 0, a)
+            a = keep_attached_to_head(a)
+        else:  # запасной путь — разница с базой и правила про лицо и кожу
+            a = diff_layer(hair, base, base_fig, 0, HAIR_MAX_Y, thr=30)
+            a = fill_small_holes(a, 15000)
+            a = keep_attached_to_head(a)
+            # лицо от бровей до подбородка — кожа базы (только внутри силуэта базы: за челюстью волосы остаются)
+            a *= 1 - face * (base_fig > 0.5)
+            # кожа у висков и на линии роста волос — не причёска; майка под длинными волосами — тоже
+            a = np.where(same_skin(hair, base, skin, 250, 700) & (base_fig > 0.5), 0, a)
+            a = np.where(near_white(hair, NECK_Y - 30), 0, a)
+            a = keep_attached_to_head(a)
         a = cv2.GaussianBlur(a, (0, 0), 0.7)
         y0, x0, y1, x1 = bbox(a)
         a_c = a[y0:y1, x0:x1]
