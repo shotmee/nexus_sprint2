@@ -296,7 +296,7 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
       </p>
       <button className="btn-primary mt-3 w-full" onClick={create}>Добавить цель</button>
       <p className="mt-3 text-xs text-muted">
-        Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). Вклад подростка 14–17 лет в банке оформляют с согласия родителя.
+        Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). С 14 лет вклад можно открыть самостоятельно, по паспорту.
       </p>
     </Modal>
   )

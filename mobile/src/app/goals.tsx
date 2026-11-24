@@ -172,7 +172,7 @@ export default function Goals() {
       </T>
       <Button title="Добавить цель" icon="plus" onPress={create} disabled={!title.trim() || !(Number(target) > 0)} style={{ marginTop: 10 }} />
       <T variant="caption" muted style={{ marginTop: 12 }}>
-        Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). Вклад подростка 14–17 лет в банке оформляют с согласия родителя.
+        Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). С 14 лет вклад можно открыть самостоятельно, по паспорту.
       </T>
     </SheetScreen>
   )
