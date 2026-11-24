@@ -53,3 +53,21 @@ def test_term_goal_cannot_be_withdrawn_early():
     client.post(f"/api/goals/{g['id']}/deposit", json={"persona_id": "katya", "amount": 100})
     r = client.post(f"/api/goals/{g['id']}/withdraw", json={"persona_id": "katya", "amount": 50})
     assert r.status_code == 409
+
+
+def test_withdraw_waits_for_parent_confirmation():
+    g = _create(parent_confirm=True).json()
+    assert g["parent_confirm"] is True
+    client.post(f"/api/goals/{g['id']}/deposit", json={"persona_id": "katya", "amount": 400})
+    before = client.get("/api/personas/katya").json()["balance"]
+    r = client.post(f"/api/goals/{g['id']}/withdraw", json={"persona_id": "katya", "amount": 300})
+    assert r.status_code == 200 and r.json()["goal"]["pending_withdraw"] == 300 and r.json()["goal"]["saved"] == 400
+    assert client.get("/api/personas/katya").json()["balance"] == before  # деньги пока на месте
+    ok = client.post(f"/api/goals/{g['id']}/confirm-withdraw", json={"persona_id": "katya", "amount": 1})
+    assert ok.status_code == 200 and ok.json()["goal"]["saved"] == 100 and ok.json()["goal"]["pending_withdraw"] is None
+    assert client.get("/api/personas/katya").json()["balance"] == before + 300
+
+
+def test_confirm_without_request_is_rejected():
+    g = _create(parent_confirm=True).json()
+    assert client.post(f"/api/goals/{g['id']}/confirm-withdraw", json={"persona_id": "katya", "amount": 1}).status_code == 409

@@ -35,6 +35,8 @@ export interface Goal {
   kind: 'flex' | 'term'
   rate: number // % годовых
   term_months: number | null
+  parent_confirm: boolean
+  pending_withdraw: number | null
 }
 
 export interface GoalProducts {

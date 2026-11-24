@@ -41,7 +41,7 @@ function GoalRow({ goal }: { goal: Goal }) {
       </div>
       <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 text-[13px] text-muted">
         <span>
-          {goal.kind === 'term' ? `Вклад на ${goal.term_months} мес.` : 'Свободная копилка'} · {fmtRate(goal.rate)} годовых
+          {goal.kind === 'term' ? `Вклад на ${goal.term_months} мес.` : 'Свободная копилка'} · {fmtRate(goal.rate)} годовых{goal.parent_confirm ? ' · снятие с подтверждением родителя' : ''}
         </span>
         {goal.saved > 0 && <span className="font-semibold text-ok">+{rub(inc.amount)} {inc.label}</span>}
       </div>
@@ -196,6 +196,7 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
   const [products, setProducts] = useState<GoalProducts | null>(null)
   const [kind, setKind] = useState<'flex' | 'term'>('flex')
   const [months, setMonths] = useState(6)
+  const [parent, setParent] = useState(false)
   useEffect(() => {
     api.goalProducts().then(setProducts).catch(() => null)
   }, [])
@@ -210,11 +211,12 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
   }
   const put = (g: Goal, amount: number) => run(() => api.depositGoal(personaId, g.id, amount))
   const take = (g: Goal, amount: number) => run(() => api.withdrawGoal(personaId, g.id, amount))
+  const confirm = (g: Goal) => run(() => api.confirmWithdraw(personaId, g.id))
 
   const create = async () => {
     if (!title.trim() || !(Number(target) > 0)) return
     try {
-      await api.createGoal(personaId, title.trim(), Number(target), kind, kind === 'term' ? months : undefined)
+      await api.createGoal(personaId, title.trim(), Number(target), kind, kind === 'term' ? months : undefined, parent)
       setTitle('')
       setTarget('')
       await onChanged()
@@ -242,7 +244,11 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
                   +{rub(a)}
                 </button>
               ))}
-              {g.kind === 'flex' && g.saved > 0 && (
+              {g.pending_withdraw ? (
+                <button className="chip bg-story-butter/20 text-ink hover:brightness-95" onClick={() => confirm(g)}>
+                  Ждёт родителя: {rub(g.pending_withdraw)} · «Родитель подтвердил» (демо)
+                </button>
+              ) : g.kind === 'flex' && g.saved > 0 && (
                 <button className="chip border border-line text-ink hover:bg-page" onClick={() => take(g, Math.min(500, g.saved))}>
                   Снять {rub(Math.min(500, g.saved))}
                 </button>
@@ -291,6 +297,13 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
           ))}
         </div>
       )}
+      <label className="mt-3 flex cursor-pointer items-start gap-3 rounded-2xl border border-line p-3">
+        <input type="checkbox" checked={parent} onChange={(e) => setParent(e.target.checked)} className="mt-1 size-4 accent-[var(--color-brand)]" />
+        <span>
+          <span className="block font-semibold">Подтверждение родителя</span>
+          <span className="block text-[13px] leading-snug text-muted">Снимать деньги можно только после подтверждения мамы или папы, как «вторая рука» в приложении банка. Необязательно.</span>
+        </span>
+      </label>
       <p className="mt-3 text-sm text-muted">
         С {rub(sample)} получится примерно <b className="text-ok">+{rub(preview.v)}</b> {preview.label}.
       </p>

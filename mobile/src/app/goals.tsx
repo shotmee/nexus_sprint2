@@ -25,6 +25,7 @@ export default function Goals() {
   const [target, setTarget] = useState('')
   const [kind, setKind] = useState<DepositKind>('flex')
   const [months, setMonths] = useState(6)
+  const [parent, setParent] = useState(false)
   if (!acc) return null
   const ui = useUi.getState()
 
@@ -47,6 +48,14 @@ export default function Goals() {
     }
   }
 
+  const confirm = async (goalId: string) => {
+    try {
+      ui.notify((await bank.confirmWithdraw(goalId)).message)
+    } catch (e) {
+      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+    }
+  }
+
   const termRate = TERMS.find((t) => t.months === months)?.rate ?? 12.9
   const sample = Number(target) > 0 ? Number(target) : 10000
   const preview = income(sample, kind, kind === 'flex' ? FLEX_RATE : termRate, months)
@@ -54,7 +63,7 @@ export default function Goals() {
   const create = async () => {
     if (!title.trim() || !(Number(target) > 0)) return
     try {
-      await bank.createGoal(title.trim(), Number(target), kind, kind === 'term' ? months : undefined)
+      await bank.createGoal(title.trim(), Number(target), kind, kind === 'term' ? months : undefined, parent)
       setTitle('')
       setTarget('')
     } catch (e) {
@@ -91,7 +100,7 @@ export default function Goals() {
               </View>
               <View style={[styles.goalHead, { marginTop: 8 }]}>
                 <T variant="caption" muted>
-                  {g.kind === 'term' ? `Вклад на ${g.term_months} мес.` : 'Свободная копилка'} · {fmtRate(g.rate ?? FLEX_RATE)} годовых
+                  {g.kind === 'term' ? `Вклад на ${g.term_months} мес.` : 'Свободная копилка'} · {fmtRate(g.rate ?? FLEX_RATE)} годовых{g.parent_confirm ? ' · снятие с подтверждением родителя' : ''}
                 </T>
                 {g.saved > 0 ? (
                   <T variant="caption" color={c.ok} style={{ fontFamily: fonts.bold }}>
@@ -108,7 +117,13 @@ export default function Goals() {
                     </T>
                   </PressableScale>
                 ))}
-                {g.kind !== 'term' && g.saved > 0 ? (
+                {g.pending_withdraw ? (
+                  <PressableScale haptic onPress={() => confirm(g.id)} style={[styles.chip, { backgroundColor: alpha(c.brand, 0.12) }]}>
+                    <T variant="small" style={{ fontFamily: fonts.bold }}>
+                      Ждёт родителя: {rub(g.pending_withdraw)} · «Родитель подтвердил» (демо)
+                    </T>
+                  </PressableScale>
+                ) : g.kind !== 'term' && g.saved > 0 ? (
                   <PressableScale haptic onPress={() => take(g.id, Math.min(500, g.saved))} style={[styles.chip, { borderWidth: 1, borderColor: c.line }]}>
                     <T variant="small" style={{ fontFamily: fonts.bold }}>
                       Снять {rub(Math.min(500, g.saved))}
@@ -167,6 +182,15 @@ export default function Goals() {
           ))}
         </View>
       ) : null}
+      <PressableScale haptic onPress={() => setParent(!parent)} style={[styles.parent, { borderColor: parent ? c.brand : c.line }]}>
+        <Icon name={parent ? 'check' : 'user'} size={18} color={parent ? c.brand : c.muted} strokeWidth={2.4} />
+        <View style={{ flex: 1 }}>
+          <T variant="title">Подтверждение родителя</T>
+          <T variant="caption" muted>
+            Снимать деньги можно только после подтверждения мамы или папы. Необязательно.
+          </T>
+        </View>
+      </PressableScale>
       <T variant="caption" muted style={{ marginTop: 10 }}>
         С {rub(sample)} получится примерно <T variant="caption" color={c.ok}>+{rub(preview.value)}</T> {preview.label}.
       </T>
@@ -187,4 +211,5 @@ const styles = StyleSheet.create({
   kinds: { flexDirection: 'row', gap: 8, marginTop: 12 },
   kind: { flex: 1, borderWidth: 2, borderRadius: 18, padding: 12, gap: 2 },
   terms: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  parent: { flexDirection: 'row', alignItems: 'center', gap: 10, borderWidth: 1.5, borderRadius: 16, padding: 12, marginTop: 12 },
 })

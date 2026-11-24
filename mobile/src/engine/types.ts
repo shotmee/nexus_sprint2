@@ -22,6 +22,8 @@ export interface Goal {
   kind?: 'flex' | 'term' // нет у старых целей — считаются свободной копилкой
   rate?: number // % годовых
   term_months?: number | null
+  parent_confirm?: boolean // снятие только с подтверждения родителя (необязательно)
+  pending_withdraw?: number | null // сумма, которую ждёт родитель
 }
 
 export interface Transaction {

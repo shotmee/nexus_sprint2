@@ -74,6 +74,7 @@ def create_goal(req: GoalCreate, request: Request):
     goal = Goal(
         id=uuid.uuid4().hex[:6], title=req.title, target=req.target,
         kind=req.kind, rate=rate, term_months=req.term_months if req.kind == "term" else None,
+        parent_confirm=req.parent_confirm,
     )
     bank.get(req.persona_id).goals.append(goal)
     return goal
@@ -118,10 +119,32 @@ def withdraw(goal_id: PathId, req: GoalDeposit, request: Request):
         raise HTTPException(409, f"Деньги лежат на вкладе {goal.term_months} мес. и вернутся на карту в конце срока")
     if req.amount > goal.saved:
         raise HTTPException(422, "В копилке меньше денег")
+    if goal.parent_confirm:
+        # Снятие ждёт подтверждения родителя: деньги пока на месте
+        goal.pending_withdraw = req.amount
+        return GoalResponse(goal=goal, balance=account.balance, message=f"Запрос на снятие {_rub(req.amount)} отправлен родителю — деньги вернутся на карту после подтверждения")
     goal.saved -= req.amount
     account.persona.balance += req.amount
     engine.publish_for_persona(req.persona_id)
     return GoalResponse(goal=goal, balance=account.balance, message=f"Со счёта копилки «{goal.title}» снято {_rub(req.amount)}")
+
+
+@router.post("/goals/{goal_id}/confirm-withdraw", response_model=GoalResponse)
+def confirm_withdraw(goal_id: PathId, req: GoalDeposit, request: Request):
+    """Родитель подтвердил снятие (в демо — кнопка). Сумму берём из запроса, который ждёт подтверждения, а не из тела."""
+    _check(req.persona_id, request)
+    account = bank.get(req.persona_id)
+    goal = next((g for g in account.goals if g.id == goal_id), None)
+    if not goal:
+        raise HTTPException(404, "Нет такой цели")
+    if goal.pending_withdraw is None:
+        raise HTTPException(409, "Нет запроса на снятие")
+    amount = min(goal.pending_withdraw, goal.saved)
+    goal.saved -= amount
+    goal.pending_withdraw = None
+    account.persona.balance += amount
+    engine.publish_for_persona(req.persona_id)
+    return GoalResponse(goal=goal, balance=account.balance, message=f"Родитель подтвердил: со счёта копилки «{goal.title}» снято {_rub(amount)}")
 
 
 # ---------- Мост «Детский банк» → «Старт» ----------

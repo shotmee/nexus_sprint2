@@ -307,6 +307,9 @@ class Goal(BaseModel):
     kind: Literal["flex", "term"] = "flex"
     rate: float = 8.3  # % годовых — ставит сервер (services/deposits.py)
     term_months: int | None = None
+    # Необязательно: снятие только с подтверждения родителя (как «вторая рука» в ВТБ Онлайн). В демо подтверждает кнопка.
+    parent_confirm: bool = False
+    pending_withdraw: float | None = None  # сумма, которую ждёт подтверждения родителя
 
 
 class GoalCreate(BaseModel):
@@ -315,6 +318,7 @@ class GoalCreate(BaseModel):
     target: Amount
     kind: Literal["flex", "term"] = "flex"
     term_months: int | None = None  # только для вклада на срок: 3, 6 или 12
+    parent_confirm: bool = False
 
 
 class GoalDeposit(BaseModel):
