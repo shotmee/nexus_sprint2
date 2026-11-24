@@ -26,6 +26,8 @@ export default function Goals() {
   const [kind, setKind] = useState<DepositKind>('flex')
   const [months, setMonths] = useState(6)
   const [parent, setParent] = useState(false)
+  // Нет целей — сразу конструктор; есть — список и кнопка «Новая цель»
+  const [creating, setCreating] = useState((acc?.goals.length ?? 0) === 0)
   if (!acc) return null
   const ui = useUi.getState()
 
@@ -66,19 +68,18 @@ export default function Goals() {
       await bank.createGoal(title.trim(), Number(target), kind, kind === 'term' ? months : undefined, parent)
       setTitle('')
       setTarget('')
+      setParent(false)
+      setCreating(false)
     } catch (e) {
       ui.notify(errorText(e))
     }
   }
 
   return (
-    <SheetScreen title="Цели и копилка" icon="piggy" iconColor={c.sky}>
-      {acc.goals.length === 0 ? (
-        <T variant="body" muted>
-          Пока нет целей — заведите первую.
-        </T>
-      ) : null}
-      <View style={{ gap: 12 }}>
+    <SheetScreen title={creating ? 'Новая цель' : 'Копилка'} icon="piggy" iconColor={c.sky} onBack={creating && acc.goals.length > 0 ? () => setCreating(false) : undefined}>
+      {!creating ? <Button title="Новая цель" icon="plus" small onPress={() => setCreating(true)} style={{ alignSelf: 'flex-start' }} /> : null}
+      {!creating ? (
+      <View style={{ gap: 12, marginTop: 10 }}>
         {acc.goals.map((g, i) => {
           const pct = Math.min(1, g.saved / g.target)
           return (
@@ -140,7 +141,8 @@ export default function Goals() {
           )
         })}
       </View>
-      <Label>Новая цель</Label>
+      ) : (
+      <>
       <View style={styles.form}>
         <Field value={title} onChangeText={setTitle} placeholder="На что копим?" style={{ flex: 1 }} />
         <Field value={target} onChangeText={(t) => setTarget(t.replace(/\D/g, ''))} placeholder="Сумма" keyboardType="number-pad" style={{ width: 120 }} />
@@ -198,6 +200,8 @@ export default function Goals() {
       <T variant="caption" muted style={{ marginTop: 12 }}>
         Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). С 14 лет вклад можно открыть самостоятельно, по паспорту.
       </T>
+      </>
+      )}
     </SheetScreen>
   )
 }

@@ -197,6 +197,8 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
   const [kind, setKind] = useState<'flex' | 'term'>('flex')
   const [months, setMonths] = useState(6)
   const [parent, setParent] = useState(false)
+  // Нет целей — сразу конструктор; есть — список и кнопка «Новая цель»
+  const [creating, setCreating] = useState(goals.length === 0)
   useEffect(() => {
     api.goalProducts().then(setProducts).catch(() => null)
   }, [])
@@ -219,7 +221,9 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
       await api.createGoal(personaId, title.trim(), Number(target), kind, kind === 'term' ? months : undefined, parent)
       setTitle('')
       setTarget('')
+      setParent(false)
       await onChanged()
+      setCreating(false)
     } catch (e) {
       notify((e as Error).message)
     }
@@ -232,9 +236,22 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
   const preview = kind === 'flex' ? { v: (sample * flexRate) / 100, label: 'за год' } : { v: (sample * termRate * months) / 1200, label: `за ${months} мес` }
 
   return (
-    <Modal onClose={onClose} title={<Title icon="piggy">Копилка</Title>}>
+    <Modal
+      onClose={onClose}
+      onBack={creating && goals.length > 0 ? () => setCreating(false) : undefined}
+      title={
+        <span className="flex items-center justify-between gap-3">
+          <Title icon="piggy">{creating ? 'Новая цель' : 'Копилка'}</Title>
+          {!creating && (
+            <button className="btn-primary px-4 py-2 text-sm" onClick={() => setCreating(true)}>
+              + Новая цель
+            </button>
+          )}
+        </span>
+      }
+    >
+      {!creating && (
       <div className="space-y-3">
-        {goals.length === 0 && <p className="text-muted">Пока нет целей — заведите первую.</p>}
         {goals.map((g) => (
           <div key={g.id}>
             <GoalRow goal={g} />
@@ -258,9 +275,11 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
           </div>
         ))}
       </div>
+      )}
 
-      <div className="mt-6 text-sm font-bold uppercase tracking-wide text-muted">Новая цель</div>
-      <div className="mt-2 grid grid-cols-[1fr_120px] gap-2">
+      {creating && (
+      <>
+      <div className="grid grid-cols-[1fr_120px] gap-2">
         <input className="field" placeholder="На что копим?" value={title} onChange={(e) => setTitle(e.target.value)} />
         <input className="field" placeholder="Сумма" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value.replace(/\D/g, ''))} />
       </div>
@@ -311,6 +330,8 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
       <p className="mt-3 text-xs text-muted">
         Ставки — по данным банков России на ноябрь 2026 (ключевая ставка Банка России 14%). С 14 лет вклад можно открыть самостоятельно, по паспорту.
       </p>
+      </>
+      )}
     </Modal>
   )
 }
