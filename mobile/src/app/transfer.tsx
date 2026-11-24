@@ -11,7 +11,7 @@ import { SheetScreen } from '@/components/sheet-screen'
 import { Button } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
 import { available } from '@/engine/bank'
-import { rub } from '@/engine/format'
+import { isMobilePhone, nextPhone, rub } from '@/engine/format'
 import { profile } from '@/engine/risk'
 import { useAccount } from '@/store/app-store'
 import { onTransferIntercepted } from '@/store/scenario-store'
@@ -37,6 +37,8 @@ export default function Transfer() {
   const [busy, setBusy] = useState(false)
   if (!acc) return null
   const target = byPhone ? phone.trim() : to
+  // Номер — только настоящий мобильный (то же правило на сервере): «+7 123» больше не переводится
+  const phoneBad = byPhone && !isMobilePhone(phone)
 
   const submit = async () => {
     setError('')
@@ -74,7 +76,7 @@ export default function Transfer() {
       footer={
         <Button
           title={`Перевести ${Number(amount) ? rub(Number(amount)) : ''}`}
-          disabled={!Number(amount) || !target}
+          disabled={!Number(amount) || !target || phoneBad}
           loading={busy}
           onPress={submit}
         />
@@ -102,7 +104,12 @@ export default function Transfer() {
       </View>
       {byPhone ? (
         <Enter kind="fade" style={{ marginTop: 12 }}>
-          <Field value={phone} onChangeText={setPhone} placeholder="+7 900 000-00-00" keyboardType="phone-pad" autoFocus={!phone} />
+          <Field value={phone} onChangeText={(v) => setPhone(nextPhone(phone, v))} placeholder="+7 900 000-00-00" keyboardType="phone-pad" autoFocus={!phone} />
+          {phoneBad && phone.length > 0 ? (
+            <T variant="small" muted style={{ marginTop: 6 }}>
+              Нужен мобильный номер из 11 цифр, например +7 912 345-67-89
+            </T>
+          ) : null}
         </Enter>
       ) : null}
       <Label>Сумма</Label>

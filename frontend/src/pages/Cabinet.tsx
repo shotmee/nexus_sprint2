@@ -905,6 +905,7 @@ export default function Cabinet() {
           progress={progress}
           stories={stories}
           avatar={avatar}
+          startDesign={design}
           onEditAvatar={() => setModal({ kind: 'avatar' })}
           onClose={() => setModal(null)}
           onOpenStory={(i) => {

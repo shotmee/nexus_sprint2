@@ -91,3 +91,31 @@ export const PERSONA_TAGS: Record<string, string> = {
   sonya: 'Переход в 14 лет',
   lev: '«Пушкинская карта»',
 }
+
+/** Мобильный номер России: 11 цифр, +7 (или 8), затем 9. То же правило на сервере (schemas.TransferRequest). */
+export function isMobilePhone(s: string): boolean {
+  const d = s.replace(/\D/g, '')
+  return d.length === 11 && (d[0] === '7' || d[0] === '8') && d[1] === '9'
+}
+
+/** Номер по мере ввода: «89123456789», «912…» → «+7 912 345-67-89». */
+export function formatPhone(raw: string): string {
+  let d = raw.replace(/\D/g, '')
+  if (!d) return ''
+  if (d[0] === '8') d = '7' + d.slice(1)
+  else if (d[0] !== '7') d = '7' + d
+  d = d.slice(0, 11)
+  let out = '+7'
+  if (d.length > 1) out += ' ' + d.slice(1, 4)
+  if (d.length > 4) out += ' ' + d.slice(4, 7)
+  if (d.length > 7) out += '-' + d.slice(7, 9)
+  if (d.length > 9) out += '-' + d.slice(9, 11)
+  return out
+}
+
+/** Новое значение поля номера: стёрли пробел или дефис — стираем и цифру перед ним, иначе поле «залипает». */
+export function nextPhone(prev: string, next: string): string {
+  const pd = prev.replace(/\D/g, '')
+  const nd = next.replace(/\D/g, '')
+  return next.length < prev.length && nd === pd ? formatPhone(pd.slice(0, -1)) : formatPhone(next)
+}

@@ -1,5 +1,6 @@
 """Pydantic-схемы. Это код-версия контрактов из docs/api.md — меняем вместе."""
 import json
+import re
 from datetime import datetime
 from typing import Annotated, Literal
 
@@ -72,9 +73,21 @@ class Persona(BaseModel):
 
 class TransferRequest(BaseModel):
     persona_id: PersonaId
-    to: Name
+    to: Name  # контакт («Мама», «Саша (друг)») или номер телефона
     amount: Amount
     confirmed: bool = False  # «Это мои деньги» после перехвата — второе подтверждение
+
+    @field_validator("to")
+    @classmethod
+    def _phone_must_be_real(cls, v: str) -> str:
+        """Если получатель — номер (начинается с «+» или цифры), это мобильный номер России: 11 цифр, +7 или 8, затем 9.
+        Иначе «+7 123» уходил как перевод."""
+        s = v.strip()
+        if s[:1] == "+" or s[:1].isdigit():
+            digits = re.sub(r"\D", "", s)
+            if not (len(digits) == 11 and digits[0] in "78" and digits[1] == "9"):
+                raise ValueError("Проверьте номер: нужен мобильный номер из 11 цифр, например +7 912 345-67-89")
+        return v
 
 
 class TopUpRequest(BaseModel):

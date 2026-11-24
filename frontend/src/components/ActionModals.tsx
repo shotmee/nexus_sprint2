@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { api } from '../api/client'
 import type { OperationResponse, Persona, Profile, TransferResponse } from '../api/types'
-import { rub } from '../lib'
+import { isMobilePhone, nextPhone, rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
 
@@ -117,6 +117,8 @@ export function TransferModal({ persona, profile, prefill, onClose, onDone }: {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const target = byPhone ? phone : to
+  // Номер — только настоящий мобильный (то же правило на сервере): «+7 123» больше не переводится
+  const phoneBad = byPhone && !isMobilePhone(phone)
 
   const submit = async () => {
     setBusy(true)
@@ -144,9 +146,16 @@ export function TransferModal({ persona, profile, prefill, onClose, onDone }: {
           className="field animate-fade mt-3"
           placeholder="+7 900 000-00-00"
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(nextPhone(phone, e.target.value))}
+          inputMode="tel"
+          autoComplete="off"
+          aria-invalid={phoneBad && phone.length > 0}
+          aria-describedby="phone-hint"
           autoFocus
         />
+      )}
+      {byPhone && phoneBad && phone.length > 0 && (
+        <div id="phone-hint" className="mt-2 text-sm text-muted">Нужен мобильный номер из 11 цифр, например +7 912 345-67-89</div>
       )}
       <div className="mt-6 text-sm font-semibold text-muted">Сумма</div>
       <div className="mt-2">
@@ -154,7 +163,7 @@ export function TransferModal({ persona, profile, prefill, onClose, onDone }: {
       </div>
       <div className="mt-2 text-sm text-muted">Доступно {rub(persona.balance)}</div>
       {error && <div className="mt-4 rounded-2xl bg-risk-high/10 p-3 text-sm text-risk-high">{error}</div>}
-      <button className="btn-primary mt-6 w-full" disabled={!Number(amount) || !target || busy} onClick={submit}>
+      <button className="btn-primary mt-6 w-full" disabled={!Number(amount) || !target || phoneBad || busy} onClick={submit}>
         Перевести {Number(amount) ? rub(Number(amount)) : ''}
       </button>
     </Modal>

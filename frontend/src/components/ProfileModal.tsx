@@ -9,8 +9,10 @@ import Modal from './Modal'
 import PersonaAvatar, { isCustomAvatar } from './PersonaAvatar'
 import StoryArt, { storyBackground } from './StoryArt'
 
-export default function ProfileModal({ persona, progress, stories, avatar, onEditAvatar, onClose, onOpenStory, onOpenQuest }: {
+export default function ProfileModal({ persona, progress, stories, avatar, startDesign, onEditAvatar, onClose, onOpenStory, onOpenQuest }: {
   persona: Persona
+  /** Выбранный дизайн карты «Старт» (кнопка «Дизайн карты» на главной) — миниатюра в «Картах» та же */
+  startDesign?: { image: string; title: string } | null
   progress: Progress
   stories: Lesson[]
   avatar: AvatarState | null
@@ -78,7 +80,11 @@ export default function ProfileModal({ persona, progress, stories, avatar, onEdi
       <div className="mt-3 space-y-2.5">
         {heroCards(persona).map((card) => (
           <div key={card.kind} className="flex items-center gap-4 rounded-2xl border border-line p-3.5">
-            <span className="h-9 w-14 shrink-0 rounded-lg" style={{ background: CARD_GRADIENT[card.kind] }} />
+            {card.kind === 'start' && startDesign ? (
+              <img src={startDesign.image} alt={`Дизайн «${startDesign.title}»`} className="h-9 w-14 shrink-0 rounded-lg object-cover outline outline-1 -outline-offset-1 outline-black/10" />
+            ) : (
+              <span className="h-9 w-14 shrink-0 rounded-lg" style={{ background: CARD_GRADIENT[card.kind] }} />
+            )}
             <div className="min-w-0 flex-1">
               <div className="truncate font-semibold">{card.title}</div>
               {card.note && <div className="text-sm text-muted">{card.note}</div>}
