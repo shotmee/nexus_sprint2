@@ -302,12 +302,23 @@ class Goal(BaseModel):
     title: str
     target: float = Field(gt=0)
     saved: float = 0
+    # Вид копилки: flex — снять можно в любой момент, term — вклад на срок (деньги лежат до конца срока).
+    # Старые цели без вида считаются свободной копилкой со ставкой по умолчанию.
+    kind: Literal["flex", "term"] = "flex"
+    rate: float = 8.3  # % годовых — ставит сервер (services/deposits.py)
+    term_months: int | None = None
+    # Необязательно: снятие только с подтверждения родителя (как «вторая рука» в ВТБ Онлайн). В демо подтверждает кнопка.
+    parent_confirm: bool = False
+    pending_withdraw: float | None = None  # сумма, которую ждёт подтверждения родителя
 
 
 class GoalCreate(BaseModel):
     persona_id: PersonaId
     title: str = Field(min_length=1, max_length=40)
     target: Amount
+    kind: Literal["flex", "term"] = "flex"
+    term_months: int | None = None  # только для вклада на срок: 3, 6 или 12
+    parent_confirm: bool = False
 
 
 class GoalDeposit(BaseModel):

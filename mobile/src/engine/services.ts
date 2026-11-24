@@ -2,6 +2,7 @@
 // Порт backend/app/api/{sos,learning,channels,payments}.py. Всё работает на копии счёта, которую передаёт стор.
 import * as bank from './bank'
 import { LEGAL, lessonById, QUEST, REPORT_TEMPLATES, TRIGGERS } from './content'
+import { rateFor, type DepositKind } from './deposits'
 import { ddmm, ddmmyyyy, hhmm, rub, uid } from './format'
 import { profile, scoreIncoming, scoreTransfer } from './risk'
 import type { Account, Goal, Lesson, OperationResult, Progress, TransferResult } from './types'
@@ -179,10 +180,37 @@ export function draft(acc: Account, kind: string, branch?: string): string | nul
 }
 
 // ---------- Копилка ----------
-export function createGoal(acc: Account, title: string, target: number): Goal {
-  const goal = { id: uid(6), title, target, saved: 0 }
+export function createGoal(acc: Account, title: string, target: number, kind: DepositKind = 'flex', termMonths?: number, parentConfirm = false): Goal {
+  const goal: Goal = { id: uid(6), title, target, saved: 0, kind, rate: rateFor(kind, termMonths), term_months: kind === 'term' ? termMonths ?? null : null, parent_confirm: parentConfirm, pending_withdraw: null }
   acc.goals.push(goal)
   return goal
+}
+
+/** Снять деньги с копилки на карту; со вклада на срок до конца срока снять нельзя */
+export function withdraw(acc: Account, goalId: string, amount: number): { message: string } {
+  const goal = acc.goals.find((g) => g.id === goalId)
+  if (!goal) throw new Error('Нет такой цели')
+  if (goal.kind === 'term') throw new Error(`Деньги лежат на вкладе ${goal.term_months} мес. и вернутся на карту в конце срока`)
+  if (amount > goal.saved) throw new Error('В копилке меньше денег')
+  if (goal.parent_confirm) {
+    goal.pending_withdraw = amount
+    return { message: `Запрос на снятие ${rub(amount)} отправлен родителю — деньги вернутся на карту после подтверждения` }
+  }
+  goal.saved -= amount
+  acc.persona.balance += amount
+  return { message: `Со счёта копилки «${goal.title}» снято ${rub(amount)}` }
+}
+
+/** Родитель подтвердил снятие (в демо — кнопка): сумму берём из ожидающего запроса */
+export function confirmWithdraw(acc: Account, goalId: string): { message: string } {
+  const goal = acc.goals.find((g) => g.id === goalId)
+  if (!goal) throw new Error('Нет такой цели')
+  if (!goal.pending_withdraw) throw new Error('Нет запроса на снятие')
+  const amount = Math.min(goal.pending_withdraw, goal.saved)
+  goal.saved -= amount
+  goal.pending_withdraw = null
+  acc.persona.balance += amount
+  return { message: `Родитель подтвердил: со счёта копилки «${goal.title}» снято ${rub(amount)}` }
 }
 
 export function deposit(acc: Account, goalId: string, amount: number): { message: string; gained: number } {

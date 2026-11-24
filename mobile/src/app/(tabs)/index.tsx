@@ -1,6 +1,7 @@
 // Главная: шапка, сторис, карта, быстрые действия, сценарий, уровень и копилка, «Что видит банк», траты.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
+import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
@@ -10,6 +11,7 @@ import { BalanceCard } from '@/components/balance-card'
 import { BankSeesCard, SpendingCard } from '@/components/finance'
 import { Mascot } from '@/components/mascot'
 import { StoriesRow } from '@/components/stories-row'
+import { TourHost } from '@/components/tour'
 import { Icon } from '@/components/ui/icon'
 import { Card, IconTile, Progress } from '@/components/ui/kit'
 import { useDockInset } from '@/components/scenario-dock'
@@ -34,6 +36,7 @@ export default function Home() {
   const top = useDockInset(8)
   const unreadBit = useUi((s) => s.bitUnread)
   const live = useLiveRisk()
+  const [tourOpen, setTourOpen] = useState(false)
   if (!acc || !live) return null
 
   const p = acc.persona
@@ -51,6 +54,7 @@ export default function Home() {
   ] as const
 
   return (
+    <>
     <ScrollView
       style={{ backgroundColor: c.page }}
       contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 }}
@@ -70,6 +74,9 @@ export default function Home() {
           <Icon name="chevronDown" size={16} color={c.muted} />
         </PressableScale>
         <View style={styles.headerRight}>
+          <PressableScale onPress={() => setTourOpen(true)} style={[styles.round, { backgroundColor: c.surface }]} accessibilityLabel="Как тут всё устроено">
+            <Icon name="help" size={20} color={c.ink} />
+          </PressableScale>
           <PressableScale onPress={() => router.push('/assistant')} style={[styles.round, { backgroundColor: c.surface }]} accessibilityLabel="Снежа, помощница">
             <Mascot size={30} mood={unreadBit ? 'alert' : 'calm'} />
             {unreadBit ? <View style={[styles.dot, { backgroundColor: c.coral, borderColor: c.page }]} /> : null}
@@ -200,6 +207,8 @@ export default function Home() {
         <SpendingCard txs={acc.transactions} />
       </Enter>
     </ScrollView>
+      <TourHost personaId={p.id} open={tourOpen} onOpen={() => setTourOpen(true)} onClose={() => setTourOpen(false)} />
+    </>
   )
 }
 

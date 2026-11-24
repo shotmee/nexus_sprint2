@@ -36,6 +36,7 @@ import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
 import FrequentRecipients from '../components/FrequentRecipients'
+import Tour, { markTourSeen, tourSeen } from '../components/Tour'
 import { CardDesignModal, findCardDesign, loadCardDesign, saveCardDesign } from '../components/CardDesigns'
 import { STORY_INK } from '../components/StoryArt'
 import ThemeToggle from '../components/ThemeToggle'
@@ -74,6 +75,19 @@ export default function Cabinet() {
   const [live, setLive] = useState<LiveRisk | null>(null)
   const [modal, setModal] = useState<ModalState>(null)
   const [switching, setSwitching] = useState(false)
+  // Тур по ЛК: при первом входе героя в этом браузере предлагаем показать, что где; флаг — в браузере, на сервер не уходит
+  const [tourAsk, setTourAsk] = useState(false)
+  const [tourOn, setTourOn] = useState(false)
+  useEffect(() => {
+    if (!personaId || tourSeen(personaId)) return
+    const t = window.setTimeout(() => setTourAsk(true), 900)
+    return () => window.clearTimeout(t)
+  }, [personaId])
+  const closeTour = () => {
+    setTourAsk(false)
+    setTourOn(false)
+    markTourSeen(personaId)
+  }
   // Шапка прилипает к верху: в самом верху — прозрачная на градиенте, как только страницу сдвинули — светлая
   const heroRef = useRef<HTMLElement>(null)
   // Дизайн карты «Старт» (id из CARD_DESIGNS): выбирается кнопкой «Дизайн карты», хранится в браузере у каждого героя
@@ -541,10 +555,10 @@ export default function Cabinet() {
   const storiesDone = stories.filter((s) => done.has(`lesson:${s.id}`)).length
 
   const tiles = [
-    { icon: 'plus', title: 'Пополнить', sub: 'От родителей или другого человека', onClick: () => setModal({ kind: 'topup' }) },
-    { icon: 'send', title: 'Перевести', sub: 'Своим или по номеру телефона', onClick: () => setModal({ kind: 'transfer' }) },
-    { icon: 'bag', title: 'Оплатить', sub: 'Одежда, еда, кино, подписки', onClick: () => setModal({ kind: 'pay' }) },
-    { icon: 'lifebuoy', title: 'Я влип — что делать?', sub: 'Безопасный выход: план по шагам', onClick: () => setModal({ kind: 'sos' }), accent: true },
+    { icon: 'plus', title: 'Пополнить', sub: 'От родителей или друга', onClick: () => setModal({ kind: 'topup' }) },
+    { icon: 'send', title: 'Перевести', sub: 'Своим или по номеру', onClick: () => setModal({ kind: 'transfer' }) },
+    { icon: 'bag', title: 'Оплатить', sub: 'Одежда, еда, кино', onClick: () => setModal({ kind: 'pay' }) },
+    { icon: 'lifebuoy', title: 'Я влип — что делать?', sub: 'Безопасный выход, шаги', onClick: () => setModal({ kind: 'sos' }), accent: true },
   ]
   // Карты героя: основная крупно, остальные полосой под ней (у Льва после «Открыть карту „Старт“» — ещё «Пушкинская»)
   const [mainCard, ...moreCards] = heroCards(persona)
@@ -561,6 +575,9 @@ export default function Cabinet() {
             {/* На телефоне — только знак: шапка должна помещаться в 320 px, иначе страница шире экрана и окна обрезаются */}
             <Link to="/" aria-label="Старт — на главную"><Logo size={34} wordmarkClassName="hidden sm:inline" /></Link>
             <ThemeToggle className={pastHero ? 'text-muted' : 'bg-white/15 text-white hover:bg-white/25'} />
+            <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={() => { setTourAsk(false); setTourOn(true) }} title="Как тут всё устроено" aria-label="Показать тур по кабинету">
+              <Icon name="help" size={17} />
+            </button>
             <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
               <Icon name="reset" size={16} />
             </button>
@@ -587,6 +604,7 @@ export default function Cabinet() {
                 <Icon name="chevron" size={14} className="rotate-90 opacity-70" />
               </button>
               <button
+                data-tour="level"
                 onClick={() => setModal({ kind: 'profile' })}
                 className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition sm:gap-2 sm:px-3 ${pastHero ? 'bg-surface' : 'bg-white/15 backdrop-blur hover:bg-white/25'}`}
                 style={pastHero ? { boxShadow: 'var(--shadow-card)' } : undefined}
@@ -613,6 +631,7 @@ export default function Cabinet() {
             <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
             {mainCard.kind === 'start' && (
               <button
+                data-tour="design"
                 onClick={() => setDesignOpen(true)}
                 className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
               >
@@ -629,7 +648,7 @@ export default function Cabinet() {
           <div className="flex items-start justify-between gap-8">
             <div className="min-w-0">
               <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
-              <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
+              <div data-tour="balance" className="mt-1 inline-block text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
               {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
 
               {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
@@ -663,21 +682,23 @@ export default function Cabinet() {
           </div>
 
           {/* Действия — «стеклянные» плитки прямо на градиенте */}
-          <div className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div data-tour="actions" className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
             {tiles.map((t) => (
               <button
                 key={t.title}
+                data-tour={t.accent ? 'sos' : undefined}
                 onClick={t.onClick}
-                className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
+                className={`group flex items-center gap-2 rounded-[22px] border px-3 py-3.5 text-left sm:gap-3 sm:px-4 sm:py-4 backdrop-blur transition hover:-translate-y-0.5 ${
                   t.accent ? 'glow-danger border-[#ff3b3b] bg-story-coral/85 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
                 }`}
               >
-                <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110">
+                <span className="grid size-9 shrink-0 place-items-center rounded-2xl bg-white/20 transition group-hover:scale-110 sm:size-10">
                   <Icon name={t.icon} size={19} />
                 </span>
-                <span className="min-w-0">
-                  <span className="block text-[15px] font-bold leading-tight">{t.title}</span>
-                  <span className="block truncate text-[12px] text-white/75">{t.sub}</span>
+                {/* @container: подпись показываем, только если кнопке хватает ширины; без обрезки «…» */}
+                <span className="@container min-w-0 flex-1">
+                  <span className="block break-words text-[14px] font-bold leading-tight sm:text-[15px]">{t.title}</span>
+                  <span className="mt-0.5 hidden text-[12px] leading-snug text-white/80 @[8.5rem]:block">{t.sub}</span>
                 </span>
               </button>
             ))}
@@ -687,7 +708,7 @@ export default function Cabinet() {
 
       <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 sm:px-8">
         {stories.length > 0 && (
-          <section>
+          <section data-tour="stories">
             <h2 className="mb-3 text-[20px] font-bold">Истории</h2>
             <StoriesRow
               stories={stories}
@@ -725,7 +746,9 @@ export default function Cabinet() {
               </button>
             )}
 
-            <BankSees live={live} />
+            <div data-tour="bank">
+              <BankSees live={live} />
+            </div>
             <DemoMetrics personaId={personaId} tick={live} />
 
             <button
@@ -755,6 +778,7 @@ export default function Cabinet() {
           <div className="flex flex-col gap-4">
             {/* Копилка — акцентный баннер */}
             <button
+              data-tour="goal"
               onClick={() => setModal({ kind: 'goals' })}
               className="relative overflow-hidden rounded-[28px] px-6 py-5 text-left transition hover:-translate-y-0.5"
               style={{ background: 'linear-gradient(120deg, #eef1ff 0%, #dfe5ff 60%, #d3f0fd 100%)', boxShadow: 'var(--shadow-card)', color: STORY_INK }}
@@ -769,7 +793,7 @@ export default function Cabinet() {
                     <div className="h-full rounded-full bg-story-sky transition-all duration-700" style={{ width: `${Math.min(100, (mainGoal.saved / mainGoal.target) * 100)}%` }} />
                   </div>
                   <div className="mt-3 flex items-center justify-between gap-3">
-                    <span className="text-sm opacity-70">{rub(mainGoal.saved)} из {rub(mainGoal.target)}</span>
+                    <span className="text-sm opacity-70">{rub(mainGoal.saved)} из {rub(mainGoal.target)} · {String(mainGoal.rate).replace('.', ',')}% годовых</span>
                     <span className="btn-primary inline-flex px-4 py-2 text-sm">Пополнить копилку</span>
                   </div>
                 </>
@@ -782,13 +806,26 @@ export default function Cabinet() {
               )}
             </button>
 
-            <div className="flex-1 [&>.card]:h-full">
+            <div data-tour="spending" className="flex-1 [&>.card]:h-full">
               <Spending txs={txs} />
             </div>
 
           </div>
         </div>
       </main>
+
+      {tourAsk && !tourOn && !modal && !story && !designOpen && !scenario && (
+        <div className="animate-rise fixed bottom-6 left-1/2 z-[65] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-3xl bg-surface p-4 text-ink" style={{ boxShadow: 'var(--shadow-pop)' }}>
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Icon name="help" size={21} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold leading-tight">Показать, как тут всё устроено?</div>
+            <div className="text-[13px] text-muted">Короткий тур по кабинету, около минуты.</div>
+          </div>
+          <button onClick={closeTour} className="btn-ghost px-3 py-2 text-sm">Позже</button>
+          <button onClick={() => { setTourAsk(false); setTourOn(true) }} className="btn-primary px-4 py-2 text-sm">Показать</button>
+        </div>
+      )}
+      {tourOn && <Tour onClose={closeTour} />}
 
       {designOpen && (
         <CardDesignModal

@@ -151,15 +151,11 @@ export function AfterCancelModal({ amount, from, onReturn, onLater }: {
         </span>
       }
     >
-      <p className="text-[17px] font-semibold leading-snug">Вы ещё можете выйти из этой ситуации. Мы поможем.</p>
+      <p className="text-[20px] font-bold leading-snug">Эти деньги чужие. Не тратьте и не возвращайте их сами.</p>
 
       <div className="mt-4 rounded-2xl bg-page p-4">
-        <div className="text-sm text-muted">На вашей карте остались чужие деньги</div>
-        <div className="mt-1 text-2xl font-bold">{rub(amount)}</div>
-        <div className="mt-0.5 text-sm text-muted">от {from}</div>
-        <p className="mt-3 text-[15px] leading-snug">
-          Не тратьте и не переводите их — даже «обратно» отправителю.
-        </p>
+        <div className="text-2xl font-bold">{rub(amount)}</div>
+        <div className="mt-0.5 text-sm text-muted">пришли от {from}</div>
       </div>
 
       <div className="mt-5 grid gap-1.5">
@@ -167,11 +163,11 @@ export function AfterCancelModal({ amount, from, onReturn, onLater }: {
           <Icon name="lifebuoy" size={18} /> Вернуть деньги через банк
         </button>
         <p className="px-1 text-center text-[13px] leading-snug text-muted">
-          Банк заморозит сумму и сам вернёт её отправителю. Переводить ничего не нужно.
+          Банк сам вернёт их отправителю. Вам ничего переводить не нужно.
         </p>
         <button className="btn-ghost mt-2 text-[14px]" onClick={onLater}>Не сейчас</button>
         <p className="px-1 text-center text-[13px] leading-snug text-muted">
-          Деньги останутся на карте. «Безопасный выход» всегда есть в меню.
+          «Безопасный выход» всегда есть в меню.
         </p>
       </div>
     </Modal>

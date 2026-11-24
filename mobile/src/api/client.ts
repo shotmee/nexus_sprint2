@@ -244,7 +244,12 @@ export const api = {
   saveAvatar: (id: string, selected: Record<string, string>) => put<AvatarState>('/api/avatar', { persona_id: id, selected }),
 
   goals: (id: string) => get<Goal[]>(`/api/goals/${id}`),
-  createGoal: (id: string, title: string, target: number) => post<Goal>('/api/goals', { persona_id: id, title, target }),
+  createGoal: (id: string, title: string, target: number, kind: 'flex' | 'term' = 'flex', termMonths?: number, parentConfirm = false) =>
+    post<Goal>('/api/goals', { persona_id: id, title, target, kind, term_months: termMonths ?? null, parent_confirm: parentConfirm }),
+  confirmWithdraw: (id: string, goalId: string) =>
+    post<GoalDepositResponse>(`/api/goals/${goalId}/confirm-withdraw`, { persona_id: id, amount: 1 }),
+  withdrawGoal: (id: string, goalId: string, amount: number) =>
+    post<GoalDepositResponse>(`/api/goals/${goalId}/withdraw`, { persona_id: id, amount }),
   depositGoal: (id: string, goalId: string, amount: number) =>
     post<GoalDepositResponse>(`/api/goals/${goalId}/deposit`, { persona_id: id, amount }),
   bridge: (id: string, parentConsent: boolean) =>

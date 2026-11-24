@@ -32,6 +32,16 @@ export interface Goal {
   title: string
   target: number
   saved: number
+  kind: 'flex' | 'term'
+  rate: number // % годовых
+  term_months: number | null
+  parent_confirm: boolean
+  pending_withdraw: number | null
+}
+
+export interface GoalProducts {
+  flex: { rate: number }
+  term: { months: number; rate: number }[]
 }
 
 export interface Transaction {

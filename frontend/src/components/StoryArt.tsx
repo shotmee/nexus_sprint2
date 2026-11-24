@@ -394,6 +394,44 @@ const SCENE: Record<string, (p: Pal) => ReactNode> = {
       <Spark x={30} y={30} r={5} fill={p.butter} />
     </g>
   ),
+  // Монета с «₿», график взлёта и резкого падения
+  crypto_myth: (p) => (
+    <g>
+      <circle cx="100" cy="74" r="60" fill={p.blob} />
+      <ellipse cx="100" cy="132" rx="68" ry="4" fill={p.a2} opacity="0.7" />
+      <rect x="30" y="34" width="140" height="88" rx="14" fill={p.white} />
+      <path d="M44 106l22-14 18-34 16 26 18-8 24 48" fill="none" stroke={p.a} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M142 90l14 20h-26z" fill={p.coral} />
+      <circle cx="152" cy="52" r="24" fill={p.butter} />
+      <circle cx="152" cy="52" r="18" fill="none" stroke={p.butterDark} strokeWidth="2.5" />
+      <text x="152" y="61" textAnchor="middle" fontSize="24" fontWeight="800" fill={p.butterDark} fontFamily="Manrope, sans-serif">₿</text>
+      <circle cx="46" cy="42" r="12" fill={p.coral} />
+      <path d="M46 36v7M46 48v.5" stroke={p.white} strokeWidth="3" strokeLinecap="round" />
+      <Spark x={104} y={30} r={5} fill={p.butter} />
+    </g>
+  ),
+  // Два телефона и обмен «монета ↔ рубли»: деньги идут не от того, от кого кажется
+  crypto_p2p: (p) => (
+    <g>
+      <circle cx="100" cy="74" r="60" fill={p.blob} />
+      <ellipse cx="100" cy="134" rx="70" ry="4" fill={p.a2} opacity="0.7" />
+      <rect x="22" y="32" width="56" height="96" rx="11" fill={p.ink} />
+      <rect x="26" y="38" width="48" height="84" rx="8" fill={p.white} />
+      <circle cx="50" cy="66" r="14" fill={p.butter} />
+      <text x="50" y="72" textAnchor="middle" fontSize="16" fontWeight="800" fill={p.butterDark} fontFamily="Manrope, sans-serif">₿</text>
+      <rect x="34" y="90" width="32" height="6" rx="3" fill={p.a2} />
+      <rect x="34" y="102" width="22" height="6" rx="3" fill={p.a2} />
+      <rect x="122" y="32" width="56" height="96" rx="11" fill={p.ink} />
+      <rect x="126" y="38" width="48" height="84" rx="8" fill={p.white} />
+      <rect x="132" y="56" width="36" height="22" rx="5" fill={p.mint} />
+      <text x="150" y="72" textAnchor="middle" fontSize="14" fontWeight="800" fill={p.white} fontFamily="Manrope, sans-serif">₽</text>
+      <rect x="134" y="90" width="32" height="6" rx="3" fill={p.a2} />
+      <path d="M84 62h32M108 54l8 8-8 8" fill="none" stroke={p.a} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M116 100H84M92 92l-8 8 8 8" fill="none" stroke={p.a2} strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="100" cy="36" r="14" fill={p.coral} />
+      <path d="M100 29v8M100 43v.5" stroke={p.white} strokeWidth="3.5" strokeLinecap="round" />
+    </g>
+  ),
   // Пирамида с флажком и обещание «+30% в месяц»
   invest_scam: (p) => (
     <g>

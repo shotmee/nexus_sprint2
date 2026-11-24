@@ -9,6 +9,7 @@ import { reply } from '@/engine/assistant'
 import { avatarState, saveAvatarLocal, type AvatarSelection, type AvatarState } from '@/engine/avatar'
 import { suspiciousIncoming } from '@/engine/bank'
 import { QUEST } from '@/engine/content'
+import type { DepositKind } from '@/engine/deposits'
 import { liveRisk as localLiveRisk } from '@/engine/risk'
 import * as svc from '@/engine/services'
 import type { Account, AssistantReply, Goal, Lesson, LiveRisk, OperationResult, TransferResult } from '@/engine/types'
@@ -175,9 +176,19 @@ export async function saveAvatar(selected: AvatarSelection): Promise<AvatarState
 }
 
 // ---------- Копилка ----------
-export async function createGoal(title: string, target: number): Promise<Goal> {
-  if (!isStand()) return local((acc) => svc.createGoal(acc, title, target))
-  return (await remote((id) => api.createGoal(id, title, target))).r
+export async function createGoal(title: string, target: number, kind: DepositKind = 'flex', termMonths?: number, parentConfirm = false): Promise<Goal> {
+  if (!isStand()) return local((acc) => svc.createGoal(acc, title, target, kind, termMonths, parentConfirm))
+  return (await remote((id) => api.createGoal(id, title, target, kind, termMonths, parentConfirm))).r
+}
+
+export async function confirmWithdraw(goalId: string): Promise<{ message: string }> {
+  if (!isStand()) return local((acc) => svc.confirmWithdraw(acc, goalId))
+  return { message: (await remote((id) => api.confirmWithdraw(id, goalId))).r.message }
+}
+
+export async function withdraw(goalId: string, amount: number): Promise<{ message: string }> {
+  if (!isStand()) return local((acc) => svc.withdraw(acc, goalId, amount))
+  return { message: (await remote((id) => api.withdrawGoal(id, goalId, amount))).r.message }
 }
 
 export async function deposit(goalId: string, amount: number): Promise<{ message: string; gained: number }> {
