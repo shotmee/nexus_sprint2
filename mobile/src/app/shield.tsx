@@ -7,6 +7,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Field } from '@/components/forms'
 import { SheetScreen } from '@/components/sheet-screen'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
@@ -99,9 +100,12 @@ export default function Shield() {
       ) : (
         <View key={nonce} style={{ marginTop: 20, gap: 16 }}>
           <Enter style={[styles.verdict, { backgroundColor: mix(color, c.surface, 0.12) }]}>
-            <View style={[styles.verdictIcon, { backgroundColor: color }]}>
-              <Icon name={result.risk === 'low' ? 'check' : 'alert'} size={24} color="#fff" strokeWidth={2.4} />
-            </View>
+            <Snezha
+              emotion={emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky')}
+              height={92}
+              playMs={playFor(emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky'))}
+              style={{ marginVertical: -8 }}
+            />
             <View style={{ flex: 1 }}>
               <T variant="h3">Риск: {riskLabel[result.risk]}</T>
               <T variant="small" color={color} style={{ fontFamily: fonts.bold }}>

@@ -89,7 +89,7 @@ export default function Assistant() {
             {m.text}
           </Bubble>
         ))}
-        {typing ? <TypingDots /> : null}
+        {typing ? <TypingDots snezha /> : null}
       </ScrollView>
       <View style={[styles.footer, { backgroundColor: c.surface, borderTopColor: c.line }]}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.suggestions} keyboardShouldPersistTaps="handled">

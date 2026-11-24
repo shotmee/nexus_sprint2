@@ -10,6 +10,7 @@ import { errorText } from '@/api/client'
 import * as bank from '@/bank'
 import { LegalNote } from '@/components/legal-note'
 import { SheetScreen } from '@/components/sheet-screen'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button, IconTile, Progress } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
@@ -42,8 +43,15 @@ export default function Sos() {
   if (!branch) {
     return (
       <SheetScreen title="Безопасный выход" icon="lifebuoy" iconColor={c.coral}>
-        <T variant="body" muted>
-          Вы не первый, и это можно исправить. Чем раньше вы сообщите банку, тем проще выйти из ситуации. Выберите, что произошло:
+        {/* Снежа «ты не один» (событие sos_open) — вверху, рядом с ободряющей фразой, а не с юридическим текстом */}
+        <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
+          <Snezha emotion={emotionFor('sos_open')} height={92} playMs={playFor(emotionFor('sos_open'))} />
+          <T variant="body" muted style={{ flex: 1, paddingBottom: 4 }}>
+            Вы не первый, и это можно исправить. Чем раньше вы сообщите банку, тем проще выйти из ситуации.
+          </T>
+        </View>
+        <T variant="body" muted style={{ marginTop: 10 }}>
+          Выберите, что произошло:
         </T>
         <View style={{ gap: 10, marginTop: 18 }}>
           {SOS_BRANCHES.map((b, i) => (
@@ -224,12 +232,17 @@ export default function Sos() {
       {finished ? (
         <Enter style={styles.final}>
           <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <T variant="h3" color="#fff">
-            Вы всё сделали правильно
-          </T>
-          <T variant="small" color="rgba(255,255,255,0.88)" style={{ marginTop: 4 }}>
-            Банк получил обращение. Дальше с вами свяжется специалист.
-          </T>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+            <View style={{ flex: 1 }}>
+              <T variant="h3" color="#fff">
+                Вы всё сделали правильно
+              </T>
+              <T variant="small" color="rgba(255,255,255,0.88)" style={{ marginTop: 4 }}>
+                Банк получил обращение. Дальше с вами свяжется специалист.
+              </T>
+            </View>
+            <Snezha emotion={emotionFor('safe_exit_done')} height={104} playMs={playFor(emotionFor('safe_exit_done'))} style={{ marginBottom: -8 }} />
+          </View>
           <Button kind="light" title="Готово · +50 XP" onPress={complete} style={{ marginTop: 14 }} />
         </Enter>
       ) : null}

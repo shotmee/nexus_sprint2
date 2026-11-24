@@ -4,6 +4,7 @@ import { FlatList, StyleSheet, View } from 'react-native'
 
 import { TxRow } from '@/components/finance'
 import { SheetScreen } from '@/components/sheet-screen'
+import { SnezhaEmpty } from '@/components/snezha'
 import { Chip } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
 import { dayTitle } from '@/engine/format'
@@ -56,9 +57,7 @@ export default function History() {
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={() => <View style={[styles.sep, { backgroundColor: c.line }]} />}
         ListEmptyComponent={
-          <T variant="body" muted center style={{ marginTop: 30 }}>
-            Операций нет
-          </T>
+          <SnezhaEmpty text="Операций нет" style={{ marginTop: 18 }} />
         }
         initialNumToRender={20}
       />

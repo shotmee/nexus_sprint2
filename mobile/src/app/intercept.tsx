@@ -3,12 +3,13 @@ import * as Haptics from 'expo-haptics'
 import { router } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
-import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated'
 
 import { errorText } from '@/api/client'
 import * as bank from '@/bank'
 import { LegalNote } from '@/components/legal-note'
 import { SheetScreen } from '@/components/sheet-screen'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button, TextButton } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
@@ -18,27 +19,25 @@ import { lastRecruiterMessage } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { fonts } from '@/theme/tokens'
 import { mix, useTheme } from '@/theme/use-theme'
-import { STAGGER_MS, EASE_OUT } from '@/theme/motion'
+import { STAGGER_MS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
 
+// Снежа «стоп» (событие transfer_intercepted) на красном круге, круг пульсирует; телефон вибрирует как при ошибке
 function Siren() {
   const reduce = useReducedMotion()
-  const shake = useSharedValue(0)
   const ring = useSharedValue(0)
   useEffect(() => {
     if (Platform.OS !== 'web') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {})
     if (reduce) return
-    shake.set(withSequence(withTiming(-1, { duration: 60 }), withRepeat(withTiming(1, { duration: 90 }), 5, true), withTiming(0, { duration: 100, easing: EASE_OUT })))
     ring.set(withRepeat(withTiming(1, { duration: 1500 }), -1, false))
-  }, [reduce, ring, shake])
-  const lock = useAnimatedStyle(() => ({ transform: [{ rotate: `${shake.get() * 10}deg` }] }))
-  const pulse = useAnimatedStyle(() => ({ opacity: 0.5 * (1 - ring.get()), transform: [{ scale: 1 + ring.get() * 0.9 }] }))
+  }, [reduce, ring])
+  const pulse = useAnimatedStyle(() => ({ opacity: 0.45 * (1 - ring.get()), transform: [{ scale: 1 + ring.get() * 0.6 }] }))
+  const stop = emotionFor('transfer_intercepted')
   return (
     <View style={styles.siren}>
       <Animated.View style={[styles.sirenRing, pulse]} />
-      <Animated.View style={[styles.sirenIcon, lock]}>
-        <Icon name="lock" size={30} color="#fff" strokeWidth={2.3} />
-      </Animated.View>
+      <View style={styles.sirenDisc} />
+      <Snezha emotion={stop} height={108} playMs={playFor(stop)} />
     </View>
   )
 }
@@ -181,9 +180,9 @@ export default function InterceptScreen() {
 
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
-  siren: { width: 76, height: 76, alignItems: 'center', justifyContent: 'center' },
-  sirenRing: { position: 'absolute', width: 76, height: 76, borderRadius: 26, backgroundColor: '#f0443a' },
-  sirenIcon: { width: 68, height: 68, borderRadius: 24, backgroundColor: '#f0443a', alignItems: 'center', justifyContent: 'center' },
+  siren: { width: 86, height: 108, alignItems: 'center', justifyContent: 'flex-end' },
+  sirenRing: { position: 'absolute', bottom: 4, width: 76, height: 76, borderRadius: 38, backgroundColor: '#f0443a' },
+  sirenDisc: { position: 'absolute', bottom: 4, width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(240,68,58,0.16)' },
   amount: { flex: 1, borderRadius: 18, padding: 14 },
   reason: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   bullet: { width: 7, height: 7, borderRadius: 4, marginTop: 8 },

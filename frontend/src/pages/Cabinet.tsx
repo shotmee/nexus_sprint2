@@ -827,8 +827,8 @@ export default function Cabinet() {
             <Snezha emotion={emotionFor('first_visit')} height={96} playMs={playFor(emotionFor('first_visit'))} className="absolute -bottom-2 -left-1.5" />
           </span>
           <div className="min-w-0 flex-1">
-            <div className="font-bold leading-tight">Привет! Я Снежа. Показать, как тут всё устроено?</div>
-            <div className="text-[13px] text-muted">Короткий тур по кабинету, около минуты.</div>
+            <div className="font-bold leading-tight">Привет! Я Снежа</div>
+            <div className="text-[13px] leading-snug text-muted">Показать, как тут всё устроено? Около минуты.</div>
           </div>
           <button onClick={closeTour} className="btn-ghost px-3 py-2 text-sm">Позже</button>
           <button onClick={() => { setTourAsk(false); setTourOn(true) }} className="btn-primary px-4 py-2 text-sm">Показать</button>
@@ -983,12 +983,12 @@ export default function Cabinet() {
       {toast && (
         <div
           key={toast.text}
-          className={`animate-rise fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-night py-3 pr-5 text-[15px] font-medium text-white ${toast.emotion ? 'pl-[88px]' : 'pl-5'}`}
+          className={`animate-rise fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-night py-3 pr-5 text-[15px] font-medium text-white ${toast.emotion ? 'pl-[70px]' : 'pl-5'}`}
           style={{ boxShadow: 'var(--shadow-pop)' }}
         >
           {/* Снежа стоит у левого края тоста и выглядывает над ним — текст и кнопки не закрывает */}
           {toast.emotion && (
-            <Snezha emotion={toast.emotion} height={96} playMs={playFor(toast.emotion)} className="pointer-events-none absolute bottom-0 left-2" />
+            <Snezha emotion={toast.emotion} height={72} playMs={playFor(toast.emotion)} className="pointer-events-none absolute bottom-0 left-2" />
           )}
           {toast.text}
         </div>

@@ -16,6 +16,7 @@ import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { Enter } from '@/components/ui/enter'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 
 interface Line {
   from: 'them' | 'me' | 'bank' | 'narrator'
@@ -117,15 +118,20 @@ export default function QuestScreen() {
             )
           if (l.ending) {
             const good = l.ending === 'good'
+            const mood = emotionFor(good ? 'quest_good' : 'quest_bad')
             return (
-              <Enter key={i} style={styles.ending}>
+              <Enter key={i} style={[styles.ending, { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }]}>
                 <LinearGradient colors={good ? gradients.good : gradients.danger} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-                <T variant="h3" color="#fff">
-                  {good ? 'Хороший финал' : 'Плохой финал'}
-                </T>
-                <T variant="body" color="rgba(255,255,255,0.92)" style={{ marginTop: 4 }}>
-                  {l.text}
-                </T>
+                <View style={{ flex: 1 }}>
+                  <T variant="h3" color="#fff">
+                    {good ? 'Хороший финал' : 'Плохой финал'}
+                  </T>
+                  <T variant="body" color="rgba(255,255,255,0.92)" style={{ marginTop: 4 }}>
+                    {l.text}
+                  </T>
+                </View>
+                {/* Снежа радуется хорошему финалу и грустит над плохим (quest_good / quest_bad) */}
+                <Snezha emotion={mood} height={112} playMs={playFor(mood)} style={{ marginBottom: -10 }} />
               </Enter>
             )
           }

@@ -25,6 +25,7 @@ import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { STAGGER_MS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
+import { SnezhaEmpty } from '@/components/snezha'
 
 // Прогресс героя сохраняется между входами — сброс стирает его, поэтому спрашиваем
 function confirmReset(run: () => void) {
@@ -177,6 +178,7 @@ export default function Profile() {
       <T variant="h3" style={styles.h}>
         Бейджи
       </T>
+      {!badges.some((b) => b.got) ? <SnezhaEmpty text="Бейджей пока нет — первый дают за первую историю" style={{ paddingTop: 0 }} /> : null}
       <View style={styles.badges}>
         {badges.map((b, i) => (
           <Enter delay={STAGGER_MS}

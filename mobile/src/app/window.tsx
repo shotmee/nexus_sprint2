@@ -32,6 +32,7 @@ import { fonts, gradients } from '@/theme/tokens'
 import { mix, useTheme } from '@/theme/use-theme'
 import { STAGGER_MS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 
 function Title({ icon, danger, children }: { icon: string; danger?: boolean; children: ReactNode }) {
   const { c } = useTheme()
@@ -226,14 +227,18 @@ export default function ScenarioWindowScreen() {
             Необычное зачисление
           </Title>
           {incoming ? (
-            <Enter style={[styles.money, { backgroundColor: mix(c.riskHigh, c.surface, 0.08) }]}>
-              <T variant="small" muted>
-                Пришло от «{incoming.counterparty}»
-              </T>
-              <T style={[styles.big, { color: c.riskLow }]}>+{rub(incoming.amount)}</T>
-              <T variant="small" color={c.riskHigh} style={{ fontFamily: fonts.bold }}>
-                Деньги от незнакомого человека — не тратьте и не переводите
-              </T>
+            <Enter style={[styles.money, { backgroundColor: mix(c.riskHigh, c.surface, 0.08), flexDirection: 'row', alignItems: 'flex-end', gap: 8 }]}>
+              <View style={{ flex: 1 }}>
+                <T variant="small" muted>
+                  Пришло от «{incoming.counterparty}»
+                </T>
+                <T style={[styles.big, { color: c.riskLow }]}>+{rub(incoming.amount)}</T>
+                <T variant="small" color={c.riskHigh} style={{ fontFamily: fonts.bold }}>
+                  Деньги от незнакомого человека — не тратьте и не переводите
+                </T>
+              </View>
+              {/* Снежа удивлена: деньги от незнакомца (incoming_stranger) */}
+              <Snezha emotion={emotionFor('incoming_stranger')} height={96} playMs={playFor(emotionFor('incoming_stranger'))} style={{ marginBottom: -10 }} />
             </Enter>
           ) : null}
           {live.signals.length ? (
@@ -447,10 +452,16 @@ export default function ScenarioWindowScreen() {
         <T variant="h2">Сценарий пройден</T>
         <Enter style={styles.done}>
           <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
-          <T variant="h2" color="#fff">
+          <Snezha
+            emotion={emotionFor('scenario_done')}
+            height={120}
+            playMs={playFor(emotionFor('scenario_done'))}
+            style={{ position: 'absolute', right: 10, bottom: 0 }}
+          />
+          <T variant="h2" color="#fff" style={{ paddingRight: 84 }}>
             {acc!.persona.name}, вы всё сделали правильно
           </T>
-          <T variant="body" color="rgba(255,255,255,0.88)" style={{ marginTop: 6 }}>
+          <T variant="body" color="rgba(255,255,255,0.88)" style={{ marginTop: 6, paddingRight: 84 }}>
             {p.text ?? 'Опасные деньги не ушли дальше, банк получил обращение с доказательствами.'}
           </T>
           <View style={styles.xp}>

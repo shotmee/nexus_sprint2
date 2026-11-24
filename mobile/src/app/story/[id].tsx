@@ -21,6 +21,7 @@ import { onStoryFinished } from '@/store/scenario-store'
 import { fonts, palette } from '@/theme/tokens'
 import { EASE_OUT, EASE_EMPHASIS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
+import { emotionFor, playFor, Snezha } from '@/components/snezha'
 
 const SLIDE_MS = 7000
 
@@ -123,6 +124,7 @@ export default function StoryViewer() {
   }))
 
   const correct = answer !== null && story.quiz && answer === story.quiz.answer
+  const mood = emotionFor(isFinal ? 'lesson_done' : answer === null ? 'lesson_hint' : correct ? 'quiz_right' : 'quiz_wrong')
   const already = done.includes(`lesson:${story.id}`) && gained === 0
 
   return (
@@ -151,7 +153,12 @@ export default function StoryViewer() {
 
           <View style={styles.middle}>
             <Enter key={story.id} style={artStyle}>
-              <StoryArt id={story.id} size={isQuiz || isFinal ? 170 : 280} />
+              {isQuiz || isFinal ? (
+                // Вопрос: Снежа подмигивает-подсказывает; ответили — радуется или грустит; награда — радуется
+                <Snezha key={`${si}-${ci}-${mood}`} emotion={mood} height={176} playMs={playFor(mood)} />
+              ) : (
+                <StoryArt id={story.id} size={280} />
+              )}
             </Enter>
             {auto ? (
               <>

@@ -10,6 +10,7 @@ import { fonts, palette } from '@/theme/tokens'
 
 import { Icon } from './ui/icon'
 import { T } from './ui/text'
+import { emotionFor, Snezha } from './snezha'
 import { EASE_EMPHASIS } from '@/theme/motion'
 
 const COLORS = [palette.brand, palette.pink, palette.lime, palette.sky, palette.orange, palette.coral]
@@ -69,6 +70,9 @@ function Burst({ xp }: { xp: number }) {
       {parts.map((p, i) => (
         <Particle key={i} p={p} t={t} fade={fade} />
       ))}
+      <Animated.View style={[styles.snezha, badgeStyle]}>
+        <Snezha emotion={emotionFor('xp_gained')} height={150} />
+      </Animated.View>
       <Animated.View style={[styles.badge, badgeStyle]}>
         <View style={styles.star}>
           <Icon name="star" size={26} color="#16171d" strokeWidth={2.4} />
@@ -114,6 +118,7 @@ function Particle({
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', zIndex: 950 },
   particle: { position: 'absolute' },
+  snezha: { marginBottom: -6 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

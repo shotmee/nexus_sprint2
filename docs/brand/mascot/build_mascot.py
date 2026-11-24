@@ -198,10 +198,10 @@ def main() -> None:
 
     WEB.mkdir(parents=True, exist_ok=True)
     APP.mkdir(parents=True, exist_ok=True)
-    # Старые файлы эмоций убираем (эмоцию могли переименовать); snezha.webp — портрет из icon_snezha, его не трогаем
+    # Старые файлы эмоций убираем: эмоцию могли переименовать или удалить из content/mascot.json
     for folder in (WEB, APP):
         for old in folder.iterdir():
-            if old.suffix in (".webp", ".png") and old.stem != "snezha":
+            if old.suffix in (".webp", ".png"):
                 old.unlink()
 
     meta = {}
@@ -225,8 +225,7 @@ def main() -> None:
         if anim and anim > LIMIT:
             print(f"  ! {name}: петля больше {LIMIT:,} Б")
     for p in WEB.iterdir():
-        if p.stem != "snezha":
-            shutil.copy2(p, APP / p.name)
+        shutil.copy2(p, APP / p.name)
     write_maps(meta)
     if QA:
         qa_sheets(sheets)

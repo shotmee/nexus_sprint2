@@ -8,6 +8,7 @@ import { fonts } from '@/theme/tokens'
 import { useTheme } from '@/theme/use-theme'
 
 import { Icon } from './ui/icon'
+import { emotionFor, playFor, Snezha } from './snezha'
 import { Button } from './ui/kit'
 import { T } from './ui/text'
 
@@ -58,13 +59,14 @@ export function TourHost({ personaId, open, onOpen, onClose }: { personaId: stri
     <>
       {ask && !open ? (
         <View style={[styles.prompt, { backgroundColor: c.surface, shadowColor: c.shadow }]}>
-          <View style={[styles.promptIcon, { backgroundColor: c.brandSoft }]}>
-            <Icon name="help" size={20} color={c.brand} />
+          {/* Первый вход: Снежа машет (first_visit) — стоит у края карточки и выглядывает над ней */}
+          <View style={styles.promptSnezha}>
+            <Snezha emotion={emotionFor('first_visit')} height={84} playMs={playFor(emotionFor('first_visit'))} style={{ position: 'absolute', bottom: -6, left: -6 }} />
           </View>
           <View style={{ flex: 1 }}>
-            <T variant="title">Показать, как тут всё устроено?</T>
+            <T variant="title">Привет! Я Снежа</T>
             <T variant="caption" muted>
-              Короткий тур, около минуты
+              Показать, как тут всё устроено? Около минуты
             </T>
           </View>
           <Pressable onPress={markSeen} accessibilityRole="button" style={styles.later}>
@@ -118,7 +120,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  promptIcon: { width: 40, height: 40, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  promptSnezha: { width: 56, alignSelf: 'stretch' },
   later: { paddingHorizontal: 6, paddingVertical: 8 },
   backdrop: { flex: 1, backgroundColor: 'rgba(14,15,20,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 380, borderRadius: 28, padding: 24, alignItems: 'center' },
