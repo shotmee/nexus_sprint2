@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { api } from '../api/client'
 import snezha from '../assets/mascot/snezha.webp'
@@ -41,6 +41,21 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
   onAction: (action: string) => void
 }) {
   const [open, setOpen] = useState(false)
+  // Низ видимой области: во встроенных браузерах (Telegram) панель браузера при прокрутке закрывает низ экрана —
+  // кнопка Снежи уходила под неё наполовину. Поднимаем кнопку на высоту перекрытого куска
+  const [vvBottom, setVvBottom] = useState(0)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!vv) return
+    const update = () => setVvBottom(Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)))
+    update()
+    vv.addEventListener('resize', update)
+    vv.addEventListener('scroll', update)
+    return () => {
+      vv.removeEventListener('resize', update)
+      vv.removeEventListener('scroll', update)
+    }
+  }, [])
   const [messages, setMessages] = useState<Message[]>([
     { role: 'bot', text: `Здравствуйте, ${personaName}! Я Снежа, помощница раздела «Старт». Подскажу, если с деньгами происходит что-то странное, и отвечу на вопросы.` },
   ])
@@ -102,11 +117,17 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
   }
 
   return (
-    <div className={`fixed bottom-5 right-5 z-30 flex flex-col items-end gap-3 sm:bottom-7 ${shifted ? 'sm:right-[448px]' : 'sm:right-7'}`}>
+    <div
+      className={`fixed bottom-[calc(1.25rem+var(--vv-bottom,0px))] right-5 z-30 flex flex-col items-end gap-3 sm:bottom-[calc(1.75rem+var(--vv-bottom,0px))] ${shifted ? 'sm:right-[448px]' : 'sm:right-7'}`}
+      style={{ '--vv-bottom': `${vvBottom}px` } as CSSProperties}
+    >
       {open && (
+        // На телефоне чат — на весь экран; с планшета и шире — всплывающая панель над кнопкой
         <div
-          className="animate-rise flex h-[min(620px,calc(100vh-120px))] w-[min(400px,calc(100vw-32px))] flex-col overflow-hidden rounded-[28px] bg-surface"
+          className="animate-rise fixed inset-0 z-50 flex h-dvh w-full flex-col overflow-hidden bg-surface sm:static sm:z-auto sm:h-[min(620px,calc(100dvh-120px-var(--vv-bottom,0px)))] sm:w-[min(400px,calc(100vw-32px))] sm:rounded-[28px]"
           style={{ boxShadow: 'var(--shadow-pop)' }}
+          role="dialog"
+          aria-label="Чат со Снежей"
         >
           <div className="flex items-center gap-3 border-b border-line px-5 py-4">
             <Mascot size={40} />
@@ -166,7 +187,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
         </button>
       )}
 
-      <button onClick={toggle} className="relative transition hover:scale-105" aria-label="Открыть чат со Снежей">
+      <button onClick={toggle} className={`relative transition hover:scale-105 ${open ? 'hidden sm:block' : ''}`} aria-label="Открыть чат со Снежей">
         <span className="block rounded-[22px] bg-surface p-1.5" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <Mascot size={52} mood={alert ? 'alert' : 'calm'} />
         </span>

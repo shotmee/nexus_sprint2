@@ -8,8 +8,9 @@ import PersonaAvatar from './PersonaAvatar'
 import Icon from './Icon'
 import Modal from './Modal'
 
-// Быстрая смена героя из кабинета: список всех доступных аккаунтов. Прогресс героя сохраняется, как и с главной
-export default function AccountSwitcher({ currentId, onClose }: { currentId: string; onClose: () => void }) {
+// Смена героя из кабинета (аватар со стрелкой в шапке): список героев, профиль текущего, выход со стенда.
+// Прогресс героя сохраняется, как и с главной
+export default function AccountSwitcher({ currentId, onClose, onProfile }: { currentId: string; onClose: () => void; onProfile?: () => void }) {
   const navigate = useNavigate()
   const [personas, setPersonas] = useState<PersonaCard[]>([])
   const [busy, setBusy] = useState<string | null>(null)
@@ -35,7 +36,7 @@ export default function AccountSwitcher({ currentId, onClose }: { currentId: str
   }
 
   return (
-    <Modal title="Сменить аккаунт" onClose={onClose}>
+    <Modal title="Сменить героя" onClose={onClose}>
       <ul className="grid gap-2">
         {personas.map((p) => {
           const current = p.id === currentId
@@ -64,7 +65,12 @@ export default function AccountSwitcher({ currentId, onClose }: { currentId: str
           )
         })}
       </ul>
-      <button onClick={() => { onClose(); navigate('/') }} className="btn-ghost mt-4 w-full">
+      {onProfile && (
+        <button onClick={onProfile} className="btn-ghost mt-4 w-full">
+          <Icon name="user" size={17} /> Профиль героя
+        </button>
+      )}
+      <button onClick={() => { onClose(); navigate('/') }} className={`btn-ghost w-full ${onProfile ? 'mt-2' : 'mt-4'}`}>
         <Icon name="back" size={17} /> На главную
       </button>
       {authUser && (

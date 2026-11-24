@@ -24,7 +24,7 @@ export default function Modal({ title, onClose, onBack, children, width = 'max-w
       <div
         role="dialog"
         aria-modal
-        className={`animate-rise max-h-[92vh] w-full ${width} overflow-y-auto rounded-t-[32px] bg-surface p-6 sm:rounded-[32px] sm:p-8 ${tone === 'danger' ? 'ring-4 ring-risk-high/15' : ''}`}
+        className={`animate-rise max-h-[92dvh] w-full ${width} overflow-y-auto rounded-t-[32px] bg-surface p-6 sm:rounded-[32px] sm:p-8 ${tone === 'danger' ? 'ring-4 ring-risk-high/15' : ''}`}
         style={{ boxShadow: 'var(--shadow-pop)' }}
         onClick={(e) => e.stopPropagation()}
       >

@@ -2,6 +2,14 @@ import clouds from '../assets/cards/clouds.webp'
 import friends from '../assets/cards/friends.webp'
 import neon from '../assets/cards/neon.webp'
 import pixel from '../assets/cards/pixel.webp'
+import ink from '../assets/cards/ink.webp'
+import ribbons from '../assets/cards/ribbons.webp'
+import miami from '../assets/cards/miami.webp'
+import paw from '../assets/cards/paw.webp'
+import violet from '../assets/cards/violet.webp'
+import night from '../assets/cards/night.webp'
+import snow from '../assets/cards/snow.webp'
+import space from '../assets/cards/space.webp'
 import Modal from './Modal'
 
 // Дизайны карты «Старт» с маскотом — снежным барсом (концепты команды). Без логотипов банка и платёжной системы.
@@ -19,6 +27,14 @@ export const CARD_DESIGNS: CardDesign[] = [
   { id: 'friends', title: 'Барсы', image: friends, hero: 'linear-gradient(170deg, #11177f 0%, #1b25b5 45%, #2b3cff 100%)' },
   { id: 'pixel', title: 'Пиксели', image: pixel, hero: 'linear-gradient(170deg, #0d0f17 0%, #1d2030 55%, #1b25b5 125%)' },
   { id: 'neon', title: 'Неон', image: neon, hero: 'linear-gradient(170deg, #2a0a78 0%, #6a1fd0 55%, #c13cf0 115%)' },
+  { id: 'ink', title: 'Тушь', image: ink, hero: 'linear-gradient(170deg, #17171c 0%, #34343f 55%, #9b2335 130%)' },
+  { id: 'ribbons', title: 'Ленты', image: ribbons, hero: 'linear-gradient(170deg, #6e2148 0%, #b03e72 55%, #e57fa9 115%)' },
+  { id: 'miami', title: 'Майами', image: miami, hero: 'linear-gradient(170deg, #6a1b9a 0%, #d63e6e 55%, #ff9f43 120%)' },
+  { id: 'paw', title: 'Привет', image: paw, hero: 'linear-gradient(170deg, #141a33 0%, #283366 55%, #4b5cc0 115%)' },
+  { id: 'violet', title: 'Фиолет', image: violet, hero: 'linear-gradient(170deg, #1f1663 0%, #3a2eb0 55%, #7a4ee0 115%)' },
+  { id: 'night', title: 'Ночной город', image: night, hero: 'linear-gradient(170deg, #100b30 0%, #281d66 55%, #6a3fb5 120%)' },
+  { id: 'snow', title: 'Снежинки', image: snow, hero: 'linear-gradient(170deg, #1b25b5 0%, #3a52e0 55%, #7a5ee0 115%)' },
+  { id: 'space', title: 'Космос', image: space, hero: 'linear-gradient(170deg, #050507 0%, #16131f 55%, #4a2a5e 125%)' },
 ]
 
 export const findCardDesign = (id: string | null): CardDesign | null => CARD_DESIGNS.find((d) => d.id === id) ?? null

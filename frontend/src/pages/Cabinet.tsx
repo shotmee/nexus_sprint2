@@ -557,42 +557,48 @@ export default function Cabinet() {
     <div className={`min-h-screen transition-[padding] ${scenario ? 'sm:pr-[420px]' : ''}`}>
       {/* ---------- Шапка: прилипает к верху. Над герой-зоной — прозрачная, ниже — светлая с размытием ---------- */}
       <header className={`sticky top-0 z-20 transition-colors duration-300 ${pastHero ? 'border-b border-line bg-page/85 text-ink backdrop-blur' : 'border-b border-white/15 bg-white/10 text-white backdrop-blur'}`}>
-          <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3.5 sm:px-8">
-            <Link to="/"><Logo size={34} /></Link>
+          <div className="mx-auto flex max-w-[1180px] items-center gap-2 px-3 py-3.5 sm:gap-3 sm:px-8">
+            {/* На телефоне — только знак: шапка должна помещаться в 320 px, иначе страница шире экрана и окна обрезаются */}
+            <Link to="/" aria-label="Старт — на главную"><Logo size={34} wordmarkClassName="hidden sm:inline" /></Link>
             <ThemeToggle className={pastHero ? 'text-muted' : 'bg-white/15 text-white hover:bg-white/25'} />
             <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
               <Icon name="reset" size={16} />
             </button>
-            <div className="ml-auto flex items-center gap-2 sm:gap-3">
+            <div className="ml-auto flex min-w-0 items-center gap-1.5 sm:gap-3">
               {!scenario && (
-                <button className={`btn px-4 py-2.5 text-sm ${pastHero ? 'btn-primary' : 'bg-white text-brand hover:bg-white/90'}`} onClick={startScenario}>
+                <button className={`btn px-3 py-2.5 text-sm sm:px-4 ${pastHero ? 'btn-primary' : 'bg-white text-brand hover:bg-white/90'}`} onClick={startScenario} aria-label="Проиграть сценарий">
                   <Icon name="play" size={16} />{' '}
                   <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
                 </button>
               )}
-              <button onClick={() => setModal({ kind: 'profile' })} className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`} title="Профиль">
+              {/* Аватар со стрелкой — смена героя (как в приложении); плашка уровня — профиль */}
+              <button
+                onClick={() => setSwitching(true)}
+                className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 sm:gap-2.5 sm:pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`}
+                title="Сменить героя"
+                aria-label={`Сменить героя: сейчас ${persona.name}`}
+              >
                 {isCustomAvatar(avatar) ? (
                   <Avatar selected={avatar.selected} className="size-9 rounded-full" />
                 ) : (
                   <PersonaAvatar id={persona.id} name={persona.name} className="size-9 rounded-full" />
                 )}
                 <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
+                <Icon name="chevron" size={14} className="rotate-90 opacity-70" />
               </button>
               <button
                 onClick={() => setModal({ kind: 'profile' })}
-                className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition ${pastHero ? 'bg-surface' : 'bg-white/15 backdrop-blur hover:bg-white/25'}`}
+                className={`flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1.5 text-sm transition sm:gap-2 sm:px-3 ${pastHero ? 'bg-surface' : 'bg-white/15 backdrop-blur hover:bg-white/25'}`}
                 style={pastHero ? { boxShadow: 'var(--shadow-card)' } : undefined}
                 title={`Уровень ${progress.level}: ${xp % 100} из 100 XP. Историй пройдено: ${storiesDone} из ${stories.length}`}
+                aria-label={`Профиль: уровень ${progress.level}`}
               >
                 <Icon name="star" size={15} />
-                <span className="font-bold">Ур. {progress.level}</span>
+                <span className="font-bold"><span className="hidden min-[400px]:inline">Ур. </span>{progress.level}</span>
                 <span className={`hidden h-1.5 w-16 overflow-hidden rounded-full sm:block ${pastHero ? 'bg-page' : 'bg-white/25'}`}>
                   <span className={`block h-full rounded-full transition-all duration-700 ${pastHero ? 'bg-gradient-to-r from-logo-a to-logo-b' : 'bg-white'}`} style={{ width: `${xp % 100}%` }} />
                 </span>
                 <span className={`hidden text-xs sm:inline ${pastHero ? 'text-muted' : 'text-white/75'}`}>{xp % 100}/100</span>
-              </button>
-              <button onClick={() => setSwitching(true)} className={`grid size-10 place-items-center rounded-full transition ${pastHero ? 'text-muted hover:bg-line hover:text-ink' : 'text-white/80 hover:bg-white/15 hover:text-white'}`} title="Сменить аккаунт" aria-label="Сменить аккаунт">
-                <Icon name="logout" size={19} />
               </button>
             </div>
           </div>
@@ -883,7 +889,16 @@ export default function Cabinet() {
           }}
         />
       )}
-      {switching && <AccountSwitcher currentId={personaId} onClose={() => setSwitching(false)} />}
+      {switching && (
+        <AccountSwitcher
+          currentId={personaId}
+          onClose={() => setSwitching(false)}
+          onProfile={() => {
+            setSwitching(false)
+            setModal({ kind: 'profile' })
+          }}
+        />
+      )}
       {modal?.kind === 'goals' && (
         <GoalsModal personaId={personaId} goals={goals} onChanged={refresh} onClose={() => setModal(null)} notify={notify} />
       )}

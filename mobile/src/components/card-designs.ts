@@ -13,6 +13,14 @@ export const CARD_DESIGNS: CardDesign[] = [
   { id: 'friends', title: 'Барсы', image: require('../../assets/images/cards/friends.jpg') },
   { id: 'pixel', title: 'Пиксели', image: require('../../assets/images/cards/pixel.jpg') },
   { id: 'neon', title: 'Неон', image: require('../../assets/images/cards/neon.jpg') },
+  { id: 'ink', title: 'Тушь', image: require('../../assets/images/cards/ink.jpg') },
+  { id: 'ribbons', title: 'Ленты', image: require('../../assets/images/cards/ribbons.jpg') },
+  { id: 'miami', title: 'Майами', image: require('../../assets/images/cards/miami.jpg') },
+  { id: 'paw', title: 'Привет', image: require('../../assets/images/cards/paw.jpg') },
+  { id: 'violet', title: 'Фиолет', image: require('../../assets/images/cards/violet.jpg') },
+  { id: 'night', title: 'Ночной город', image: require('../../assets/images/cards/night.jpg') },
+  { id: 'snow', title: 'Снежинки', image: require('../../assets/images/cards/snow.jpg') },
+  { id: 'space', title: 'Космос', image: require('../../assets/images/cards/space.jpg') },
 ]
 
 export const findCardDesign = (id: string | null | undefined): CardDesign | null => CARD_DESIGNS.find((d) => d.id === id) ?? null

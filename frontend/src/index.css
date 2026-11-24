@@ -88,6 +88,13 @@
   --comic-burst-warm: rgb(91 61 245 / 0.22); --comic-burst-red: rgb(240 68 58 / 0.16); --comic-burst-violet: rgb(255 95 162 / 0.12);
 }
 
+/* Страница никогда не шире экрана: если что-то вылезло вправо, мобильный браузер растягивает под это и окна (они
+   обрезаются справа), и липкую шапку. clip, а не hidden: hidden делает body контейнером прокрутки и ломает sticky. */
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   @apply bg-page text-ink antialiased;
   font-feature-settings: 'tnum' 1;
@@ -230,8 +237,8 @@ body {
 .deck-dots button { width: 9px; height: 9px; border-radius: 99px; background: var(--color-line); transition: all 0.2s; }
 .deck-dots button.is-on { height: 26px; background: var(--color-brand); }
 /* Комикс во весь экран: разворот из двух страниц или одна страница */
-.comic-spread { display: flex; height: min(calc(100vh - 96px), calc((100vw - 96px) / 1.5)); aspect-ratio: 3 / 2; box-shadow: var(--shadow-pop); }
-.comic-single { width: min(calc(100vw - 24px), calc((100vh - 84px) * 0.75)); aspect-ratio: 3 / 4; box-shadow: var(--shadow-pop); border-radius: 14px; overflow: hidden; }
+.comic-spread { display: flex; height: min(calc(100dvh - 96px), calc((100vw - 96px) / 1.5)); aspect-ratio: 3 / 2; box-shadow: var(--shadow-pop); }
+.comic-single { width: min(calc(100vw - 24px), calc((100dvh - 84px) * 0.75)); aspect-ratio: 3 / 4; box-shadow: var(--shadow-pop); border-radius: 14px; overflow: hidden; }
 .comic-sheet { position: relative; flex: 1; height: 100%; overflow: hidden; }
 .comic-spread .comic-sheet:first-child { border-radius: 14px 0 0 14px; }
 .comic-spread .comic-sheet:last-child { border-radius: 0 14px 14px 0; }
