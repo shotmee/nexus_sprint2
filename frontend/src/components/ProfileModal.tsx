@@ -2,10 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { AvatarState, Lesson, Persona, Progress } from '../api/types'
-import { AVATAR_GRADIENT, CARD_GRADIENT, heroCards, rub } from '../lib'
+import { CARD_GRADIENT, heroCards, rub } from '../lib'
 import Avatar from './Avatar'
 import Icon from './Icon'
 import Modal from './Modal'
+import PersonaAvatar, { isCustomAvatar } from './PersonaAvatar'
 import StoryArt, { storyBackground } from './StoryArt'
 
 export default function ProfileModal({ persona, progress, stories, avatar, onEditAvatar, onClose, onOpenStory, onOpenQuest }: {
@@ -36,12 +37,14 @@ export default function ProfileModal({ persona, progress, stories, avatar, onEdi
       <div className="flex items-center gap-4">
         {avatar ? (
           <button onClick={onEditAvatar} className="shrink-0 transition hover:-translate-y-0.5" title="Настроить аватар">
-            <Avatar selected={avatar.selected} uid="profile" className="size-16 rounded-3xl" />
+            {isCustomAvatar(avatar) ? (
+              <Avatar selected={avatar.selected} uid="profile" className="size-16 rounded-3xl" />
+            ) : (
+              <PersonaAvatar id={persona.id} name={persona.name} className="size-16 rounded-3xl text-3xl" />
+            )}
           </button>
         ) : (
-          <div className="grid size-16 place-items-center rounded-3xl text-3xl font-extrabold text-white" style={{ background: AVATAR_GRADIENT[persona.id] }}>
-            {persona.name[0]}
-          </div>
+          <PersonaAvatar id={persona.id} name={persona.name} className="size-16 rounded-3xl text-3xl" />
         )}
         <div className="flex-1">
           <div className="text-2xl font-extrabold">{persona.name}, {persona.age}</div>

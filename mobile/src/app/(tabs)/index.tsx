@@ -5,7 +5,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useLiveRisk } from '@/bank/use-live-risk'
-import { CatAvatar } from '@/components/cat-avatar'
+import { PersonaAvatar } from '@/components/persona-avatar'
 import { BalanceCard } from '@/components/balance-card'
 import { BankSeesCard, SpendingCard } from '@/components/finance'
 import { Mascot } from '@/components/mascot'
@@ -60,7 +60,7 @@ export default function Home() {
       {/* Шапка: аватар → смена героя, Бит и профиль */}
       <View style={styles.header}>
         <PressableScale onPress={() => router.push('/accounts')} style={styles.who} haptic>
-          <CatAvatar id={p.id} size={46} frame="circle" />
+          <PersonaAvatar id={p.id} size={46} frame="circle" />
           <View>
             <T variant="title">{p.name}</T>
             <T variant="caption" muted>

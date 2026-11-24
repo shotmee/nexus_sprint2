@@ -1,14 +1,18 @@
 // Карта «Старт» на главной: градиент, плавающие пятна, блик пробегает по карте, баланс «досчитывается».
+// Если герой выбрал дизайн карты с барсом (профиль → «Дизайн карты»), лицевая сторона — картинка, сумма — на плашке.
 // Если у героя карт две (Лев после «Открыть карту „Старт“» — ещё и «Пушкинская»), вторая — полосой под основной.
 import { LinearGradient } from 'expo-linear-gradient'
 import { useEffect, useRef, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 
 import { heroCards, type CardKind, type HeroCard } from '@/engine/cards'
 import { rub } from '@/engine/format'
 import type { Persona } from '@/engine/types'
+import { useApp } from '@/store/app-store'
 import { fonts, gradients } from '@/theme/tokens'
+
+import { ART_FILL, findCardDesign } from './card-designs'
 
 import { LogoMark } from './logo'
 import { Icon } from './ui/icon'
@@ -61,6 +65,8 @@ export function BalanceCard({
   const [main, ...more] = heroCards(persona)
   const shown = useCountUp(main.amount)
   const [width, setWidth] = useState(340)
+  const designId = useApp((s) => s.cardDesign[persona.id])
+  const design = main.kind === 'start' ? findCardDesign(designId) : null
 
   const shine = useSharedValue(0)
   const blob = useSharedValue(0)
@@ -77,10 +83,19 @@ export function BalanceCard({
   return (
     <View style={styles.stack}>
       <PressableScale onPress={onPress} style={styles.shadow}>
-        <View style={styles.card} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-          <LinearGradient colors={CARD_COLORS[main.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
-          <Animated.View style={[styles.blob, styles.blobA, blobA]} />
-          <Animated.View style={[styles.blob, styles.blobB, blobB]} />
+        <View
+          style={[styles.card, design && { minHeight: width / 1.586, justifyContent: 'flex-end' }]}
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+        >
+          {design ? (
+            <Image source={design.image} style={ART_FILL} resizeMode="cover" accessibilityLabel={`Карта «Старт», дизайн «${design.title}»`} />
+          ) : (
+            <>
+              <LinearGradient colors={CARD_COLORS[main.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
+              <Animated.View style={[styles.blob, styles.blobA, blobA]} />
+              <Animated.View style={[styles.blob, styles.blobB, blobB]} />
+            </>
+          )}
           <Animated.View style={[styles.shine, shineStyle]} pointerEvents="none">
             <LinearGradient
               colors={['rgba(255,255,255,0)', 'rgba(255,255,255,0.28)', 'rgba(255,255,255,0)']}
@@ -90,14 +105,26 @@ export function BalanceCard({
             />
           </Animated.View>
 
-          <View style={styles.top}>
-            <T variant="small" color="rgba(255,255,255,0.8)" style={{ flex: 1 }} numberOfLines={1}>
-              {main.title}
-            </T>
-            <LogoMark size={30} />
-          </View>
-          <T style={styles.amount}>{rub(shown)}</T>
-          {main.note ? (
+          {design ? (
+            // На картинке уже есть «Старт» и чип — поверх только сумма на плашке, чтобы читалась на любом рисунке
+            <View style={styles.plate}>
+              <T variant="caption" color="rgba(255,255,255,0.85)" numberOfLines={1}>
+                {main.title}
+              </T>
+              <T style={[styles.amount, styles.plateAmount]}>{rub(shown)}</T>
+            </View>
+          ) : (
+            <>
+              <View style={styles.top}>
+                <T variant="small" color="rgba(255,255,255,0.8)" style={{ flex: 1 }} numberOfLines={1}>
+                  {main.title}
+                </T>
+                <LogoMark size={30} />
+              </View>
+              <T style={styles.amount}>{rub(shown)}</T>
+            </>
+          )}
+          {main.note && !design ? (
             <T variant="small" color="rgba(255,255,255,0.8)">
               {main.note}
             </T>
@@ -106,7 +133,7 @@ export function BalanceCard({
           {suspicious > 0 || frozen > 0 ? (
             <View style={styles.flags}>
               {suspicious > 0 ? (
-                <Enter kind="fade" style={styles.flag}>
+                <Enter kind="fade" style={[styles.flag, design && styles.flagOnArt]}>
                   <Icon name="alert" size={16} color="#fff" />
                   <T variant="small" color="#fff" style={{ fontFamily: fonts.semibold, flex: 1 }}>
                     {rub(suspicious)} от незнакомого человека — не переводите
@@ -114,7 +141,7 @@ export function BalanceCard({
                 </Enter>
               ) : null}
               {frozen > 0 ? (
-                <Enter kind="fade" style={styles.flag}>
+                <Enter kind="fade" style={[styles.flag, design && styles.flagOnArt]}>
                   <Icon name="lock" size={16} color="#fff" />
                   <T variant="small" color="#fff" style={{ fontFamily: fonts.semibold, flex: 1 }}>
                     {rub(frozen)} заморожено, вернётся отправителю
@@ -122,7 +149,7 @@ export function BalanceCard({
                 </Enter>
               ) : null}
             </View>
-          ) : (
+          ) : design ? null : (
             <View style={styles.chipRow}>
               <View style={styles.cardChip}>
                 <View style={styles.chipLine} />
@@ -180,6 +207,9 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   amount: { fontFamily: fonts.extrabold, fontSize: 40, lineHeight: 48, letterSpacing: -1.2, color: '#fff', marginTop: 14, fontVariant: ['tabular-nums'] },
   flags: { marginTop: 14, gap: 8 },
+  flagOnArt: { backgroundColor: 'rgba(10,14,48,0.6)' },
+  plate: { alignSelf: 'flex-start', backgroundColor: 'rgba(10,14,48,0.55)', borderRadius: 16, paddingHorizontal: 14, paddingVertical: 8 },
+  plateAmount: { fontSize: 32, lineHeight: 38, marginTop: 0 },
   flag: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255,255,255,0.16)', borderRadius: 14, paddingHorizontal: 12, paddingVertical: 9 },
   chipRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 26 },
   cardChip: { width: 42, height: 30, borderRadius: 7, backgroundColor: 'rgba(255,228,138,0.85)', justifyContent: 'center', paddingHorizontal: 6, gap: 4 },

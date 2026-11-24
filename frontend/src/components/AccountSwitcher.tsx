@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 
 import { api, openSession } from '../api/client'
 import type { PersonaCard } from '../api/types'
-import { AVATAR_GRADIENT, PERSONA_TAGS } from '../lib'
+import { PERSONA_TAGS } from '../lib'
+import PersonaAvatar from './PersonaAvatar'
 import Icon from './Icon'
 import Modal from './Modal'
 
@@ -46,9 +47,7 @@ export default function AccountSwitcher({ currentId, onClose }: { currentId: str
                 className={`flex w-full items-center gap-4 rounded-2xl border-2 p-3.5 text-left transition ${current ? 'border-brand bg-brand-soft' : 'border-line hover:border-brand/40 hover:bg-page'}`}
                 aria-current={current}
               >
-                <span className="grid size-12 shrink-0 place-items-center rounded-2xl text-xl font-extrabold text-white" style={{ background: AVATAR_GRADIENT[p.id] }}>
-                  {p.name[0]}
-                </span>
+                <PersonaAvatar id={p.id} name={p.name} className="size-12 rounded-2xl text-xl" />
                 <span className="min-w-0 flex-1">
                   <span className="block font-bold">{p.name}, {p.age}</span>
                   <span className="block truncate text-sm text-muted">{PERSONA_TAGS[p.id] ?? p.description}</span>

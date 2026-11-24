@@ -7,8 +7,9 @@ import { PAGES } from '../components/comic/Pages'
 import FlipDeck, { goToSlide, type Slide } from '../components/FlipDeck'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
+import PersonaAvatar from '../components/PersonaAvatar'
 import ThemeToggle from '../components/ThemeToggle'
-import { AVATAR_GRADIENT, PERSONA_TAGS } from '../lib'
+import { PERSONA_TAGS } from '../lib'
 
 
 // Страницы комикса без обложек: роль обложки играет первый экран
@@ -296,7 +297,7 @@ function Scenarios() {
               className={`scn-card scn-${p.id} ${i === 3 ? 'scn-row2-a' : i === 4 ? 'scn-row2-b' : ''}`}
             >
               <div className="flex items-center gap-3.5">
-                <span className="scn-avatar" style={{ background: AVATAR_GRADIENT[p.id] }}>{p.name[0]}</span>
+                <PersonaAvatar id={p.id} name={p.name} className="scn-avatar" />
                 <span>
                   <span className="scn-name">{p.name}, {p.age}</span>
                   <span className="scn-tag">{PERSONA_TAGS[p.id]}</span>

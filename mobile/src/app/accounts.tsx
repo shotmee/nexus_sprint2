@@ -5,7 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { errorText } from '@/api/client'
-import { CatAvatar } from '@/components/cat-avatar'
+import { PersonaAvatar } from '@/components/persona-avatar'
 import { Icon } from '@/components/ui/icon'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
@@ -51,7 +51,7 @@ export default function Accounts() {
               onPress={() => switchTo(id)}
               style={[styles.row, { backgroundColor: on ? alpha(c.brand, 0.08) : 'transparent', borderColor: on ? alpha(c.brand, 0.35) : 'transparent' }]}
             >
-              <CatAvatar id={id} size={52} frame="squircle" />
+              <PersonaAvatar id={id} size={52} frame="squircle" />
               <View style={{ flex: 1 }}>
                 <T variant="title">
                   {p.name}, {p.age}

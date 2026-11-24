@@ -1,6 +1,6 @@
-// Выбор героя: тёмный экран как у заставки и карусель карточек с котиками.
+// Выбор героя: тёмный экран как у заставки и карусель карточек с портретами героев.
 // Активная карточка крупная и яркая, соседние уменьшены и приглушены — всё привязано к прокрутке.
-// Карточка всегда помещается целиком: высота панели с котиком подстраивается под свободное место (маленький экран,
+// Карточка всегда помещается целиком: высота панели с портретом подстраивается под свободное место (маленький экран,
 // крупный шрифт в настройках телефона), а если его совсем мало — сжимается заголовок, в крайнем случае прячется
 // описание сценария.
 import { LinearGradient } from 'expo-linear-gradient'
@@ -12,7 +12,7 @@ import Animated, { interpolate, useAnimatedScrollHandler, useAnimatedStyle, useS
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { apiBaseUrl, errorText } from '@/api/client'
-import { ACCUSATIVE, CatAvatar } from '@/components/cat-avatar'
+import { ACCUSATIVE, PersonaAvatar } from '@/components/persona-avatar'
 import { Glow } from '@/components/glow'
 import { LogoMark } from '@/components/logo'
 import { Icon } from '@/components/ui/icon'
@@ -29,7 +29,7 @@ import { Enter } from '@/components/ui/enter'
 
 const GAP = 14
 const PAD = 12 // поле карусели сверху и снизу — под тень карточки
-const TOP_MAX = 220 // панель с котиком
+const TOP_MAX = 220 // панель с портретом
 const TOP_MIN = 120
 const TOP_COMPACT = 150 // меньше — сжимаем заголовок экрана
 const SEGMENT: Record<string, string> = { kids: '«Детский банк»', pushkin: 'Без карты «Старт»', start: 'Карта «Старт»' }
@@ -92,7 +92,7 @@ function HeroCard({
         <View style={[styles.cardTop, { height: topH, backgroundColor: personaTint[id].light }]}>
           <Glow color="#ffffff" size={280} opacity={0.9} style={styles.catGlow} />
           <View style={[styles.catRing, { width: ring, height: ring, borderRadius: ring / 2 }]}>
-            <CatAvatar id={id} size={avatar} frame="circle" />
+            <PersonaAvatar id={id} size={avatar} frame="circle" />
           </View>
           <View style={styles.pills}>
             <View style={styles.pill}>

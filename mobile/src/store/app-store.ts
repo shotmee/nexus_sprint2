@@ -1,4 +1,4 @@
-// Состояние банка на телефоне: режим, счета героев, выбранный герой, тема. Сохраняется между запусками (AsyncStorage).
+// Состояние банка на телефоне: режим, счета героев, выбранный герой, тема, дизайн карты. Сохраняется между запусками (AsyncStorage).
 //
 // Два режима (экран «Вход»):
 //  - «Демо без сети» (offline) — всё считается на телефоне, как раньше;
@@ -25,6 +25,8 @@ interface AppState {
   accounts: Record<string, Account>
   theme: ThemePref
   introSeen: boolean
+  /** Дизайн карты «Старт» у каждого героя (id из components/card-designs); нет записи — обычная карта */
+  cardDesign: Record<string, string>
   setHydrated: () => void
   /** Выбор режима на экране «Вход». null — вернуться на экран входа (герой сбрасывается). */
   setMode: (mode: Mode | null, standUser?: string | null) => void
@@ -35,6 +37,7 @@ interface AppState {
   logout: () => void
   resetPersona: (id: string) => void
   setTheme: (t: ThemePref) => void
+  setCardDesign: (personaId: string, design: string | null) => void
   setIntroSeen: () => void
   /** Меняет копию счёта текущего героя и сохраняет её. Возвращает результат функции. Только «Демо без сети». */
   mutate: <T>(fn: (acc: Account) => T, personaId?: string) => T
@@ -53,6 +56,7 @@ export const useApp = create<AppState>()(
       accounts: freshAccounts(),
       theme: 'system',
       introSeen: false,
+      cardDesign: {},
       setHydrated: () => set({ hydrated: true }),
       setMode: (mode, standUser = null) => set({ mode, standUser, personaId: null }),
       setApiUrl: (apiUrl) => set({ apiUrl }),
@@ -62,6 +66,13 @@ export const useApp = create<AppState>()(
       logout: () => set({ personaId: null }),
       resetPersona: (id) => set((s) => ({ accounts: { ...s.accounts, [id]: newAccount(id) } })),
       setTheme: (theme) => set({ theme }),
+      setCardDesign: (personaId, design) =>
+        set((s) => {
+          const next = { ...s.cardDesign }
+          if (design) next[personaId] = design
+          else delete next[personaId]
+          return { cardDesign: next }
+        }),
       setIntroSeen: () => set({ introSeen: true }),
       mutate: (fn, personaId) => {
         const id = personaId ?? get().personaId
@@ -86,6 +97,7 @@ export const useApp = create<AppState>()(
           apiUrl: s.apiUrl,
           theme: s.theme,
           introSeen: s.introSeen,
+          cardDesign: s.cardDesign,
         }
       },
       onRehydrateStorage: () => (state) => state?.setHydrated(),

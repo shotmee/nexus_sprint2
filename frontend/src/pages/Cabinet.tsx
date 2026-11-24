@@ -22,6 +22,7 @@ import { PayModal, TopUpModal, TransferModal } from '../components/ActionModals'
 import AccountSwitcher from '../components/AccountSwitcher'
 import Avatar from '../components/Avatar'
 import AvatarModal from '../components/AvatarModal'
+import PersonaAvatar, { isCustomAvatar } from '../components/PersonaAvatar'
 import Assistant, { type Ask, type Nudge } from '../components/Assistant'
 import BankSees from '../components/BankSees'
 import DemoMetrics from '../components/DemoMetrics'
@@ -35,7 +36,7 @@ import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
 import FrequentRecipients from '../components/FrequentRecipients'
-import { CardDesignModal, loadCardDesign, saveCardDesign } from '../components/CardDesigns'
+import { CardDesignModal, findCardDesign, loadCardDesign, saveCardDesign } from '../components/CardDesigns'
 import { STORY_INK } from '../components/StoryArt'
 import ThemeToggle from '../components/ThemeToggle'
 import { StoriesRow, StoryViewer } from '../components/Stories'
@@ -75,7 +76,7 @@ export default function Cabinet() {
   const [switching, setSwitching] = useState(false)
   // Шапка прилипает к верху: в самом верху — прозрачная на градиенте, как только страницу сдвинули — светлая
   const heroRef = useRef<HTMLElement>(null)
-  // Дизайн карты в герой-зоне: выбирается кнопкой-палитрой, хранится в браузере у каждого героя
+  // Дизайн карты «Старт» (id из CARD_DESIGNS): выбирается кнопкой «Дизайн карты», хранится в браузере у каждого героя
   const [cardDesign, setCardDesign] = useState<string | null>(null)
   const [designOpen, setDesignOpen] = useState(false)
   useEffect(() => setCardDesign(loadCardDesign(personaId ?? '')), [personaId])
@@ -545,6 +546,9 @@ export default function Cabinet() {
   ]
   // Карты героя: основная крупно, остальные полосой под ней (у Льва после «Открыть карту „Старт“» — ещё «Пушкинская»)
   const [mainCard, ...moreCards] = heroCards(persona)
+  // Дизайны с барсом — у карты «Старт»; у «Детского банка» и «Пушкинской» остаётся их градиент
+  const design = mainCard.kind === 'start' ? findCardDesign(cardDesign) : null
+  const heroBg = design?.hero ?? CARD_GRADIENT[mainCard.kind]
   const mainGoal = goals[0]
 
   return (
@@ -565,10 +569,10 @@ export default function Cabinet() {
                 </button>
               )}
               <button onClick={() => setModal({ kind: 'profile' })} className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`} title="Профиль">
-                {avatar ? (
+                {isCustomAvatar(avatar) ? (
                   <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
                 ) : (
-                  <span className="grid size-9 place-items-center rounded-full bg-brand/80 font-bold text-white">{persona.name[0]}</span>
+                  <PersonaAvatar id={persona.id} name={persona.name} className="size-9 rounded-full" />
                 )}
                 <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
               </button>
@@ -593,43 +597,62 @@ export default function Cabinet() {
       </header>
 
       {/* ---------- Герой-зона: баланс и действия на градиенте карты (как главный экран приложения банка) ---------- */}
-      <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white transition-[background] duration-500" style={{ background: cardDesign ?? CARD_GRADIENT[mainCard.kind] }}>
+      <section ref={heroRef} className="relative -mt-[69px] overflow-hidden pt-[69px] text-white transition-[background] duration-500" style={{ background: heroBg }}>
         <div className="pointer-events-none absolute inset-0" style={{ background: HERO_GLOW }} />
         <div className="relative mx-auto max-w-[1180px] px-4 pb-10 pt-6 sm:px-8">
           {/* Приветствие слева, «Дизайн карты» — в правом верхнем углу, правый край ровно под кнопкой выхода */}
           <div className="flex items-start justify-between gap-4">
             <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
-            <button
-              onClick={() => setDesignOpen(true)}
-              className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
-            >
-              <span className="h-7 w-11 rounded-md border border-white/70" style={{ background: cardDesign ?? CARD_GRADIENT[mainCard.kind], boxShadow: '0 2px 6px rgb(0 0 0 / 0.2)' }} />
-              <span className="hidden sm:inline">Дизайн карты</span>
-            </button>
+            {mainCard.kind === 'start' && (
+              <button
+                onClick={() => setDesignOpen(true)}
+                className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
+              >
+                {design ? (
+                  <img src={design.image} alt="" className="h-7 w-11 rounded-md border border-white/70 object-cover" style={{ boxShadow: '0 2px 6px rgb(0 0 0 / 0.2)' }} />
+                ) : (
+                  <span className="h-7 w-11 rounded-md border border-white/70" style={{ background: heroBg, boxShadow: '0 2px 6px rgb(0 0 0 / 0.2)' }} />
+                )}
+                <span className="hidden sm:inline">Дизайн карты</span>
+              </button>
+            )}
           </div>
-          <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
-          <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
-          {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
+          {/* Баланс слева; выбранный дизайн карты — справа, как карта в приложении банка (на широком экране) */}
+          <div className="flex items-start justify-between gap-8">
+            <div className="min-w-0">
+              <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
+              <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
+              {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
 
-          {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
-            <div className="mt-4 flex flex-wrap gap-2 text-sm">
-              {moreCards.map((card) => (
-                <span key={card.kind} className="flex items-center gap-2 rounded-2xl border border-white/20 bg-white/15 px-3.5 py-2 backdrop-blur">
-                  <Icon name="card" size={16} /> {card.title} · <b>{rub(card.amount)}</b>
-                </span>
-              ))}
-              {suspicious > 0 && (
-                <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
-                  <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
-                </span>
-              )}
-              {frozen > 0 && (
-                <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
-                  <Icon name="lock" size={16} /> {rub(frozen)} заморожено, вернётся отправителю
-                </span>
+              {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
+                <div className="mt-4 flex flex-wrap gap-2 text-sm">
+                  {moreCards.map((card) => (
+                    <span key={card.kind} className="flex items-center gap-2 rounded-2xl border border-white/20 bg-white/15 px-3.5 py-2 backdrop-blur">
+                      <Icon name="card" size={16} /> {card.title} · <b>{rub(card.amount)}</b>
+                    </span>
+                  ))}
+                  {suspicious > 0 && (
+                    <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
+                      <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
+                    </span>
+                  )}
+                  {frozen > 0 && (
+                    <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
+                      <Icon name="lock" size={16} /> {rub(frozen)} заморожено, вернётся отправителю
+                    </span>
+                  )}
+                </div>
               )}
             </div>
-          )}
+            {design && (
+              <img
+                src={design.image}
+                alt={`Карта «Старт», дизайн «${design.title}»`}
+                className="mt-4 hidden w-[300px] shrink-0 -rotate-3 rounded-[18px] lg:block"
+                style={{ boxShadow: '0 18px 40px rgb(0 0 0 / 0.35)' }}
+              />
+            )}
+          </div>
 
           {/* Действия — «стеклянные» плитки прямо на градиенте */}
           <div className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -762,7 +785,7 @@ export default function Cabinet() {
       {designOpen && (
         <CardDesignModal
           base={CARD_GRADIENT[mainCard.kind]}
-          current={cardDesign ?? CARD_GRADIENT[mainCard.kind]}
+          current={design?.id ?? null}
           onPick={(d) => {
             setCardDesign(d)
             saveCardDesign(persona.id, d)

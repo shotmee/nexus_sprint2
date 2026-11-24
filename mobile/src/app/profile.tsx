@@ -1,12 +1,13 @@
-// Профиль: уровень и XP, карты героя, бейджи, истории, настройки безопасности, тема, сброс и смена героя.
+// Профиль: уровень и XP, карты героя и дизайн карты «Старт», бейджи, истории, настройки безопасности, тема, сброс и смена героя.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Platform, StyleSheet, Switch, View } from 'react-native'
+import { Alert, Image, Platform, StyleSheet, Switch, View } from 'react-native'
 
 import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
-import { CatAvatar } from '@/components/cat-avatar'
+import { ART_FILL, CARD_DESIGNS, findCardDesign } from '@/components/card-designs'
+import { PersonaAvatar } from '@/components/persona-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { STORY_BG, StoryArt } from '@/components/story-art'
 import { ThemeButton } from '@/components/theme-button'
@@ -43,6 +44,8 @@ export default function Profile() {
   const { c } = useTheme()
   const acc = useAccount()
   const mode = useApp((st) => st.mode)
+  const cardDesign = useApp((st) => st.cardDesign)
+  const setCardDesign = useApp((st) => st.setCardDesign)
   const minor = (acc?.persona.age ?? 18) < 18
   // Настройки безопасности — только демонстрация, никуда не отправляются
   const [settings, setSettings] = useState({ pauseStrangers: true, parentSignal: minor })
@@ -51,6 +54,9 @@ export default function Profile() {
   const done = new Set(acc.done)
   const lessonsDone = LESSONS.filter((l) => done.has(`lesson:${l.id}`)).length
   const level = 1 + Math.floor(acc.xp / 100)
+  // Дизайны с барсом — у карты «Старт»; у «Детского банка» и «Пушкинской» свой градиент
+  const hasStart = heroCards(p).some((card) => card.kind === 'start')
+  const design = findCardDesign(cardDesign[p.id])
 
   const badges = [
     { id: 'first', icon: 'book', title: 'Первые шаги', text: 'Первая история', got: lessonsDone > 0 },
@@ -62,7 +68,7 @@ export default function Profile() {
   return (
     <SheetScreen title="Профиль">
       <View style={styles.who}>
-        <CatAvatar id={p.id} size={72} frame="squircle" />
+        <PersonaAvatar id={p.id} size={72} frame="squircle" />
         <View style={{ flex: 1 }}>
           <T variant="h2">
             {p.name}, {p.age}
@@ -104,7 +110,11 @@ export default function Profile() {
         {heroCards(p).map((card) => (
           <View key={card.kind} style={[styles.cardRow, { borderColor: c.line, backgroundColor: c.surface }]}>
             <View style={styles.cardThumb}>
-              <LinearGradient colors={CARD_COLORS[card.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
+              {card.kind === 'start' && design ? (
+                <Image source={design.image} style={ART_FILL} resizeMode="cover" />
+              ) : (
+                <LinearGradient colors={CARD_COLORS[card.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
+              )}
             </View>
             <View style={{ flex: 1 }}>
               <T variant="title" numberOfLines={1}>
@@ -122,6 +132,40 @@ export default function Profile() {
           </View>
         ))}
       </View>
+
+      {hasStart ? (
+        <>
+          <T variant="h3" style={styles.h}>
+            Дизайн карты «Старт»
+          </T>
+          <View style={styles.designs}>
+            {[{ id: null, title: 'Обычная', image: null }, ...CARD_DESIGNS].map((d) => {
+              const on = (design?.id ?? null) === d.id
+              return (
+                <PressableScale
+                  key={d.id ?? 'base'}
+                  onPress={() => setCardDesign(p.id, d.id)}
+                  style={styles.design}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: on }}
+                  accessibilityLabel={`Дизайн карты: ${d.title}`}
+                >
+                  <View style={[styles.designCard, { borderColor: on ? c.brand : 'transparent' }]}>
+                    {d.image ? (
+                      <Image source={d.image} style={ART_FILL} resizeMode="cover" />
+                    ) : (
+                      <LinearGradient colors={CARD_COLORS.start} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
+                    )}
+                  </View>
+                  <T variant="caption" style={{ fontFamily: on ? fonts.semibold : undefined, color: on ? c.brand : c.ink }}>
+                    {d.title}
+                  </T>
+                </PressableScale>
+              )
+            })}
+          </View>
+        </>
+      ) : null}
 
       <T variant="h3" style={styles.h}>
         Бейджи
@@ -249,6 +293,9 @@ const styles = StyleSheet.create({
   h: { marginTop: 26, marginBottom: 12 },
   cardRow: { flexDirection: 'row', alignItems: 'center', gap: 14, borderWidth: 1, borderRadius: 18, padding: 14 },
   cardThumb: { width: 52, height: 34, borderRadius: 8, overflow: 'hidden' },
+  designs: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  design: { width: '47.8%', gap: 6 },
+  designCard: { width: '100%', aspectRatio: 1.586, borderRadius: 14, overflow: 'hidden', borderWidth: 3 },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   badge: { width: '47.8%', borderWidth: 1.5, borderRadius: 20, padding: 14, alignItems: 'center' },
   badgeIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
