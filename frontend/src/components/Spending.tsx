@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 
 import Icon from './Icon'
 import OperationsModal from './Operations'
+import { SnezhaEmpty } from './Snezha'
 
 import type { Transaction } from '../api/types'
 import { CATEGORIES, categoryOf, formatDate, rub, signedRub } from '../lib'
@@ -86,7 +87,7 @@ export default function Spending({ txs, compact = false }: { txs: Transaction[];
       </div>
       <div className={`${compact ? 'mt-2' : 'mt-5'} flex flex-col-reverse items-center gap-6 sm:flex-row sm:items-center`}>
         <ul className="w-full flex-1 space-y-1">
-          {items.length === 0 && <li className="text-muted">Операций пока нет</li>}
+          {items.length === 0 && <li><SnezhaEmpty text="Операций пока нет" className={compact ? 'py-1' : ''} /></li>}
           {items.map((x) => (
             <li key={x.key} className={`flex items-center gap-3 rounded-xl px-2 text-[15px] ${compact ? 'py-1' : 'py-1.5'}`}>
               <span className="size-2.5 shrink-0 rounded-full" style={{ background: x.color }} />

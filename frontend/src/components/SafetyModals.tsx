@@ -5,6 +5,7 @@ import type { InterceptAction, LegalItem, Persona, ShieldResult, SosBranch, Tran
 import { RISK_COLOR, RISK_LABEL, readAsDataUrl, rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
+import { emotionFor } from './Snezha'
 
 // ---------- Перехват перевода ----------
 const CONTINUE_PAUSE_S = 5
@@ -62,6 +63,7 @@ export function InterceptModal({ result, to, amount, onAction, onClose }: {
     <Modal
       tone="danger"
       onClose={onClose}
+      mascot={emotionFor('transfer_intercepted')}
       title={
         <span className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-risk-high text-white">
@@ -233,6 +235,8 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
   const [drafts, setDrafts] = useState<Record<number, string>>({})
   const [errors, setErrors] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState<number | null>(null)
+  // Снежа «ты не один» встречает на первом экране; выбрали ветку — она уже сидит на углу, не выпрыгивает заново
+  const [fromList, setFromList] = useState(false)
 
   const [legal, setLegal] = useState<Record<string, LegalItem>>({})
 
@@ -279,14 +283,14 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
 
   if (!branch) {
     return (
-      <Modal title="Безопасный выход" onClose={onClose}>
+      <Modal title="Безопасный выход" onClose={onClose} mascot={emotionFor('sos_open')}>
         <p className="mb-5 text-[15px] leading-relaxed text-muted">
           Вы не первый, и это можно исправить. Чем раньше вы сообщите банку, тем проще выйти из ситуации.
           Выберите, что произошло:
         </p>
         <div className="grid gap-2">
           {branches.map((b) => (
-            <button key={b.id} onClick={() => { setBranchId(b.id); setDone({}) }} className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 text-left transition hover:border-brand/40">
+            <button key={b.id} onClick={() => { setBranchId(b.id); setDone({}); setFromList(true) }} className="flex items-center gap-4 rounded-2xl border-2 border-line p-4 text-left transition hover:border-brand/40">
               <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand">
                 <Icon name={BRANCH_ICON[b.id]} />
               </span>
@@ -300,7 +304,13 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
   }
 
   return (
-    <Modal title={branch.title} onClose={onClose} onBack={() => setBranchId(null)}>
+    <Modal
+      title={branch.title}
+      onClose={onClose}
+      onBack={() => setBranchId(null)}
+      mascot={finished ? emotionFor('safe_exit_done') : emotionFor('sos_open')}
+      mascotSmall={!finished && fromList}
+    >
       <ol className="space-y-3">
         {branch.steps.map((s, i) => (
           <li key={i} className={`rounded-2xl border p-4 transition ${done[i] ? 'border-risk-low/40 bg-risk-low/5' : 'border-line'}`}>
@@ -409,7 +419,11 @@ export function ShieldModal({ initialText = '', personaId, onClose, onOpenSos }:
   }
 
   return (
-    <Modal title="Проверить сообщение" onClose={onClose}>
+    <Modal
+      title="Проверить сообщение"
+      onClose={onClose}
+      mascot={result ? emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky') : null}
+    >
       <p className="mb-3 text-[15px] text-muted">Вставьте текст из мессенджера или загрузите скриншот — покажем признаки мошенничества.</p>
       <textarea
         maxLength={4000}

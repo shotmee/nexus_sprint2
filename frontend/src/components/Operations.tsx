@@ -4,6 +4,7 @@ import type { Transaction } from '../api/types'
 import { CATEGORIES, categoryOf, formatDate, signedRub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
+import { SnezhaEmpty } from './Snezha'
 
 const ICON: Record<string, string> = {
   food: 'food',
@@ -75,7 +76,7 @@ export default function OperationsModal({ txs, onClose }: { txs: Transaction[]; 
       </div>
       <ul className="mt-2 divide-y divide-line">
         {list.map((t) => <Row key={t.id} t={t} />)}
-        {list.length === 0 && <li className="py-6 text-center text-muted">Операций нет</li>}
+        {list.length === 0 && <li><SnezhaEmpty text="Операций нет" /></li>}
       </ul>
     </Modal>
   )

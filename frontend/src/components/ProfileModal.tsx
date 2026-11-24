@@ -7,6 +7,7 @@ import Avatar from './Avatar'
 import Icon from './Icon'
 import Modal from './Modal'
 import PersonaAvatar, { isCustomAvatar } from './PersonaAvatar'
+import { SnezhaEmpty } from './Snezha'
 import StoryArt, { storyBackground } from './StoryArt'
 
 export default function ProfileModal({ persona, progress, stories, avatar, startDesign, onEditAvatar, onClose, onOpenStory, onOpenQuest }: {
@@ -95,6 +96,7 @@ export default function ProfileModal({ persona, progress, stories, avatar, start
       </div>
 
       <h3 className="mt-7 text-lg font-bold">Бейджи</h3>
+      {!badges.some((b) => b.got) && <SnezhaEmpty text="Бейджей пока нет — первый дают за первую историю" className="pb-0" />}
       <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
         {badges.map((b) => (
           <div key={b.id} className={`rounded-2xl border p-3.5 text-center transition ${b.got ? 'border-brand/30 bg-brand-soft' : 'border-line opacity-55 grayscale'}`}>

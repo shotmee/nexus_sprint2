@@ -4,6 +4,7 @@ import type { LiveRisk, ScenarioPopup, Transaction } from '../api/types'
 import { rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
+import { emotionFor } from './Snezha'
 
 export interface PushData {
   id: number
@@ -74,7 +75,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
 
   if (popup.type === 'incoming') {
     return (
-      <Modal tone="danger" onClose={actions.close} title={<Title icon="alert" danger>Необычное зачисление</Title>}>
+      <Modal tone="danger" onClose={actions.close} mascot={emotionFor('incoming_stranger')} title={<Title icon="alert" danger>Необычное зачисление</Title>}>
         {incoming && (
           <div className="rounded-3xl p-5" style={{ background: 'color-mix(in srgb, var(--color-risk-high) 8%, var(--color-surface))' }}>
             <div className="text-sm text-muted">Пришло от «{incoming.counterparty}»</div>
@@ -168,7 +169,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
 
   // done
   return (
-    <Modal onClose={actions.close} title="Сценарий пройден">
+    <Modal onClose={actions.close} title="Сценарий пройден" mascot={emotionFor('scenario_done')}>
       <div className="rounded-3xl p-6 text-white" style={{ background: 'linear-gradient(135deg, #2b3cff, #2ec5ff)' }}>
         <div className="text-2xl font-extrabold">{personaName}, вы всё сделали правильно</div>
         <p className="mt-2 text-white/85">{popup.text ?? 'Опасные деньги не ушли дальше, банк получил обращение с доказательствами.'}</p>

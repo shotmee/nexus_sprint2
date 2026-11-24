@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Quest, QuestNode } from '../api/types'
 import Icon from './Icon'
+import { emotionFor, playFor, Snezha } from './Snezha'
 
 interface Line {
   from: 'them' | 'me' | 'bank' | 'narrator'
@@ -108,14 +109,19 @@ export default function QuestModal({ quest, onClose, onFinish }: {
                 </div>
               )
             const good = l.ending === 'good'
+            // Финал: Снежа радуется хорошему и грустит над плохим (события quest_good / quest_bad в content/mascot.json)
+            const mood = good ? emotionFor('quest_good') : emotionFor('quest_bad')
             return (
               <div
                 key={i}
-                className={`animate-rise rounded-3xl p-5 ${l.ending ? 'text-white' : 'bg-surface text-[14px] text-muted'}`}
+                className={`animate-rise rounded-3xl p-5 ${l.ending ? 'flex items-end gap-3 text-white' : 'bg-surface text-[14px] text-muted'}`}
                 style={l.ending ? { background: good ? 'linear-gradient(135deg, #22b07d, #3cc3f0)' : 'linear-gradient(135deg, #f0443a, #ff5fa2)' } : undefined}
               >
-                {l.ending && <div className="text-lg font-extrabold">{good ? 'Хороший финал' : 'Плохой финал'}</div>}
-                <p className={l.ending ? 'mt-1 text-[15px] text-white/90' : ''}>{l.text}</p>
+                <div className="min-w-0 flex-1">
+                  {l.ending && <div className="text-lg font-extrabold">{good ? 'Хороший финал' : 'Плохой финал'}</div>}
+                  <p className={l.ending ? 'mt-1 text-[15px] text-white/90' : ''}>{l.text}</p>
+                </div>
+                {l.ending && <Snezha emotion={mood} height={118} playMs={playFor(mood)} className="-mb-2 -mr-1" />}
               </div>
             )
           })}

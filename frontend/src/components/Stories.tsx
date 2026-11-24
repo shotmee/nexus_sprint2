@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Lesson } from '../api/types'
 import Icon from './Icon'
+import { emotionFor, playFor, Snezha } from './Snezha'
 import StoryArt, { STORY_BG, STORY_INK, storyBackground } from './StoryArt'
 
 const SLIDE_MS = 7000
@@ -141,6 +142,7 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
   }, [isFinal, si])
 
   const correct = answer !== null && story.quiz && answer === story.quiz.answer
+  const mood = emotionFor(isFinal ? 'lesson_done' : answer === null ? 'lesson_hint' : correct ? 'quiz_right' : 'quiz_wrong')
   const already = done.has(`lesson:${story.id}`) && gained === 0
 
   return (
@@ -184,7 +186,17 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
         {/* Картинка */}
         {/* Картинка сжимается под свободное место: на вопросе и награде — меньше, чтобы кнопки всегда были видны */}
         <div className="relative flex min-h-0 flex-1 items-center justify-center">
-          <StoryArt id={story.id} uid="viewer" className={`max-h-full transition-all duration-500 ${isQuiz || isFinal ? 'w-[42%] max-w-[180px] opacity-70' : 'w-[78%] max-w-[330px]'}`} />
+          {isQuiz || isFinal ? (
+            // Вопрос: Снежа подмигивает-подсказывает; ответили — радуется или грустит; награда — радуется
+            <Snezha
+              key={`${si}-${ci}-${mood}`}
+              emotion={mood}
+              playMs={playFor(mood)}
+              className="h-full max-h-[190px] min-h-[96px]"
+            />
+          ) : (
+            <StoryArt id={story.id} uid="viewer" className="w-[78%] max-w-[330px] max-h-full transition-all duration-500" />
+          )}
           {/* Зоны нажатия: слева — назад, справа — вперёд */}
           {!isQuiz && !isFinal && (
             <>

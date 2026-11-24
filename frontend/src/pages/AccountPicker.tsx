@@ -8,6 +8,7 @@ import FlipDeck, { goToSlide, type Slide } from '../components/FlipDeck'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
 import PersonaAvatar from '../components/PersonaAvatar'
+import { emotionFor, playFor, Snezha } from '../components/Snezha'
 import ThemeToggle from '../components/ThemeToggle'
 import { PERSONA_TAGS } from '../lib'
 
@@ -273,9 +274,13 @@ function Scenarios() {
         <p className="mx-auto mt-2 max-w-[560px] text-[15px] text-muted sm:text-base">
           Нажмите «Проиграть сценарий» в кабинете — или пополняйте, переводите и платите сами.
         </p>
-        <p className="mx-auto mt-3 inline-block rounded-full bg-brand-soft px-4 py-1.5 text-[14px] font-semibold text-brand">
-          Впервые здесь? Начните с Артёма — за 2 минуты он покажет всю идею
-        </p>
+        {/* Выбор героя: Снежа машет и подсказывает, с кого начать (событие hero_select) */}
+        <div className="mx-auto mt-2 flex w-fit max-w-full items-end justify-center gap-2">
+          <Snezha emotion={emotionFor('hero_select')} height={88} playMs={playFor(emotionFor('hero_select'), 5000)} className="-mb-1" />
+          <p className="mb-2 rounded-[18px] rounded-bl-md bg-brand-soft px-4 py-2 text-left text-[14px] font-semibold leading-snug text-brand">
+            Я Снежа, помощница «Старта». Впервые здесь? Начните с Артёма — за 2 минуты он покажет всю идею
+          </p>
+        </div>
       </div>
       {error && <div className="card mt-6 p-5 text-risk-high">{error}</div>}
       <div className="scn-grid mt-7 sm:mt-9">

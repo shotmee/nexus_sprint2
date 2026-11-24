@@ -24,6 +24,7 @@ import Avatar from '../components/Avatar'
 import AvatarModal from '../components/AvatarModal'
 import PersonaAvatar, { isCustomAvatar } from '../components/PersonaAvatar'
 import Assistant, { type Ask, type Nudge } from '../components/Assistant'
+import { emotionFor, playFor, Snezha, type SnezhaEmotion } from '../components/Snezha'
 import BankSees from '../components/BankSees'
 import DemoMetrics from '../components/DemoMetrics'
 import { BirthdayWindow, BridgeWindow, GoalsModal, GoalWindow, PushkinWindow } from '../components/ChannelWindows'
@@ -105,7 +106,8 @@ export default function Cabinet() {
   // Реплика Снежи и вопрос к ней помнят, для какого героя они: при смене героя чужие не показываем
   const [nudge, setNudge] = useState<(Nudge & { pid: string }) | null>(null)
   const [assistantRun, setAssistantRun] = useState(0)
-  const [toast, setToast] = useState<string | null>(null)
+  // Тост; emotion — Снежа рядом (новый предмет аватара — радость)
+  const [toast, setToast] = useState<{ text: string; emotion?: SnezhaEmotion } | null>(null)
   const [stories, setStories] = useState<Lesson[]>([])
   const [story, setStory] = useState<number | null>(null)
   const [progress, setProgress] = useState<Progress>({ xp: 0, level: 1, done: [], gained: 0 })
@@ -138,9 +140,9 @@ export default function Cabinet() {
           const fresh = a.categories.flatMap((c) => c.items)
             .filter((i) => a.unlocked.includes(i.id) && !seen.unlocked.includes(i.id) && (!i.gender || i.gender === gender))
           if (fresh.length) {
-            const text = `Снежа: для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`
-            setToast(text)
-            window.setTimeout(() => setToast((t) => (t === text ? null : t)), 4500)
+            const item = { text: `Для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`, emotion: emotionFor('avatar_item') }
+            setToast(item)
+            window.setTimeout(() => setToast((t) => (t === item ? null : t)), 4500)
           }
         }
         avatarSeen.current = { personaId, unlocked: a.unlocked }
@@ -157,8 +159,9 @@ export default function Cabinet() {
   }, [personaId])
 
   const notify = (text: string) => {
-    setToast(text)
-    window.setTimeout(() => setToast((t) => (t === text ? null : t)), 3500)
+    const item = { text }
+    setToast(item)
+    window.setTimeout(() => setToast((t) => (t === item ? null : t)), 3500)
   }
 
   const refresh = useCallback(async () => {
@@ -660,8 +663,10 @@ export default function Cabinet() {
                     </span>
                   ))}
                   {suspicious > 0 && (
-                    <span className="flex items-center gap-2 rounded-2xl bg-white/20 px-3.5 py-2">
-                      <Icon name="alert" size={16} /> {rub(suspicious)} от незнакомого человека — не переводите
+                    // Снежа удивлена: деньги от незнакомца (событие incoming_stranger); 3,5 с анимации, потом замирает
+                    <span className="flex items-center gap-2 rounded-2xl bg-white/20 py-1 pl-1.5 pr-3.5">
+                      <Snezha emotion={emotionFor('incoming_stranger')} height={52} playMs={playFor(emotionFor('incoming_stranger'))} className="-my-2" />
+                      {rub(suspicious)} от незнакомого человека — не переводите
                     </span>
                   )}
                   {frozen > 0 && (
@@ -817,9 +822,12 @@ export default function Cabinet() {
 
       {tourAsk && !tourOn && !modal && !story && !designOpen && !scenario && (
         <div className="animate-rise fixed bottom-6 left-1/2 z-[65] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-3xl bg-surface p-4 text-ink" style={{ boxShadow: 'var(--shadow-pop)' }}>
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Icon name="help" size={21} /></span>
+          {/* Первый вход: Снежа машет (событие first_visit) — стоит у края карточки и выглядывает над ней */}
+          <span className="relative w-[70px] shrink-0 self-stretch">
+            <Snezha emotion={emotionFor('first_visit')} height={96} playMs={playFor(emotionFor('first_visit'))} className="absolute -bottom-2 -left-1.5" />
+          </span>
           <div className="min-w-0 flex-1">
-            <div className="font-bold leading-tight">Показать, как тут всё устроено?</div>
+            <div className="font-bold leading-tight">Привет! Я Снежа. Показать, как тут всё устроено?</div>
             <div className="text-[13px] text-muted">Короткий тур по кабинету, около минуты.</div>
           </div>
           <button onClick={closeTour} className="btn-ghost px-3 py-2 text-sm">Позже</button>
@@ -973,8 +981,16 @@ export default function Cabinet() {
       )}
 
       {toast && (
-        <div className="animate-rise fixed bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-2xl bg-night px-5 py-3 text-[15px] font-medium text-white" style={{ boxShadow: 'var(--shadow-pop)' }}>
-          {toast}
+        <div
+          key={toast.text}
+          className={`animate-rise fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-night py-3 pr-5 text-[15px] font-medium text-white ${toast.emotion ? 'pl-[88px]' : 'pl-5'}`}
+          style={{ boxShadow: 'var(--shadow-pop)' }}
+        >
+          {/* Снежа стоит у левого края тоста и выглядывает над ним — текст и кнопки не закрывает */}
+          {toast.emotion && (
+            <Snezha emotion={toast.emotion} height={96} playMs={playFor(toast.emotion)} className="pointer-events-none absolute bottom-0 left-2" />
+          )}
+          {toast.text}
         </div>
       )}
 

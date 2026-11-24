@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 
 import { api } from '../api/client'
-import snezha from '../assets/mascot/snezha.webp'
 import Icon from './Icon'
+import { emotionFor, Snezha, SnezhaHead } from './Snezha'
 
 export interface Nudge {
   id: number
@@ -17,14 +17,9 @@ interface Message {
 
 const START_SUGGESTIONS = ['Что такое дроп?', 'Как устроен алгоритм?', 'Мне пришли чужие деньги', 'Что сейчас видит банк?']
 
-// Снежа — маскот помощницы: голова снежного барса в шарфе (mascot/icon_snezha). Тревога — красное кольцо вокруг.
+// Снежа в круге — кнопка помощницы и шапка чата (эмоция «ожидание», только голова). Тревога — красное кольцо вокруг.
 export function Mascot({ size = 44, mood = 'calm' }: { size?: number; mood?: 'calm' | 'alert' }) {
-  return (
-    <span className="relative inline-block shrink-0" style={{ width: size, height: size }} aria-hidden>
-      <img src={snezha} alt="" draggable={false} className="size-full rounded-full object-cover" />
-      <span className={`pointer-events-none absolute inset-0 rounded-full ring-2 ring-inset ${mood === 'alert' ? 'ring-risk-high' : 'ring-line'}`} />
-    </span>
-  )
+  return <SnezhaHead size={size} alert={mood === 'alert'} />
 }
 
 export interface Ask {
@@ -154,10 +149,14 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
               </div>
             ))}
             {typing && (
-              <div className="flex gap-1 rounded-[20px] bg-surface px-4 py-3" style={{ width: 64, boxShadow: 'var(--shadow-card)' }}>
-                {[0, 1, 2].map((k) => (
-                  <span key={k} className="size-2 animate-bounce rounded-full bg-muted/50" style={{ animationDelay: `${k * 120}ms` }} />
-                ))}
+              // Пока ждём ответ — Снежа думает (эмоция по событию assistant_typing из content/mascot.json)
+              <div className="flex items-end gap-1.5">
+                <Snezha emotion={emotionFor('assistant_typing')} height={64} />
+                <div className="mb-1 flex gap-1 rounded-[20px] rounded-bl-md bg-surface px-4 py-3" style={{ width: 64, boxShadow: 'var(--shadow-card)' }}>
+                  {[0, 1, 2].map((k) => (
+                    <span key={k} className="size-2 animate-bounce rounded-full bg-muted/50" style={{ animationDelay: `${k * 120}ms` }} />
+                  ))}
+                </div>
               </div>
             )}
           </div>
@@ -182,7 +181,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
 
       {peek && !open && (
         <button onClick={toggle} className="animate-rise max-w-[300px] rounded-[20px] rounded-br-md bg-surface p-4 text-left text-[14px] leading-snug" style={{ boxShadow: 'var(--shadow-pop)' }}>
-          <div className="mb-1 text-xs font-bold text-brand">Снежа</div>
+          <div className="mb-1 flex items-center gap-2 text-xs font-bold text-brand"><SnezhaHead size={26} /> Снежа</div>
           {peek.length > 150 ? peek.slice(0, 150) + '…' : peek}
         </button>
       )}
