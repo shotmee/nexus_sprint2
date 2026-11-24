@@ -292,7 +292,7 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
         </div>
       )}
       <p className="mt-3 text-sm text-muted">
-        С {rub(sample)} получится примерно <b className="text-ok">+{rub(preview.v)}</b> {preview.label}. Расчёт условный, по простой ставке, деньги демо.
+        С {rub(sample)} получится примерно <b className="text-ok">+{rub(preview.v)}</b> {preview.label}.
       </p>
       <button className="btn-primary mt-3 w-full" onClick={create}>Добавить цель</button>
       <p className="mt-3 text-xs text-muted">
