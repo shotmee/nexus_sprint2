@@ -35,6 +35,7 @@ import ScenarioPanel from '../components/ScenarioPanel'
 import { Push, type PushData, ScenarioWindow } from '../components/ScenarioPopups'
 import Spending from '../components/Spending'
 import FrequentRecipients from '../components/FrequentRecipients'
+import Tour, { markTourSeen, tourSeen } from '../components/Tour'
 import { CardDesignModal, loadCardDesign, saveCardDesign } from '../components/CardDesigns'
 import { STORY_INK } from '../components/StoryArt'
 import ThemeToggle from '../components/ThemeToggle'
@@ -73,6 +74,19 @@ export default function Cabinet() {
   const [live, setLive] = useState<LiveRisk | null>(null)
   const [modal, setModal] = useState<ModalState>(null)
   const [switching, setSwitching] = useState(false)
+  // Тур по ЛК: при первом входе героя в этом браузере предлагаем показать, что где; флаг — в браузере, на сервер не уходит
+  const [tourAsk, setTourAsk] = useState(false)
+  const [tourOn, setTourOn] = useState(false)
+  useEffect(() => {
+    if (!personaId || tourSeen(personaId)) return
+    const t = window.setTimeout(() => setTourAsk(true), 900)
+    return () => window.clearTimeout(t)
+  }, [personaId])
+  const closeTour = () => {
+    setTourAsk(false)
+    setTourOn(false)
+    markTourSeen(personaId)
+  }
   // Шапка прилипает к верху: в самом верху — прозрачная на градиенте, как только страницу сдвинули — светлая
   const heroRef = useRef<HTMLElement>(null)
   // Дизайн карты в герой-зоне: выбирается кнопкой-палитрой, хранится в браузере у каждого героя
@@ -554,6 +568,9 @@ export default function Cabinet() {
           <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3.5 sm:px-8">
             <Link to="/"><Logo size={34} /></Link>
             <ThemeToggle className={pastHero ? 'text-muted' : 'bg-white/15 text-white hover:bg-white/25'} />
+            <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={() => { setTourAsk(false); setTourOn(true) }} title="Как тут всё устроено" aria-label="Показать тур по кабинету">
+              <Icon name="help" size={17} />
+            </button>
             <button className={`hidden size-10 place-items-center rounded-full transition sm:grid ${pastHero ? 'text-muted hover:bg-line' : 'bg-white/15 text-white hover:bg-white/25'}`} onClick={resetAccount} title="Сбросить аккаунт: счёт, опыт и сценарий — к началу" aria-label="Сбросить аккаунт">
               <Icon name="reset" size={16} />
             </button>
@@ -573,6 +590,7 @@ export default function Cabinet() {
                 <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
               </button>
               <button
+                data-tour="level"
                 onClick={() => setModal({ kind: 'profile' })}
                 className={`flex items-center gap-2 rounded-full px-3 py-1.5 text-sm transition ${pastHero ? 'bg-surface' : 'bg-white/15 backdrop-blur hover:bg-white/25'}`}
                 style={pastHero ? { boxShadow: 'var(--shadow-card)' } : undefined}
@@ -608,7 +626,7 @@ export default function Cabinet() {
             </button>
           </div>
           <div className="mt-5 text-sm text-white/75">{mainCard.title}</div>
-          <div className="mt-1 text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
+          <div data-tour="balance" className="mt-1 inline-block text-[44px] font-extrabold leading-none tracking-tight sm:text-[56px]">{rub(mainCard.amount)}</div>
           {mainCard.note && <div className="mt-2 text-sm text-white/75">{mainCard.note}</div>}
 
           {(moreCards.length > 0 || suspicious > 0 || frozen > 0) && (
@@ -632,10 +650,11 @@ export default function Cabinet() {
           )}
 
           {/* Действия — «стеклянные» плитки прямо на градиенте */}
-          <div className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <div data-tour="actions" className="mt-12 grid grid-cols-2 gap-3 xl:grid-cols-4">
             {tiles.map((t) => (
               <button
                 key={t.title}
+                data-tour={t.accent ? 'sos' : undefined}
                 onClick={t.onClick}
                 className={`group flex items-center gap-3 rounded-[22px] border px-4 py-4 text-left backdrop-blur transition hover:-translate-y-0.5 ${
                   t.accent ? 'glow-danger border-[#ff3b3b] bg-story-coral/85 hover:bg-story-coral' : 'border-white/20 bg-white/15 hover:bg-white/25'
@@ -656,7 +675,7 @@ export default function Cabinet() {
 
       <main className="mx-auto max-w-[1180px] px-4 pb-28 pt-7 sm:px-8">
         {stories.length > 0 && (
-          <section>
+          <section data-tour="stories">
             <h2 className="mb-3 text-[20px] font-bold">Истории</h2>
             <StoriesRow
               stories={stories}
@@ -694,7 +713,9 @@ export default function Cabinet() {
               </button>
             )}
 
-            <BankSees live={live} />
+            <div data-tour="bank">
+              <BankSees live={live} />
+            </div>
             <DemoMetrics personaId={personaId} tick={live} />
 
             <button
@@ -724,6 +745,7 @@ export default function Cabinet() {
           <div className="flex flex-col gap-4">
             {/* Копилка — акцентный баннер */}
             <button
+              data-tour="goal"
               onClick={() => setModal({ kind: 'goals' })}
               className="relative overflow-hidden rounded-[28px] px-6 py-5 text-left transition hover:-translate-y-0.5"
               style={{ background: 'linear-gradient(120deg, #eef1ff 0%, #dfe5ff 60%, #d3f0fd 100%)', boxShadow: 'var(--shadow-card)', color: STORY_INK }}
@@ -751,13 +773,26 @@ export default function Cabinet() {
               )}
             </button>
 
-            <div className="flex-1 [&>.card]:h-full">
+            <div data-tour="spending" className="flex-1 [&>.card]:h-full">
               <Spending txs={txs} />
             </div>
 
           </div>
         </div>
       </main>
+
+      {tourAsk && !tourOn && (
+        <div className="animate-rise fixed bottom-6 left-1/2 z-[65] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-3xl bg-surface p-4 text-ink" style={{ boxShadow: 'var(--shadow-pop)' }}>
+          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand"><Icon name="help" size={21} /></span>
+          <div className="min-w-0 flex-1">
+            <div className="font-bold leading-tight">Показать, как тут всё устроено?</div>
+            <div className="text-[13px] text-muted">Короткий тур по кабинету, около минуты.</div>
+          </div>
+          <button onClick={closeTour} className="btn-ghost px-3 py-2 text-sm">Позже</button>
+          <button onClick={() => { setTourAsk(false); setTourOn(true) }} className="btn-primary px-4 py-2 text-sm">Показать</button>
+        </div>
+      )}
+      {tourOn && <Tour onClose={closeTour} />}
 
       {designOpen && (
         <CardDesignModal
