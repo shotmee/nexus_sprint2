@@ -26,7 +26,7 @@ import { stagger } from '@/theme/motion'
 import { fonts, gradients, personaTint } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { Enter } from '@/components/ui/enter'
-import { emotionFor, playFor, Snezha } from '@/components/snezha'
+import { emotionFor, playFor, SnezhaMedal } from '@/components/snezha'
 
 const GAP = 14
 const PAD = 12 // поле карусели сверху и снизу — под тень карточки
@@ -248,7 +248,7 @@ function HeroPicker() {
       </View>
 
       <Enter delay={stagger(0)} style={[styles.intro, level > 0 && styles.introCompact]}>
-        {level === 0 ? <Snezha emotion={emotionFor('hero_select')} height={84} playMs={playFor(emotionFor('hero_select'), 5000)} /> : null}
+        {level === 0 ? <SnezhaMedal emotion={emotionFor('hero_select')} size={96} bg="rgba(255,255,255,0.14)" playMs={playFor(emotionFor('hero_select'), 5000)} /> : null}
         <T style={[styles.title, level > 0 && styles.titleCompact, level >= LAST_LEVEL && styles.titleTiny]}>Выберите героя</T>
         {level < LAST_LEVEL ? (
           <T variant={level > 0 ? 'small' : 'body'} color={alpha('#ffffff', 0.72)} center>

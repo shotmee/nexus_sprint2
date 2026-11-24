@@ -34,7 +34,7 @@ export default function Avatar({ selected, className = '', view = 'bust', label 
     <div
       role="img"
       aria-label={label}
-      className={`relative shrink-0 overflow-hidden bg-brand-soft ${className}`}
+      className={`relative shrink-0 overflow-hidden bg-white ${className}`}
       style={view === 'full' ? { aspectRatio: `${CANVAS.w} / ${CANVAS.h}` } : undefined}
     >
       {avatarLayers(selected).map((key) => {

@@ -61,7 +61,7 @@ export function TourHost({ personaId, open, onOpen, onClose }: { personaId: stri
         <View style={[styles.prompt, { backgroundColor: c.surface, shadowColor: c.shadow }]}>
           {/* Первый вход: Снежа машет (first_visit) — стоит у края карточки и выглядывает над ней */}
           <View style={styles.promptSnezha}>
-            <Snezha emotion={emotionFor('first_visit')} height={84} playMs={playFor(emotionFor('first_visit'))} style={{ position: 'absolute', bottom: -6, left: -6 }} />
+            <Snezha emotion={emotionFor('first_visit')} crop="bust" height={104} playMs={playFor(emotionFor('first_visit'))} style={{ position: 'absolute', bottom: -12, left: -4 }} />
           </View>
           <View style={{ flex: 1 }}>
             <T variant="title">Привет! Я Снежа</T>
@@ -120,7 +120,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 8,
   },
-  promptSnezha: { width: 56, alignSelf: 'stretch' },
+  promptSnezha: { width: 84, alignSelf: 'stretch' },
   later: { paddingHorizontal: 6, paddingVertical: 8 },
   backdrop: { flex: 1, backgroundColor: 'rgba(14,15,20,0.55)', alignItems: 'center', justifyContent: 'center', padding: 24 },
   card: { width: '100%', maxWidth: 380, borderRadius: 28, padding: 24, alignItems: 'center' },

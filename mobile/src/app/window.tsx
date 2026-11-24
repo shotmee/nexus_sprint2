@@ -238,7 +238,7 @@ export default function ScenarioWindowScreen() {
                 </T>
               </View>
               {/* Снежа удивлена: деньги от незнакомца (incoming_stranger) */}
-              <Snezha emotion={emotionFor('incoming_stranger')} height={96} playMs={playFor(emotionFor('incoming_stranger'))} style={{ marginBottom: -10 }} />
+              <Snezha emotion={emotionFor('incoming_stranger')} crop="bust" height={118} playMs={playFor(emotionFor('incoming_stranger'))} style={{ marginBottom: -18, marginTop: -12 }} />
             </Enter>
           ) : null}
           {live.signals.length ? (
@@ -454,14 +454,14 @@ export default function ScenarioWindowScreen() {
           <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
           <Snezha
             emotion={emotionFor('scenario_done')}
-            height={120}
+            height={150}
             playMs={playFor(emotionFor('scenario_done'))}
-            style={{ position: 'absolute', right: 10, bottom: 0 }}
+            style={{ position: 'absolute', right: 6, bottom: 0 }}
           />
-          <T variant="h2" color="#fff" style={{ paddingRight: 84 }}>
+          <T variant="h2" color="#fff" style={{ paddingRight: 104 }}>
             {acc!.persona.name}, вы всё сделали правильно
           </T>
-          <T variant="body" color="rgba(255,255,255,0.88)" style={{ marginTop: 6, paddingRight: 84 }}>
+          <T variant="body" color="rgba(255,255,255,0.88)" style={{ marginTop: 6, paddingRight: 104 }}>
             {p.text ?? 'Опасные деньги не ушли дальше, банк получил обращение с доказательствами.'}
           </T>
           <View style={styles.xp}>
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   reason: { flexDirection: 'row', gap: 10, marginBottom: 6 },
   bullet: { width: 7, height: 7, borderRadius: 4, marginTop: 8 },
   buttons: { gap: 8, marginTop: 22 },
-  money: { marginTop: 14, borderRadius: 22, padding: 18 },
+  money: { marginTop: 14, borderRadius: 22, padding: 18, overflow: 'hidden' },
   big: { fontFamily: fonts.extrabold, fontSize: 34, lineHeight: 40, marginTop: 2 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
   goal: { borderRadius: 16, padding: 14, gap: 8 },

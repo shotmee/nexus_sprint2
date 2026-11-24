@@ -266,24 +266,28 @@ function Scenarios() {
       .catch(() => setError('Не удалось подключиться к серверу. Запустите бэкенд: uvicorn app.main:app'))
   }, [])
 
+  const steps = (n: number) => `${n} ${n % 10 >= 2 && n % 10 <= 4 && (n < 10 || n > 20) ? 'шага' : 'шагов'}`
+  // Экран помещается без прокрутки: на широком экране — заголовок слева и Снежа справа, ниже карточки 3 + 2;
+  // на телефоне — заголовок, Снежа и компактный список героев (index.css, раздел «Экран выбора героя»)
   return (
     <Screen>
-      <div className="text-center">
-        <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Попробуйте сами</p>
-        <h2 className="scn-title mt-2">Выберите героя</h2>
-        <p className="mx-auto mt-2 max-w-[560px] text-[15px] text-muted sm:text-base">
-          Нажмите «Проиграть сценарий» в кабинете — или пополняйте, переводите и платите сами.
-        </p>
+      <div className="scn-head">
+        <div className="scn-intro">
+          <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Попробуйте сами</p>
+          <h2 className="scn-title mt-1.5">Выберите героя</h2>
+          <p className="scn-lead">Нажмите «Проиграть сценарий» в кабинете — или пополняйте, переводите и платите сами.</p>
+        </div>
         {/* Выбор героя: Снежа машет и подсказывает, с кого начать (событие hero_select) */}
-        <div className="mx-auto mt-2 flex w-fit max-w-full items-end justify-center gap-2">
-          <Snezha emotion={emotionFor('hero_select')} height={88} playMs={playFor(emotionFor('hero_select'), 5000)} className="-mb-1" />
-          <p className="mb-2 rounded-[18px] rounded-bl-md bg-brand-soft px-4 py-2 text-left text-[14px] font-semibold leading-snug text-brand">
-            Я Снежа, помощница «Старта». Впервые здесь? Начните с Артёма — за 2 минуты он покажет всю идею
+        <div className="scn-snezha">
+          <Snezha emotion={emotionFor('hero_select')} crop="bust" fade playMs={playFor(emotionFor('hero_select'), 5000)} className="scn-snezha-img" />
+          <p className="scn-say">
+            <span className="hidden lg:inline">Я Снежа, помощница «Старта». Впервые здесь? Начните с Артёма — за 2 минуты он покажет всю идею</span>
+            <span className="lg:hidden">Я Снежа! Впервые здесь? Начните с Артёма — он покажет всю идею</span>
           </p>
         </div>
       </div>
-      {error && <div className="card mt-6 p-5 text-risk-high">{error}</div>}
-      <div className="scn-grid mt-7 sm:mt-9">
+      {error && <div className="card mt-4 p-5 text-risk-high">{error}</div>}
+      <div className="scn-grid">
         {personas.map((p, i) => {
           const scenario = scenarios.find((s) => s.persona === p.id)
           return (
@@ -300,31 +304,35 @@ function Scenarios() {
                 navigate(`/u/${p.id}`)
               }}
               className={`scn-card scn-${p.id} ${i === 3 ? 'scn-row2-a' : i === 4 ? 'scn-row2-b' : ''}`}
+              aria-label={`Войти за героя: ${p.name}, ${p.age}`}
             >
-              <div className="flex items-center gap-3.5">
+              <span className="scn-top">
                 <PersonaAvatar id={p.id} name={p.name} className="scn-avatar" />
-                <span>
+                <span className="min-w-0 flex-1">
                   <span className="scn-name">{p.name}, {p.age}</span>
-                  <span className="scn-tag">{PERSONA_TAGS[p.id]}</span>
+                  <span className="scn-meta">
+                    <span className="scn-tag">{PERSONA_TAGS[p.id]}</span>
+                    {scenario && <span className="scn-steps">{steps(scenario.steps_count)}</span>}
+                  </span>
                 </span>
-              </div>
-              {scenario && <span className="scn-bubble">{scenario.title}</span>}
-              <span className="mt-auto flex items-center justify-between gap-3 pt-4">
-                <span className="text-xs font-semibold text-muted">{scenario ? `${scenario.steps_count} ${scenario.steps_count % 10 >= 2 && scenario.steps_count % 10 <= 4 && (scenario.steps_count < 10 || scenario.steps_count > 20) ? 'шага' : 'шагов'}` : ''}</span>
-                <span className="scn-go">Войти <Icon name="send" size={16} /></span>
+              </span>
+              <span className="scn-bottom">
+                {scenario && <span className="scn-bubble">{scenario.title}</span>}
+                <span className="scn-go" aria-hidden><Icon name="send" size={18} /></span>
               </span>
             </button>
           )
         })}
       </div>
       {/* Логотип команды: на светлой теме — с тёмной надписью, на тёмной — с белой (index.css, .logo-on-*) */}
-      <div className="mt-8 flex justify-center">
-        <img src="/brand/nexus-horizontal.png" alt="nexus" width={132} height={40} className="logo-on-light h-10 w-auto" />
-        <img src="/brand/nexus-horizontal-on-dark.png" alt="nexus" width={132} height={40} className="logo-on-dark h-10 w-auto" />
+      <div className="scn-foot">
+        <img src="/brand/nexus-horizontal.png" alt="nexus" width={106} height={32} className="logo-on-light h-8 w-auto" />
+        <img src="/brand/nexus-horizontal-on-dark.png" alt="nexus" width={106} height={32} className="logo-on-dark h-8 w-auto" />
+        <p className="text-xs text-muted">
+          <span className="hidden sm:inline">«Старт» — концепт молодёжного раздела для ВТБ Онлайн, команда nexus. </span>
+          Данные в демо синтетические. Это не юридическая консультация.
+        </p>
       </div>
-      <p className="mt-2 text-center text-xs text-muted">
-        «Старт» — концепт молодёжного раздела для ВТБ Онлайн, команда nexus. Данные в демо синтетические. Это не юридическая консультация.
-      </p>
     </Screen>
   )
 }

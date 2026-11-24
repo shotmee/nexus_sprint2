@@ -102,9 +102,10 @@ export default function Shield() {
           <Enter style={[styles.verdict, { backgroundColor: mix(color, c.surface, 0.12) }]}>
             <Snezha
               emotion={emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky')}
-              height={92}
+              crop="auto"
+              height={112}
               playMs={playFor(emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky'))}
-              style={{ marginVertical: -8 }}
+              style={{ alignSelf: 'flex-end', marginBottom: -16, marginTop: -12 }}
             />
             <View style={{ flex: 1 }}>
               <T variant="h3">Риск: {riskLabel[result.risk]}</T>
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   area: { marginTop: 14, minHeight: 120 },
   row: { flexDirection: 'row', gap: 8, marginTop: 10 },
   example: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
-  verdict: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 16 },
+  verdict: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 16, overflow: 'hidden' },
   verdictIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   flag: { borderRadius: 999, paddingHorizontal: 12, paddingVertical: 7 },

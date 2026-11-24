@@ -11,7 +11,6 @@ import { Icon } from './ui/icon'
 import { PressableScale } from './ui/pressable-scale'
 import { T } from './ui/text'
 import { Enter } from '@/components/ui/enter'
-import { emotionFor, Snezha } from './snezha'
 
 function Dot({ delay }: { delay: number }) {
   const { c } = useTheme()
@@ -23,22 +22,14 @@ function Dot({ delay }: { delay: number }) {
   return <Animated.View style={[styles.dot, { backgroundColor: c.muted }, style]} />
 }
 
-export function TypingDots({ snezha = false }: { snezha?: boolean }) {
+export function TypingDots() {
   const { c } = useTheme()
-  const dots = (
-    <Enter kind="fade" style={[styles.typing, { backgroundColor: c.surface }, snezha && { borderBottomLeftRadius: 6, marginBottom: 4 }]}>
+  return (
+    <Enter kind="fade" style={[styles.typing, { backgroundColor: c.surface }]}>
       <Dot delay={0} />
       <Dot delay={120} />
       <Dot delay={240} />
     </Enter>
-  )
-  if (!snezha) return dots
-  // Снежа думает, пока ждём ответ (событие assistant_typing в content/mascot.json)
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6 }}>
-      <Snezha emotion={emotionFor('assistant_typing')} height={64} />
-      {dots}
-    </View>
   )
 }
 

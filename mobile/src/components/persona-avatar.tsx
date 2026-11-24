@@ -18,7 +18,7 @@ export function PersonaAvatar({ id, size = 48, frame = 'circle' }: { id: string;
   return (
     <Image
       source={PORTRAIT[id] ?? PORTRAIT.artem}
-      style={{ width: size, height: size, borderRadius: radius, backgroundColor: '#e8edff' }}
+      style={{ width: size, height: size, borderRadius: radius, backgroundColor: '#ffffff' }}
       accessibilityIgnoresInvertColors
     />
   )

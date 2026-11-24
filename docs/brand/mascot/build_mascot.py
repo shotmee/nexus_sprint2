@@ -13,7 +13,8 @@
     отсвета срезается — персонаж белый с синим, своего зелёного у него нет;
  3. crop body — общий холст для всех эмоций стоя (рамка, в которую влезают все эти клипы), чтобы при смене эмоции
     Снежа не прыгала и не меняла размер; sit — свой холст для сидячей позы (она снята крупнее и шире);
-    head — квадрат вокруг головы (по верхушке силуэта);
+    bust — по пояс (верх холста body до доли bust_cut его высоты): там, где мало места, Снежа крупнее, а нижний
+    срез прячется за краем окна или карточки; кнопка помощницы и чат — статичная иконка, не отсюда;
  4. WebP: lossy с отдельным качеством прозрачности, до ~600 КБ на петлю — 24 к/с, если не влезает, то 20 или 16 к/с
     (размер почти целиком определяется числом кадров: ~8–10 КБ на кадр); PNG — первый кадр петли.
 
@@ -44,7 +45,7 @@ APP = ROOT / "mobile" / "assets" / "images" / "mascot"
 FPS = 24
 SEAM = 4                # кадров в сведении шва
 CANVAS_H = {"body": 360, "sit": 280}  # высота холстов, px (на экране до ~180 и ~140 px при плотности 2×)
-HEAD = 112              # сторона квадрата головы, px (кнопка 52 px при 2× → 104)
+BUST_H = 320            # высота холста «по пояс», px (на экране до ~160 px при плотности 2×)
 LIMIT = 600_000         # бюджет на одну петлю, байт
 KEY_LO, KEY_HI = 0.12, 0.75  # доля фона в пикселе: ниже — непрозрачно, выше — совсем прозрачно
 GR_OWN = 0.08               # «зелёный минус красный» у самой Снежи (ультрамарин чуть зеленее красного)
@@ -118,26 +119,6 @@ def bbox(alpha: np.ndarray, thr: float = 0.3) -> tuple[int, int, int, int]:
     return xs.min(), ys.min(), xs.max() + 1, ys.max() + 1
 
 
-def head_box(frames: np.ndarray) -> tuple[int, int, int, int]:
-    """Квадрат вокруг головы: от верхушки ушей вниз на ширину головы; общий для всех кадров петли."""
-    boxes = []
-    for fr in frames:
-        a = fr[..., 3] > 0.5
-        ys, xs = np.nonzero(a)
-        top = ys.min()
-        # ширина головы — по строкам чуть ниже ушей (уши уже головы)
-        band = a[top + 40:top + 110]
-        cols = np.nonzero(band.any(0))[0]
-        x0, x1 = cols.min(), cols.max() + 1
-        boxes.append((x0, top, x1))
-    x0 = min(b[0] for b in boxes)
-    x1 = max(b[2] for b in boxes)
-    top = min(b[1] for b in boxes)
-    side = int((x1 - x0) * 1.12)
-    cx = (x0 + x1) // 2
-    return cx - side // 2, top - 6, cx - side // 2 + side, top - 6 + side
-
-
 def to_images(frames: np.ndarray, box, size) -> list[Image.Image]:
     x0, y0, x1, y1 = box
     out = []
@@ -196,6 +177,20 @@ def main() -> None:
         canvases[group] = (box, size)
         print(f"Холст {group}: {box} -> {size}")
 
+    # По пояс: верх холста body до доли bust_cut его высоты — масштаб у всех эмоций один, а ширина своя у каждой
+    # (только то, что есть выше среза в её петле: шарф и руки у разных эмоций уходят в стороны по-разному)
+    bx0, by0, bx1, by1 = canvases["body"][0]
+    cut = int(by0 + CONFIG["bust_cut"] * (by1 - by0))
+    m = int((cut - by0) * 0.04)
+    for n, f in keyed.items():
+        if emotions[n].get("bust"):
+            band = f[:, max(by0, 0):cut, :, 3].max(0) > 0.3
+            xs = np.nonzero(band.any(0))[0]
+            box = (int(xs.min() - m), by0, int(xs.max() + 1 + m), cut)
+            size = (round(BUST_H * (box[2] - box[0]) / (box[3] - box[1]) / 2) * 2, BUST_H)
+            canvases[f"bust:{n}"] = (box, size)
+            print(f"Холст {n}_bust: {box} -> {size}")
+
     WEB.mkdir(parents=True, exist_ok=True)
     APP.mkdir(parents=True, exist_ok=True)
     # Старые файлы эмоций убираем: эмоцию могли переименовать или удалить из content/mascot.json
@@ -207,23 +202,20 @@ def main() -> None:
     meta = {}
     sheets = {}
     for name, em in emotions.items():
-        frames = keyed[name]
-        if em["crop"] == "head":
-            box = head_box(frames)
-            size = (HEAD, HEAD)
-        else:
-            box, size = canvases[em["crop"]]
-        imgs = to_images(frames, box, size)
-        still = save_png(imgs[0], WEB / f"{name}.png")
-        anim = None
-        if not em.get("static"):
-            anim, fps, q = save_webp(imgs, WEB / f"{name}.webp")
-        meta[name] = {"w": size[0], "h": size[1], "frames": len(imgs)}
-        sheets[name] = imgs
-        how = f"{fps} к/с, q{q}" if anim else "статично"
-        print(f"  {name:10s} {em['crop']:4s} {len(imgs):3d} кадров  webp {anim or 0:>7,} Б ({how})  png {still:>7,} Б")
-        if anim and anim > LIMIT:
-            print(f"  ! {name}: петля больше {LIMIT:,} Б")
+        variants = [(name, em["crop"])] + ([(f"{name}_bust", "bust")] if em.get("bust") else [])
+        for file, crop in variants:
+            box, size = canvases[f"bust:{name}" if crop == "bust" else crop]
+            imgs = to_images(keyed[name], box, size)
+            still = save_png(imgs[0], WEB / f"{file}.png")
+            anim = None
+            if not em.get("static"):
+                anim, fps, q = save_webp(imgs, WEB / f"{file}.webp")
+            meta[file] = {"w": size[0], "h": size[1], "frames": len(imgs), "crop": crop}
+            sheets[file] = imgs
+            how = f"{fps} к/с, q{q}" if anim else "статично"
+            print(f"  {file:15s} {crop:4s} {len(imgs):3d} кадров  webp {anim or 0:>7,} Б ({how})  png {still:>7,} Б")
+            if anim and anim > LIMIT:
+                print(f"  ! {file}: петля больше {LIMIT:,} Б")
     for p in WEB.iterdir():
         shutil.copy2(p, APP / p.name)
     write_maps(meta)
@@ -234,33 +226,43 @@ def main() -> None:
 def write_maps(meta: dict) -> None:
     emotions, events, timing = CONFIG["emotions"], CONFIG["events"], CONFIG["timing"]
     aspect = {}
-    for n, m in meta.items():
-        aspect.setdefault(emotions[n]["crop"], round(m["w"] / m["h"], 4))
+    for m in meta.values():
+        if m["crop"] != "bust":
+            aspect.setdefault(m["crop"], round(m["w"] / m["h"], 4))
     note = "// Сгенерировано docs/brand/mascot/build_mascot.py из content/mascot.json — руками не править.\n"
     web = [note]
     app = [note]
-    for n, em in emotions.items():
-        web.append(f"import {n}Still from '../assets/mascot/{n}.png'\n")
-        if not em.get("static"):
-            web.append(f"import {n}Anim from '../assets/mascot/{n}.webp'\n")
+    for file in meta:
+        var = file.replace("_bust", "Bust")
+        web.append(f"import {var}Still from '../assets/mascot/{file}.png'\n")
+        if not emotions[file.replace("_bust", "")].get("static"):
+            web.append(f"import {var}Anim from '../assets/mascot/{file}.webp'\n")
     common = (
         f"\nexport const SNEZHA_NAME = {json.dumps(CONFIG['name'], ensure_ascii=False)}\n"
         f"export const SNEZHA_TIMING = {json.dumps(timing)} as const\n"
-        f"export const SNEZHA_STILL_BELOW = {CONFIG['still_below_px']}\n"
-        "// Пропорции холстов (ширина / высота): body — стоя, общий для этих эмоций; sit — сидя; head — голова\n"
+        "// Пропорции холстов (ширина / высота): body — стоя, общий для этих эмоций; sit — сидя. У «по пояс» — своя у каждой эмоции\n"
         f"export const SNEZHA_ASPECT = {json.dumps(aspect)} as const\n"
     )
     web.append(common)
     app.append(common)
     web.append("\nexport const SNEZHA_EMOTIONS = {\n")
     app.append("\nexport const SNEZHA_EMOTIONS = {\n")
+    req = lambda f: f"require('../../assets/images/mascot/{f}')"  # noqa: E731
     for n, em in emotions.items():
-        anim_w = f"{n}Anim" if not em.get("static") else "null"
-        anim_a = f"require('../../assets/images/mascot/{n}.webp')" if not em.get("static") else "null"
         title = json.dumps(em["title"], ensure_ascii=False)
         ms = 0 if em.get("static") else round(meta[n]["frames"] / FPS * 1000)  # длительность петли
-        web.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {anim_w} as string | null, still: {n}Still as string }},\n")
-        app.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {anim_a} as number | null, still: require('../../assets/images/mascot/{n}.png') as number }},\n")
+        static = em.get("static")
+        w_anim = "null" if static else f"{n}Anim"
+        a_anim = "null" if static else req(f"{n}.webp")
+        if em.get("bust"):
+            b = meta[f"{n}_bust"]
+            ba = round(b["w"] / b["h"], 4)
+            w_bust = f"{{ anim: {n}BustAnim as string, still: {n}BustStill as string, aspect: {ba} }}"
+            a_bust = f"{{ anim: {req(n + '_bust.webp')} as number, still: {req(n + '_bust.png')} as number, aspect: {ba} }}"
+        else:
+            w_bust = a_bust = "null"
+        web.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {w_anim} as string | null, still: {n}Still as string, bust: {w_bust} as {{ anim: string; still: string; aspect: number }} | null }},\n")
+        app.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {a_anim} as number | null, still: {req(n + '.png')} as number, bust: {a_bust} as {{ anim: number; still: number; aspect: number }} | null }},\n")
     tail = "} as const\n\nexport type SnezhaEmotion = keyof typeof SNEZHA_EMOTIONS\n\n// Событие продукта → эмоция\nexport const SNEZHA_EVENTS = {\n"
     tail += "".join(f"  {e}: '{v}',\n" for e, v in events.items())
     tail += "} as const satisfies Record<string, SnezhaEmotion>\n\nexport type SnezhaEvent = keyof typeof SNEZHA_EVENTS\n"

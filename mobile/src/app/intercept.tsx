@@ -9,7 +9,7 @@ import { errorText } from '@/api/client'
 import * as bank from '@/bank'
 import { LegalNote } from '@/components/legal-note'
 import { SheetScreen } from '@/components/sheet-screen'
-import { emotionFor, playFor, Snezha } from '@/components/snezha'
+import { emotionFor, playFor, SnezhaMedal } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button, TextButton } from '@/components/ui/kit'
 import { T } from '@/components/ui/text'
@@ -36,8 +36,7 @@ function Siren() {
   return (
     <View style={styles.siren}>
       <Animated.View style={[styles.sirenRing, pulse]} />
-      <View style={styles.sirenDisc} />
-      <Snezha emotion={stop} height={108} playMs={playFor(stop)} />
+      <SnezhaMedal emotion={stop} size={112} bg="rgba(240,68,58,0.18)" playMs={playFor(stop)} />
     </View>
   )
 }
@@ -180,9 +179,8 @@ export default function InterceptScreen() {
 
 const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 16, marginTop: 4 },
-  siren: { width: 86, height: 108, alignItems: 'center', justifyContent: 'flex-end' },
-  sirenRing: { position: 'absolute', bottom: 4, width: 76, height: 76, borderRadius: 38, backgroundColor: '#f0443a' },
-  sirenDisc: { position: 'absolute', bottom: 4, width: 76, height: 76, borderRadius: 38, backgroundColor: 'rgba(240,68,58,0.16)' },
+  siren: { width: 112, height: 112, alignItems: 'center', justifyContent: 'center' },
+  sirenRing: { position: 'absolute', width: 112, height: 112, borderRadius: 56, backgroundColor: '#f0443a' },
   amount: { flex: 1, borderRadius: 18, padding: 14 },
   reason: { flexDirection: 'row', gap: 10, marginBottom: 8 },
   bullet: { width: 7, height: 7, borderRadius: 4, marginTop: 8 },

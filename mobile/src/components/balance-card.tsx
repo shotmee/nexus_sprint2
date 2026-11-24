@@ -12,7 +12,7 @@ import type { Persona } from '@/engine/types'
 import { useApp } from '@/store/app-store'
 import { fonts, gradients } from '@/theme/tokens'
 
-import { ART_FILL, findCardDesign } from './card-designs'
+import { findCardDesign } from './card-designs'
 
 import { LogoMark } from './logo'
 import { Icon } from './ui/icon'
@@ -64,7 +64,10 @@ export function BalanceCard({
   const reduce = useReducedMotion()
   const [main, ...more] = heroCards(persona)
   const shown = useCountUp(main.amount)
-  const [width, setWidth] = useState(340)
+  // Размер карты по замеру: картинке дизайна задаём точные пиксели. С width/height '100%' внутри карты с отступами
+  // Android растягивал её не на всю карту — сквозь непокрытый край проступала тень (чёрный прямоугольник)
+  const [box, setBox] = useState({ w: 340, h: 214 })
+  const width = box.w
   const designId = useApp((s) => s.cardDesign[persona.id])
   const design = main.kind === 'start' ? findCardDesign(designId) : null
 
@@ -85,10 +88,15 @@ export function BalanceCard({
       <PressableScale onPress={onPress} style={styles.shadow}>
         <View
           style={[styles.card, design && { minHeight: width / 1.586, justifyContent: 'flex-end' }]}
-          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
         >
           {design ? (
-            <Image source={design.image} style={ART_FILL} resizeMode="cover" accessibilityLabel={`Карта «Старт», дизайн «${design.title}»`} />
+            <Image
+              source={design.image}
+              style={{ position: 'absolute', top: 0, left: 0, width: box.w, height: box.h }}
+              resizeMode="cover"
+              accessibilityLabel={`Карта «Старт», дизайн «${design.title}»`}
+            />
           ) : (
             <>
               <LinearGradient colors={CARD_COLORS[main.kind]} start={{ x: 0, y: 0 }} end={{ x: 1.1, y: 1.2 }} style={StyleSheet.absoluteFill} />
@@ -193,13 +201,14 @@ const styles = StyleSheet.create({
   stack: { gap: 12 },
   shadow: {
     borderRadius: 28,
+    backgroundColor: '#1b25b5',
     shadowColor: '#5b3df5',
     shadowOpacity: 0.35,
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 14 },
     elevation: 10,
   },
-  card: { borderRadius: 28, padding: 22, overflow: 'hidden', minHeight: 196 },
+  card: { borderRadius: 28, padding: 22, overflow: 'hidden', minHeight: 196, backgroundColor: '#1b25b5' },
   blob: { position: 'absolute', borderRadius: 999 },
   blobA: { width: 190, height: 190, right: -50, top: -70, backgroundColor: 'rgba(255,255,255,0.12)' },
   blobB: { width: 150, height: 150, right: 40, bottom: -80, backgroundColor: 'rgba(200,241,53,0.22)' },

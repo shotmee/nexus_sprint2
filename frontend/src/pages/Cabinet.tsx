@@ -664,9 +664,9 @@ export default function Cabinet() {
                   ))}
                   {suspicious > 0 && (
                     // Снежа удивлена: деньги от незнакомца (событие incoming_stranger); 3,5 с анимации, потом замирает
-                    <span className="flex items-center gap-2 rounded-2xl bg-white/20 py-1 pl-1.5 pr-3.5">
-                      <Snezha emotion={emotionFor('incoming_stranger')} height={52} playMs={playFor(emotionFor('incoming_stranger'))} className="-my-2" />
-                      {rub(suspicious)} от незнакомого человека — не переводите
+                    <span className="flex items-end gap-2.5 overflow-hidden rounded-2xl bg-white/20 pl-2 pr-4 pt-1.5">
+                      <Snezha emotion={emotionFor('incoming_stranger')} crop="bust" height={70} playMs={playFor(emotionFor('incoming_stranger'))} />
+                      <span className="self-center py-2">{rub(suspicious)} от незнакомого человека — не переводите</span>
                     </span>
                   )}
                   {frozen > 0 && (
@@ -823,8 +823,8 @@ export default function Cabinet() {
       {tourAsk && !tourOn && !modal && !story && !designOpen && !scenario && (
         <div className="animate-rise fixed bottom-6 left-1/2 z-[65] flex w-[min(440px,calc(100vw-24px))] -translate-x-1/2 items-center gap-3 rounded-3xl bg-surface p-4 text-ink" style={{ boxShadow: 'var(--shadow-pop)' }}>
           {/* Первый вход: Снежа машет (событие first_visit) — стоит у края карточки и выглядывает над ней */}
-          <span className="relative w-[70px] shrink-0 self-stretch">
-            <Snezha emotion={emotionFor('first_visit')} height={96} playMs={playFor(emotionFor('first_visit'))} className="absolute -bottom-2 -left-1.5" />
+          <span className="relative w-[88px] shrink-0 self-stretch">
+            <Snezha emotion={emotionFor('first_visit')} crop="bust" height={108} playMs={playFor(emotionFor('first_visit'))} className="absolute -bottom-4 -left-1" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="font-bold leading-tight">Привет! Я Снежа</div>
@@ -983,12 +983,12 @@ export default function Cabinet() {
       {toast && (
         <div
           key={toast.text}
-          className={`animate-rise fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-night py-3 pr-5 text-[15px] font-medium text-white ${toast.emotion ? 'pl-[70px]' : 'pl-5'}`}
+          className={`animate-rise fixed bottom-6 left-1/2 z-50 flex w-max max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-3 rounded-2xl bg-night py-3 pr-5 text-[15px] font-medium text-white ${toast.emotion ? 'min-h-[60px] pl-[124px]' : 'pl-5'}`}
           style={{ boxShadow: 'var(--shadow-pop)' }}
         >
-          {/* Снежа стоит у левого края тоста и выглядывает над ним — текст и кнопки не закрывает */}
+          {/* Снежа по пояс стоит у левого края тоста (срез — по его нижнему краю) и выглядывает над ним */}
           {toast.emotion && (
-            <Snezha emotion={toast.emotion} height={72} playMs={playFor(toast.emotion)} className="pointer-events-none absolute bottom-0 left-2" />
+            <Snezha emotion={toast.emotion} crop="bust" height={88} playMs={playFor(toast.emotion)} className="pointer-events-none absolute bottom-0 left-2" />
           )}
           {toast.text}
         </div>

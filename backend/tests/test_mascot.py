@@ -27,16 +27,29 @@ def test_events_point_to_emotions():
 
 def test_files_exist_and_fit_budget():
     for name, em in CONFIG["emotions"].items():
-        assert em["crop"] in ("body", "sit", "head"), name
-        for folder in (WEB, APP):
-            assert (folder / f"{name}.png").is_file(), f"нет {folder.name}/{name}.png"
-            anim = folder / f"{name}.webp"
-            if em.get("static"):
-                assert not anim.exists(), f"{name} статичная, анимации быть не должно"
-            else:
-                assert anim.is_file(), f"нет {folder.name}/{name}.webp"
-                assert anim.stat().st_size <= LIMIT, f"{name}.webp больше бюджета: {anim.stat().st_size} Б"
-        assert (WEB / f"{name}.png").read_bytes() == (APP / f"{name}.png").read_bytes(), f"{name}.png на сайте и в приложении разные"
+        assert em["crop"] in ("body", "sit"), name
+        files = [name] + ([f"{name}_bust"] if em.get("bust") else [])
+        for file in files:
+            for folder in (WEB, APP):
+                assert (folder / f"{file}.png").is_file(), f"нет {folder.name}/{file}.png"
+                anim = folder / f"{file}.webp"
+                if em.get("static"):
+                    assert not anim.exists(), f"{file} статичная, анимации быть не должно"
+                else:
+                    assert anim.is_file(), f"нет {folder.name}/{file}.webp"
+                    assert anim.stat().st_size <= LIMIT, f"{file}.webp больше бюджета: {anim.stat().st_size} Б"
+            assert (WEB / f"{file}.png").read_bytes() == (APP / f"{file}.png").read_bytes(), f"{file}.png на сайте и в приложении разные"
+
+
+def test_no_stray_files():
+    expected = set()
+    for name, em in CONFIG["emotions"].items():
+        for file in [name] + ([f"{name}_bust"] if em.get("bust") else []):
+            expected.add(f"{file}.png")
+            if not em.get("static"):
+                expected.add(f"{file}.webp")
+    for folder in (WEB, APP):
+        assert {p.name for p in folder.iterdir()} == expected, f"{folder}: лишние или недостающие файлы — запустите build_mascot.py"
 
 
 def test_maps_match_config():

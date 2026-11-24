@@ -45,7 +45,7 @@ export default function Sos() {
       <SheetScreen title="Безопасный выход" icon="lifebuoy" iconColor={c.coral}>
         {/* Снежа «ты не один» (событие sos_open) — вверху, рядом с ободряющей фразой, а не с юридическим текстом */}
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 10 }}>
-          <Snezha emotion={emotionFor('sos_open')} height={92} playMs={playFor(emotionFor('sos_open'))} />
+          <Snezha emotion={emotionFor('sos_open')} height={124} playMs={playFor(emotionFor('sos_open'))} style={{ marginLeft: -8 }} />
           <T variant="body" muted style={{ flex: 1, paddingBottom: 4 }}>
             Вы не первый, и это можно исправить. Чем раньше вы сообщите банку, тем проще выйти из ситуации.
           </T>
@@ -232,6 +232,7 @@ export default function Sos() {
       {finished ? (
         <Enter style={styles.final}>
           <LinearGradient colors={gradients.logo} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+          {/* Праздник справа, срез — по нижнему краю блока; кнопка слева от Снежи, её не закрывает */}
           <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
             <View style={{ flex: 1 }}>
               <T variant="h3" color="#fff">
@@ -240,10 +241,10 @@ export default function Sos() {
               <T variant="small" color="rgba(255,255,255,0.88)" style={{ marginTop: 4 }}>
                 Банк получил обращение. Дальше с вами свяжется специалист.
               </T>
+              <Button kind="light" title="Готово · +50 XP" onPress={complete} style={{ marginTop: 14 }} />
             </View>
-            <Snezha emotion={emotionFor('safe_exit_done')} height={104} playMs={playFor(emotionFor('safe_exit_done'))} style={{ marginBottom: -8 }} />
+            <Snezha emotion={emotionFor('safe_exit_done')} crop="auto" height={150} playMs={playFor(emotionFor('safe_exit_done'))} style={{ marginBottom: -20, marginTop: -16 }} />
           </View>
-          <Button kind="light" title="Готово · +50 XP" onPress={complete} style={{ marginTop: 14 }} />
         </Enter>
       ) : null}
     </SheetScreen>

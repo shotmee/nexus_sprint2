@@ -114,14 +114,15 @@ export default function QuestModal({ quest, onClose, onFinish }: {
             return (
               <div
                 key={i}
-                className={`animate-rise rounded-3xl p-5 ${l.ending ? 'flex items-end gap-3 text-white' : 'bg-surface text-[14px] text-muted'}`}
+                className={`animate-rise rounded-3xl p-5 ${l.ending ? 'flex items-end gap-3 overflow-hidden text-white' : 'bg-surface text-[14px] text-muted'}`}
                 style={l.ending ? { background: good ? 'linear-gradient(135deg, #22b07d, #3cc3f0)' : 'linear-gradient(135deg, #f0443a, #ff5fa2)' } : undefined}
               >
                 <div className="min-w-0 flex-1">
                   {l.ending && <div className="text-lg font-extrabold">{good ? 'Хороший финал' : 'Плохой финал'}</div>}
                   <p className={l.ending ? 'mt-1 text-[15px] text-white/90' : ''}>{l.text}</p>
                 </div>
-                {l.ending && <Snezha emotion={mood} height={118} playMs={playFor(mood)} className="-mb-2 -mr-1" />}
+                {/* По пояс (если не шире своей высоты), срез — по нижнему краю карточки */}
+                {l.ending && <Snezha emotion={mood} crop="auto" height={132} playMs={playFor(mood)} className="-mb-5 -mr-1" />}
               </div>
             )
           })}

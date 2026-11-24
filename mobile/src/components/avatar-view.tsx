@@ -5,7 +5,6 @@ import { memo } from 'react'
 import { View, type StyleProp, type ViewStyle } from 'react-native'
 
 import type { AvatarSelection } from '@/engine/avatar'
-import { useTheme } from '@/theme/use-theme'
 
 import { BUST, CANVAS, FILES, RECTS } from './avatar-layers'
 
@@ -39,14 +38,13 @@ export const AvatarView = memo(function AvatarView({
   dim?: boolean
   style?: StyleProp<ViewStyle>
 }) {
-  const { c } = useTheme()
   const win = view === 'bust' ? BUST : { x: 0, y: 0, w: CANVAS.w, h: CANVAS.h }
   const height = size
   const width = view === 'bust' ? size : (size * CANVAS.w) / CANVAS.h
   const k = width / win.w
   return (
     <View
-      style={[{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: c.brandSoft, opacity: dim ? 0.5 : 1 }, style]}
+      style={[{ width, height, borderRadius: radius, overflow: 'hidden', backgroundColor: '#ffffff', opacity: dim ? 0.5 : 1 }, style]}
       accessibilityRole="image"
       accessibilityLabel="Аватар"
     >

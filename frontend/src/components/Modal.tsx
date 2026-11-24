@@ -28,13 +28,13 @@ export default function Modal({ title, onClose, onBack, children, width = 'max-w
     <div className="animate-fade fixed inset-0 z-40 flex items-end justify-center bg-night/40 sm:items-center sm:p-6" onClick={onClose}>
       {/* Со Снежей сверху оставлено место под неё — даже высокое окно не выталкивает её за край экрана.
           Нажатие на это пустое место закрывает окно, как нажатие на фон */}
-      <div className={`animate-rise w-full ${width} ${mascot ? 'pt-[98px] sm:pt-[144px]' : ''}`}>
+      <div className={`animate-rise w-full ${width} ${mascot ? 'pt-[130px] sm:pt-[180px]' : ''}`}>
         <div className="relative" onClick={(e) => e.stopPropagation()}>
           {mascot && <SnezhaPerch emotion={mascot} startSmall={mascotSmall} />}
           <div
             role="dialog"
             aria-modal
-            className={`w-full overflow-y-auto rounded-t-[32px] bg-surface p-6 sm:rounded-[32px] sm:p-8 ${mascot ? 'max-h-[calc(92dvh-98px)] sm:max-h-[calc(100dvh-48px-144px)]' : 'max-h-[92dvh]'} ${tone === 'danger' ? 'ring-4 ring-risk-high/15' : ''}`}
+            className={`relative z-10 w-full overflow-y-auto rounded-t-[32px] bg-surface p-6 sm:rounded-[32px] sm:p-8 ${mascot ? 'max-h-[calc(92dvh-130px)] sm:max-h-[calc(100dvh-48px-180px)]' : 'max-h-[92dvh]'} ${tone === 'danger' ? 'ring-4 ring-risk-high/15' : ''}`}
             style={{ boxShadow: 'var(--shadow-pop)' }}
           >
             <div className="mb-5 flex items-center gap-3">

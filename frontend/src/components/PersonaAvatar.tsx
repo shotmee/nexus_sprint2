@@ -30,7 +30,7 @@ export const isCustomAvatar = (a: AvatarState | null): a is AvatarState => {
 
 export default function PersonaAvatar({ id, name, className = '' }: { id: string; name: string; className?: string }) {
   const src = PORTRAIT[id]
-  if (src) return <img src={src} alt="" draggable={false} className={`shrink-0 bg-brand-soft object-cover ${className}`} />
+  if (src) return <img src={src} alt="" draggable={false} className={`shrink-0 bg-white object-cover ${className}`} />
   return (
     <span className={`grid shrink-0 place-items-center font-extrabold text-white ${className}`} style={{ background: AVATAR_GRADIENT[id] ?? AVATAR_GRADIENT.artem }}>
       {name[0]}

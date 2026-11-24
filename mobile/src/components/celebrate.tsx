@@ -71,7 +71,7 @@ function Burst({ xp }: { xp: number }) {
         <Particle key={i} p={p} t={t} fade={fade} />
       ))}
       <Animated.View style={[styles.snezha, badgeStyle]}>
-        <Snezha emotion={emotionFor('xp_gained')} height={150} />
+        <Snezha emotion={emotionFor('xp_gained')} crop="bust" height={170} />
       </Animated.View>
       <Animated.View style={[styles.badge, badgeStyle]}>
         <View style={styles.star}>
@@ -118,7 +118,7 @@ function Particle({
 const styles = StyleSheet.create({
   center: { alignItems: 'center', justifyContent: 'center', zIndex: 950 },
   particle: { position: 'absolute' },
-  snezha: { marginBottom: -6 },
+  snezha: { marginBottom: -30 },
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

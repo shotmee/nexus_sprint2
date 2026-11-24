@@ -155,7 +155,7 @@ export default function StoryViewer() {
             <Enter key={story.id} style={artStyle}>
               {isQuiz || isFinal ? (
                 // Вопрос: Снежа подмигивает-подсказывает; ответили — радуется или грустит; награда — радуется
-                <Snezha key={`${si}-${ci}-${mood}`} emotion={mood} height={176} playMs={playFor(mood)} />
+                <Snezha key={`${si}-${ci}-${mood}`} emotion={mood} height={214} playMs={playFor(mood)} />
               ) : (
                 <StoryArt id={story.id} size={280} />
               )}

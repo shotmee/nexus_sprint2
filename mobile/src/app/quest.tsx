@@ -131,7 +131,7 @@ export default function QuestScreen() {
                   </T>
                 </View>
                 {/* Снежа радуется хорошему финалу и грустит над плохим (quest_good / quest_bad) */}
-                <Snezha emotion={mood} height={112} playMs={playFor(mood)} style={{ marginBottom: -10 }} />
+                <Snezha emotion={mood} crop="auto" height={140} playMs={playFor(mood)} style={{ marginBottom: -18, marginTop: -10 }} />
               </Enter>
             )
           }

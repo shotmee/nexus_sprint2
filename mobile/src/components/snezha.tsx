@@ -3,25 +3,22 @@
 // docs/brand/mascot/build_mascot.py). Анимированный WebP с прозрачностью показывает expo-image.
 // Правила показа: анимация timing.show_ms (3,5 с), потом Снежа замирает на статичном кадре; кнопки не закрывает;
 // одна эмоция за раз. «Уменьшить движение» в системе — всегда статичная картинка.
+// Шапки, «Забота», чат и пуши — статичная иконка (components/mascot.tsx), не отсюда.
 import { Image } from 'expo-image'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 
-import { useTheme } from '@/theme/use-theme'
-
-import {
-  SNEZHA_ASPECT,
-  SNEZHA_EMOTIONS,
-  SNEZHA_EVENTS,
-  SNEZHA_STILL_BELOW,
-  SNEZHA_TIMING,
-  type SnezhaEmotion,
-  type SnezhaEvent,
-} from './snezha-assets'
+import { SNEZHA_ASPECT, SNEZHA_EMOTIONS, SNEZHA_EVENTS, SNEZHA_TIMING, type SnezhaEmotion, type SnezhaEvent } from './snezha-assets'
 import { T } from './ui/text'
 
 export type { SnezhaEmotion, SnezhaEvent }
+
+/**
+ * full — как в клипе (стоя во весь рост или сидя); bust — по пояс, крупнее, срез снизу надо спрятать за краем;
+ * auto — по пояс, если вариант не шире своей высоты (у «радости» и «праздника» руки и шарф разлетаются — там рост целиком)
+ */
+export type SnezhaCrop = 'full' | 'bust' | 'auto'
 
 /** Эмоция для события продукта — по content/mascot.json */
 export const emotionFor = (event: SnezhaEvent): SnezhaEmotion => SNEZHA_EVENTS[event]
@@ -32,22 +29,31 @@ export function playFor(emotion: SnezhaEmotion, atLeast: number = SNEZHA_TIMING.
   return loop ? Math.ceil(atLeast / loop) * loop : 0
 }
 
-/** Одна эмоция: height — высота, ширина по пропорциям холста. playMs — сколько играть, потом статичный кадр */
+/** Какие файлы и пропорции у эмоции в нужном кадрировании */
+export function snezhaFrame(emotion: SnezhaEmotion, crop: SnezhaCrop = 'full') {
+  const em = SNEZHA_EMOTIONS[emotion]
+  const bust = em.bust && (crop === 'bust' || (crop === 'auto' && em.bust.aspect <= 1)) ? em.bust : null
+  return bust ? { anim: bust.anim, still: bust.still, aspect: bust.aspect, bust: true } : { anim: em.anim, still: em.still, aspect: SNEZHA_ASPECT[em.crop], bust: false }
+}
+
+/** Одна эмоция: height — высота, ширина по пропорциям кадра. playMs — сколько играть, потом статичный кадр */
 export function Snezha({
   emotion,
+  crop = 'full',
   height,
   playMs,
   still = false,
   style,
 }: {
   emotion: SnezhaEmotion
+  crop?: SnezhaCrop
   height: number
   playMs?: number
   still?: boolean
   style?: StyleProp<ViewStyle>
 }) {
   const reduce = useReducedMotion()
-  const em = SNEZHA_EMOTIONS[emotion]
+  const frame = snezhaFrame(emotion, crop)
   const [stopped, setStopped] = useState(false)
   useEffect(() => {
     setStopped(false)
@@ -56,29 +62,20 @@ export function Snezha({
     return () => clearTimeout(t)
   }, [emotion, playMs])
 
-  const showStill = still || stopped || reduce || !em.anim || height < SNEZHA_STILL_BELOW
-  const width = Math.round(height * SNEZHA_ASPECT[em.crop])
+  const showStill = still || stopped || reduce || !frame.anim
+  const width = Math.round(height * frame.aspect)
   return (
     <View style={[{ width, height }, style]} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Image source={showStill ? em.still : em.anim!} contentFit="contain" transition={0} style={StyleSheet.absoluteFill} />
+      <Image source={showStill ? frame.still : frame.anim!} contentFit="contain" transition={0} style={StyleSheet.absoluteFill} />
     </View>
   )
 }
 
-/** Голова Снежи в круге — шапки, вкладка «Забота», чат, уведомления. alert — красное кольцо (тревога) */
-export function SnezhaHead({ size = 44, alert = false }: { size?: number; alert?: boolean }) {
-  const { c } = useTheme()
+/** Снежа по пояс в круглом медальоне: срез спрятан кругом. bg — цвет круга */
+export function SnezhaMedal({ emotion, size, bg, playMs }: { emotion: SnezhaEmotion; size: number; bg: string; playMs?: number }) {
   return (
-    <View
-      style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: '#d4defe' }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <Snezha emotion={emotionFor('assistant')} height={size} />
-      <View
-        pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { borderRadius: size / 2, borderWidth: alert ? 2 : 1, borderColor: alert ? c.riskHigh : c.line }]}
-      />
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg, alignItems: 'center', justifyContent: 'flex-end' }}>
+      <Snezha emotion={emotion} crop="bust" height={Math.round(size * 1.02)} playMs={playMs} style={{ marginBottom: -Math.round(size * 0.08) }} />
     </View>
   )
 }
@@ -87,7 +84,7 @@ export function SnezhaHead({ size = 44, alert = false }: { size?: number; alert?
 export function SnezhaEmpty({ text, style }: { text: string; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[{ alignItems: 'center', gap: 8, paddingVertical: 16 }, style]}>
-      <Snezha emotion={emotionFor('empty')} height={84} still />
+      <Snezha emotion={emotionFor('empty')} height={116} still />
       <T variant="body" muted center>
         {text}
       </T>

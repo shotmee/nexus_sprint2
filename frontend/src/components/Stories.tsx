@@ -191,8 +191,10 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
             <Snezha
               key={`${si}-${ci}-${mood}`}
               emotion={mood}
+              crop="bust"
+              fade
               playMs={playFor(mood)}
-              className="h-full max-h-[190px] min-h-[96px]"
+              className="h-full max-h-[240px] min-h-[120px]"
             />
           ) : (
             <StoryArt id={story.id} uid="viewer" className="w-[78%] max-w-[330px] max-h-full transition-all duration-500" />
