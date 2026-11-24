@@ -1,5 +1,5 @@
 // Экран «Вход»: стенд команды (логин и пароль от закрытого стенда, C54) или демо без сети.
-// На стенде деньги, скоринг, «Безопасный выход», Бит и сценарий считает сервер; Щит всегда на телефоне.
+// На стенде деньги, скоринг, «Безопасный выход», Снежа и сценарий считает сервер; Щит всегда на телефоне.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router, useFocusEffect } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
@@ -122,7 +122,7 @@ export default function Login() {
           <Enter delay={stagger(1)} style={[styles.card, { backgroundColor: cardBg }, already ? { display: 'none' } : null]}>
             <T variant="h3">Стенд команды</T>
             <T variant="small" muted style={{ marginTop: 4 }}>
-              Деньги, перехват, «Безопасный выход», Бит и сценарий — на сервере. Щит проверяет переписку на телефоне: её текст
+              Деньги, перехват, «Безопасный выход», Снежа и сценарий — на сервере. Щит проверяет переписку на телефоне: её текст
               никуда не уходит.
             </T>
             <View style={{ marginTop: 14, gap: 10 }}>

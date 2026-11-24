@@ -121,7 +121,7 @@ export default function Cabinet() {
         if (seen && seen.personaId === personaId) {
           const fresh = a.categories.flatMap((c) => c.items).filter((i) => a.unlocked.includes(i.id) && !seen.unlocked.includes(i.id))
           if (fresh.length) {
-            const text = `Бит: для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`
+            const text = `Снежа: для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`
             setToast(text)
             window.setTimeout(() => setToast((t) => (t === text ? null : t)), 4500)
           }

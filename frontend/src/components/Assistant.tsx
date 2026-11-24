@@ -52,7 +52,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
 }) {
   const [open, setOpen] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'bot', text: `Здравствуйте, ${personaName}! Я Бит, помощник раздела «Старт». Подскажу, если с деньгами происходит что-то странное, и отвечу на вопросы.` },
+    { role: 'bot', text: `Здравствуйте, ${personaName}! Я Снежа, помощница раздела «Старт». Подскажу, если с деньгами происходит что-то странное, и отвечу на вопросы.` },
   ])
   const [suggestions, setSuggestions] = useState(START_SUGGESTIONS)
   const [input, setInput] = useState('')
@@ -71,7 +71,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nudge?.id])
 
-  // Вопрос «Спросить Бита» из окна сценария: открываем чат и сразу задаём его
+  // Вопрос «Спросить Снежу» из окна сценария: открываем чат и сразу задаём его
   useEffect(() => {
     if (!ask) return
     setOpen(true)
@@ -121,8 +121,8 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
           <div className="flex items-center gap-3 border-b border-line px-5 py-4">
             <Mascot size={40} />
             <div className="flex-1">
-              <div className="font-bold">Бит</div>
-              <div className="text-xs text-muted">ИИ-помощник · отвечает сразу</div>
+              <div className="font-bold">Снежа</div>
+              <div className="text-xs text-muted">ИИ-помощница · отвечает сразу</div>
             </div>
             <button onClick={toggle} className="grid size-9 place-items-center rounded-full bg-page hover:bg-line" aria-label="Свернуть">
               <Icon name="close" size={18} />
@@ -171,12 +171,12 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
 
       {peek && !open && (
         <button onClick={toggle} className="animate-rise max-w-[300px] rounded-[20px] rounded-br-md bg-surface p-4 text-left text-[14px] leading-snug" style={{ boxShadow: 'var(--shadow-pop)' }}>
-          <div className="mb-1 text-xs font-bold text-brand">Бит</div>
+          <div className="mb-1 text-xs font-bold text-brand">Снежа</div>
           {peek.length > 150 ? peek.slice(0, 150) + '…' : peek}
         </button>
       )}
 
-      <button onClick={toggle} className="relative transition hover:scale-105" aria-label="Открыть помощника">
+      <button onClick={toggle} className="relative transition hover:scale-105" aria-label="Открыть чат со Снежей">
         <span className="block rounded-[22px] bg-surface p-1.5" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <Mascot size={52} mood={alert ? 'alert' : 'calm'} />
         </span>

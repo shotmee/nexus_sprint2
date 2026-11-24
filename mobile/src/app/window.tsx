@@ -256,7 +256,7 @@ export default function ScenarioWindowScreen() {
           </T>
           <View style={styles.buttons}>
             <Button icon="lock" title="Вернуть через банк" onPress={act.returnFunds} />
-            <Button kind="ghost" icon="chat" title="Спросить Бита" onPress={() => act.askBit('Мне пришли чужие деньги')} />
+            <Button kind="ghost" icon="chat" title="Спросить Снежу" onPress={() => act.askBit('Мне пришли чужие деньги')} />
             <TextButton title="Я знаю отправителя, это мои деньги" onPress={close} />
           </View>
         </>
@@ -303,7 +303,7 @@ export default function ScenarioWindowScreen() {
           ) : null}
           <View style={styles.buttons}>
             <Button icon="lifebuoy" title="Открыть «Безопасный выход»" onPress={() => act.openSos(threat ? 'B' : 'A')} />
-            <Button kind="ghost" icon="chat" title="Спросить Бита" onPress={() => act.askBit(threat ? 'Мне угрожают, я уже переводил' : 'Что мне грозит?')} />
+            <Button kind="ghost" icon="chat" title="Спросить Снежу" onPress={() => act.askBit(threat ? 'Мне угрожают, я уже переводил' : 'Что мне грозит?')} />
           </View>
         </>
       )

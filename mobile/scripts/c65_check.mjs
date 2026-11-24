@@ -18,7 +18,7 @@
  *   S1  Щит в режиме «Стенд»: после «Проверить» вердикт на экране, а текст переписки не уходит ни в один
  *       запрос; /api/shield/check не вызывается. То же для сообщения из переписки сценария («Проверить в Щите»).
  *   S2  Щит в режиме «Демо без сети»: то же.
- *   B1  Бит: в history каждого POST /api/assistant/chat — только прежние реплики клиента (ровно то, что раньше
+ *   B1  Снежа: в history каждого POST /api/assistant/chat — только прежние реплики клиента (ровно то, что раньше
  *       ушло в message) и прежние ответы сервера (ровно reply из ответов); приветствие приложения с именем
  *       героя и другие его подсказки с именами в запросы не попадают.
  *   G1  За входом стенда (эмуляция auth_request из frontend/nginx.conf) веб-версия без входа уводит на
@@ -284,7 +284,7 @@ function contract() {
   return rows;
 }
 
-// ------------------------------------------------------------------ имена из синтетических данных (для Бита)
+// ------------------------------------------------------------------ имена из синтетических данных (для Снежи)
 
 function names() {
   const load = (p) => JSON.parse(fs.readFileSync(path.join(REPO, 'content', p), 'utf8'));
@@ -623,14 +623,14 @@ async function main() {
       await u.shot('щит-из-переписки-ошибка');
     }
 
-    // ---------- B1: Бит после зачисления по сценарию («Спросить Бита» в окне банка), затем свои вопросы
-    rec.phase = 'бит';
+    // ---------- B1: Снежа после зачисления по сценарию («Спросить Снежу» в окне банка), затем свои вопросы
+    rec.phase = 'снежа';
     let greeting = null;
     try {
       await freshStand();
       await startScenario();
       await u.click('Дальше', { timeout: 40_000 });
-      await u.click('Спросить Бита', { timeout: 40_000 });
+      await u.click('Спросить Снежу', { timeout: 40_000 });
       await u.wait('Здравствуйте', { exact: false });
       greeting = (await page.evaluate(() => document.body.innerText)).split('\n').find((l) => l.startsWith('Здравствуйте'));
       await waitFor(() => rec.chat.length >= 1, 15_000);
@@ -647,10 +647,10 @@ async function main() {
         await waitFor(() => rec.chat.length > n, 15_000);
       }
       await sleep(1000);
-      await u.shot('бит');
+      await u.shot('снежа');
     } catch (e) {
-      await u.shot('бит-ошибка');
-      record('B1', 'Бит: в history — только прежние реплики клиента и ответы сервера', null,
+      await u.shot('снежа-ошибка');
+      record('B1', 'Снежа: в history — только прежние реплики клиента и ответы сервера', null,
         `интерфейс: ${e.message}; на экране: ${(await u.text()).slice(-300)}`);
     }
 
@@ -842,7 +842,7 @@ async function main() {
           + `${offlineApi.length ? offlineApi.map((r) => `${r.method} ${new URL(r.url).pathname}`).join(', ') : 'нет'}`
         : `интерфейс: ${verdictOffline?.error}`);
 
-    // B1: история диалога с Битом
+    // B1: история диалога со Снежей
     if (!results.some((r) => r.id === 'B1')) {
       const issues = [];
       const sentMessages = [];
@@ -863,9 +863,9 @@ async function main() {
       const namesInHistory = allNames.filter((n) => historyText.includes(n));
       if (namesInHistory.length) issues.push(`имена в репликах клиента в history: ${namesInHistory.join(', ')}`);
       const longest = Math.max(0, ...chats.map((c) => c.history.length));
-      record('B1', 'Бит: в history — только прежние реплики клиента и ответы сервера, без подсказок приложения с именами',
+      record('B1', 'Снежа: в history — только прежние реплики клиента и ответы сервера, без подсказок приложения с именами',
         chats.length >= 4 && longest >= 6 && issues.length === 0 && Boolean(greeting),
-        [`запросов к Биту: ${chats.length}, самая длинная history: ${longest}; приветствие приложения: «${greeting}»`,
+        [`запросов к Снеже: ${chats.length}, самая длинная history: ${longest}; приветствие приложения: «${greeting}»`,
           `сообщения: ${chats.map((c) => `«${c.message}»`).join(', ')}`, ...issues].join('\n'));
     }
 

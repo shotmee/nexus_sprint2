@@ -1,4 +1,4 @@
-// Элементы переписки: пузыри, «печатает…», шапка чата. Общие для мессенджера сценария, квеста и Бита.
+// Элементы переписки: пузыри, «печатает…», шапка чата. Общие для мессенджера сценария, квеста и Снежи.
 import { router } from 'expo-router'
 import { useEffect, type ReactNode } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'

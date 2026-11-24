@@ -65,7 +65,7 @@ export async function leaveMode() {
 
 function greet(id: string) {
   useUi.getState().resetBit(
-    `Здравствуйте, ${RAW_PERSONAS[id].name}! Я Бит, помощник раздела «Старт». Подскажу, если с деньгами происходит что-то странное, и отвечу на вопросы.`,
+    `Здравствуйте, ${RAW_PERSONAS[id].name}! Я Снежа, помощница раздела «Старт». Подскажу, если с деньгами происходит что-то странное, и отвечу на вопросы.`,
     START_SUGGESTIONS,
   )
 }

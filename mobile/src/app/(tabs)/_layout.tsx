@@ -4,7 +4,7 @@ import AppTabs from '@/components/app-tabs'
 import { useApp } from '@/store/app-store'
 
 // Четыре раздела — по образцу структуры ВТБ Онлайн 2026 («Расти», «Живи», «Почувствуй заботу»):
-// Главная · Платежи · Расти (истории, квест, копилка) · Забота (Щит, «Безопасный выход», Бит)
+// Главная · Платежи · Расти (истории, квест, копилка) · Забота (Щит, «Безопасный выход», Снежа)
 export default function TabsLayout() {
   const personaId = useApp((s) => s.personaId)
   const mode = useApp((s) => s.mode)

@@ -52,7 +52,7 @@ export default function AvatarModal({ personaId, state, stories, onClose, onSave
         <div className="sm:sticky sm:top-0 sm:self-start">
           <Avatar selected={draft} uid="editor" className="mx-auto size-[200px] rounded-[28px]" />
           <div className="mt-3 rounded-2xl bg-brand-soft p-3 text-[13px] leading-snug">
-            <span className="font-bold">Бит:</span> открыто {unlocked.size} из {total}. Остальное откроется за уроки — загляни в «Истории».
+            <span className="font-bold">Снежа:</span> открыто {unlocked.size} из {total}. Остальное откроется за уроки — загляни в «Истории».
           </div>
           {/* Кнопки — под превью: колонка закреплена, листать до низа не нужно */}
           <div className="mt-3 flex gap-2.5">

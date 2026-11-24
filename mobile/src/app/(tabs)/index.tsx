@@ -57,7 +57,7 @@ export default function Home() {
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
     >
-      {/* Шапка: аватар → смена героя, Бит и профиль */}
+      {/* Шапка: аватар → смена героя, Снежа и профиль */}
       <View style={styles.header}>
         <PressableScale onPress={() => router.push('/accounts')} style={styles.who} haptic>
           <PersonaAvatar id={p.id} size={46} frame="circle" />
@@ -70,7 +70,7 @@ export default function Home() {
           <Icon name="chevronDown" size={16} color={c.muted} />
         </PressableScale>
         <View style={styles.headerRight}>
-          <PressableScale onPress={() => router.push('/assistant')} style={[styles.round, { backgroundColor: c.surface }]} accessibilityLabel="Бит, помощник">
+          <PressableScale onPress={() => router.push('/assistant')} style={[styles.round, { backgroundColor: c.surface }]} accessibilityLabel="Снежа, помощница">
             <Mascot size={30} mood={unreadBit ? 'alert' : 'calm'} />
             {unreadBit ? <View style={[styles.dot, { backgroundColor: c.coral, borderColor: c.page }]} /> : null}
           </PressableScale>

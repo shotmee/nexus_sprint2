@@ -36,7 +36,7 @@ export default function TopUp() {
     const tx = r.result.transaction!
     if (r.result.status === 'flagged') {
       ui.notify(`Зачислено ${rub(tx.amount)} — от незнакомого человека, не тратьте и не переводите`)
-      // Этап 1: новое подозрительное зачисление — Бит пишет сам (в сценарии за это отвечают окна банка)
+      // Этап 1: новое подозрительное зачисление — Снежа пишет сама (в сценарии за это отвечают окна банка)
       if (!useScenario.getState().scenarioId) {
         ui.sayBit(
           `Вам пришло ${rub(tx.amount)} от «${tx.counterparty}». Это необычно для вашего счёта:\n— ` +

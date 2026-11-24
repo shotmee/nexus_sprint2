@@ -1,4 +1,4 @@
-// Временное состояние интерфейса: уведомления, тосты, сообщения Бита, данные для открытых окон.
+// Временное состояние интерфейса: уведомления, тосты, сообщения Снежи, данные для открытых окон.
 import { create } from 'zustand'
 
 import type { TransferResult } from '@/engine/types'
@@ -16,7 +16,7 @@ export interface PushData {
 export interface BitMessage {
   role: 'bot' | 'user'
   text: string
-  /** Ответ сервера (режим «Стенд»). Только такие реплики Бита уходят обратно в историю диалога — см. bank.ask */
+  /** Ответ сервера (режим «Стенд»). Только такие реплики Снежи уходят обратно в историю диалога — см. bank.ask */
   server?: boolean
 }
 
@@ -73,7 +73,7 @@ export const useUi = create<UiState>()((set) => ({
   notify: (text) => set({ toast: { id: Date.now() + Math.random(), text } }),
   hideToast: () => set({ toast: null }),
   celebrateXp: (xp) => (xp > 0 ? set({ celebrate: { id: Date.now(), xp } }) : undefined),
-  // Бит сам пишет в ключевые моменты: странное зачисление, перехват, итог сценария
+  // Снежа сама пишет в ключевые моменты: странное зачисление, перехват, итог сценария
   sayBit: (text, suggestions) =>
     set((s) => {
       const here = s.path === '/assistant'
@@ -82,8 +82,8 @@ export const useUi = create<UiState>()((set) => ({
         bit: [...s.bit, { role: 'bot', text }],
         bitSuggestions: suggestions ?? s.bitSuggestions,
         bitUnread: here ? 0 : s.bitUnread + 1,
-        // Не в чате с Битом — его реплика приходит пушем, как на сайте всплывала подсказка
-        push: quiet ? s.push : { id: Date.now() + Math.random(), app: 'bit', icon: 'chat', title: 'Бит', text, href: '/assistant' },
+        // Не в чате со Снежей — её реплика приходит пушем, как на сайте всплывала подсказка
+        push: quiet ? s.push : { id: Date.now() + Math.random(), app: 'bit', icon: 'chat', title: 'Снежа', text, href: '/assistant' },
       }
     }),
   addBit: (m) => set((s) => ({ bit: [...s.bit, m] })),

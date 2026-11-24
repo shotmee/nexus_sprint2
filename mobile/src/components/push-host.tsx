@@ -1,4 +1,4 @@
-// Пуш сверху экрана — как уведомление от банка, мессенджера или Бита. Падает с пружиной, смахивается вверх.
+// Пуш сверху экрана — как уведомление от банка, мессенджера или Снежи. Падает с пружиной, смахивается вверх.
 import { BlurView } from 'expo-blur'
 import { router } from 'expo-router'
 import { useEffect } from 'react'
@@ -20,7 +20,7 @@ import { EASE_OUT, EASE_EMPHASIS } from '@/theme/motion'
 
 // Висит столько, чтобы успеть прочитать (~18 символов в секунду), но не дольше 11 с; смахивается вверх раньше
 const showMs = (p: PushData) => Math.min(11000, Math.max(5000, 2500 + (p.title.length + p.text.length) * 55))
-const APP_NAME = { bank: 'Старт', chat: 'Мессенджер', bit: 'Бит' } as const
+const APP_NAME = { bank: 'Старт', chat: 'Мессенджер', bit: 'Снежа' } as const
 
 export function PushHost() {
   const push = useUi((s) => s.push)

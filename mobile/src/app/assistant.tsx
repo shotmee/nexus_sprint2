@@ -1,4 +1,4 @@
-// Бит — помощник раздела «Старт». Без сети отвечает по правилам на телефоне, на стенде — сервер (src/bank: ask).
+// Снежа — помощница раздела «Старт». Без сети отвечает по правилам на телефоне, на стенде — сервер (src/bank: ask).
 import { router } from 'expo-router'
 import { type ComponentRef, useEffect, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native'
@@ -67,7 +67,7 @@ export default function Assistant() {
       })
   }
 
-  // Вопрос «Спросить Бита» из окна сценария — задаём его сразу
+  // Вопрос «Спросить Снежу» из окна сценария — задаём его сразу
   useEffect(() => {
     if (!ask) return
     useUi.getState().set({ bitAsk: null })
@@ -82,7 +82,7 @@ export default function Assistant() {
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={[styles.root, { backgroundColor: c.page }]}>
-      <ChatHeader title="Бит" subtitle={stand ? 'Помощник «Старта» · отвечает стенд' : 'Помощник «Старта» · отвечает сразу'} avatar={<Mascot size={40} />} />
+      <ChatHeader title="Снежа" subtitle={stand ? 'Помощница «Старта» · отвечает стенд' : 'Помощница «Старта» · отвечает сразу'} avatar={<Mascot size={40} />} />
       <ScrollView ref={scroll} contentContainerStyle={styles.list}>
         {messages.map((m, i) => (
           <Bubble key={i} mine={m.role === 'user'} tint={m.role === 'user' ? c.brand : undefined}>

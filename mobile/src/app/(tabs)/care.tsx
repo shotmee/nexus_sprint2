@@ -1,4 +1,4 @@
-// Забота: «Безопасный выход», Щит, Бит, «Что видит банк» и что грозит по закону — помощь 24/7.
+// Забота: «Безопасный выход», Щит, Снежа, «Что видит банк» и что грозит по закону — помощь 24/7.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { StyleSheet, View } from 'react-native'
@@ -73,10 +73,10 @@ export default function Care() {
               {unread ? <View style={[styles.unread, { backgroundColor: c.coral, borderColor: c.surface }]} /> : null}
             </View>
             <T variant="title" style={{ marginTop: 10 }}>
-              Бит
+              Снежа
             </T>
             <T variant="caption" muted numberOfLines={2}>
-              {lastBot ?? 'Помощник: ответит про дропы, бюджет и мошенников'}
+              {lastBot ?? 'Помощница: ответит про дропы, бюджет и мошенников'}
             </T>
           </Card>
         </View>

@@ -30,7 +30,7 @@
       "title": "Цвет глаз",
       "items": [
         {"id": "eyes_brown", "title": "Карие"},
-        {"id": "eyes_ice", "title": "Ледяные, как у Бита", "unlock": ["lesson:invest_basics"]}
+        {"id": "eyes_ice", "title": "Ледяные, как у Снежи", "unlock": ["lesson:invest_basics"]}
       ]
     },
     {
@@ -70,7 +70,7 @@
       "title": "Фон",
       "items": [
         {"id": "bg_blue", "title": "Синий «Старт»"},
-        {"id": "bg_mountains", "title": "Снежные горы — дом Бита", "unlock": ["xp:150"]}
+        {"id": "bg_mountains", "title": "Снежные горы — дом Снежи", "unlock": ["xp:150"]}
       ]
     }
   ]

@@ -97,7 +97,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
         </p>
         <div className="mt-6 grid gap-2">
           <button className="btn-primary" onClick={actions.returnFunds}><Icon name="lock" size={18} /> Вернуть через банк</button>
-          <button className="btn-ghost" onClick={() => actions.askBit('Мне пришли чужие деньги')}><Icon name="chat" size={18} /> Спросить Бита</button>
+          <button className="btn-ghost" onClick={() => actions.askBit('Мне пришли чужие деньги')}><Icon name="chat" size={18} /> Спросить Снежу</button>
           <button className="mt-1 text-sm font-semibold text-muted hover:text-ink" onClick={actions.close}>Я знаю отправителя, это мои деньги</button>
         </div>
       </Modal>
@@ -133,7 +133,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
         {threat && <p className="mt-3 rounded-2xl bg-page p-3 text-sm"><b>Угрожают прямо сейчас?</b> Звоните 102 — это бесплатно.</p>}
         <div className="mt-6 grid gap-2">
           <button className="btn-primary" onClick={() => actions.openSos(threat ? 'B' : 'A')}><Icon name="lifebuoy" size={18} /> Открыть «Безопасный выход»</button>
-          <button className="btn-ghost" onClick={() => actions.askBit(threat ? 'Мне угрожают, я уже переводил' : 'Что мне грозит?')}><Icon name="chat" size={18} /> Спросить Бита</button>
+          <button className="btn-ghost" onClick={() => actions.askBit(threat ? 'Мне угрожают, я уже переводил' : 'Что мне грозит?')}><Icon name="chat" size={18} /> Спросить Снежу</button>
         </div>
       </Modal>
     )
