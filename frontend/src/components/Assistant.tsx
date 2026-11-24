@@ -176,7 +176,7 @@ export default function Assistant({ personaId, personaName, nudge, ask, onAction
         </button>
       )}
 
-      <button onClick={toggle} className="relative transition hover:scale-105" aria-label="Открыть помощника">
+      <button data-tour="bit" onClick={toggle} className="relative transition hover:scale-105" aria-label="Открыть помощника">
         <span className="block rounded-[22px] bg-surface p-1.5" style={{ boxShadow: 'var(--shadow-pop)' }}>
           <Mascot size={52} mood={alert ? 'alert' : 'calm'} />
         </span>

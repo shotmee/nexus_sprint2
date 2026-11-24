@@ -618,6 +618,7 @@ export default function Cabinet() {
           <div className="flex items-start justify-between gap-4">
             <div className="text-[26px] font-bold leading-tight sm:text-[32px]">{greeting()}, {persona.name}</div>
             <button
+              data-tour="design"
               onClick={() => setDesignOpen(true)}
               className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-white/25 bg-white/15 py-2 pl-2 pr-3.5 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
             >
