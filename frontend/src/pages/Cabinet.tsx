@@ -108,7 +108,7 @@ export default function Cabinet() {
   const handledStep = useRef(-1) // шаг, для которого уже показали уведомления и окно
   const scenarioOn = useRef(false)
 
-  // Аватар (plan_extra.md, 1.8): после урока, квеста или нового XP открываются предметы — сообщаем о новых
+  // Аватар (внутренний план команды, 1.8): после урока, квеста или нового XP открываются предметы — сообщаем о новых
   const doneKey = progress.done.join(',')
   useEffect(() => {
     let alive = true

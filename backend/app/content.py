@@ -23,7 +23,7 @@ def _read(path: Path):
 
 @lru_cache
 def avatar() -> dict:
-    """Каталог аватара: категории и предметы, условия открытия (plan_extra.md, 1.8)."""
+    """Каталог аватара: категории и предметы, условия открытия (внутренний план команды, 1.8)."""
     return _read(settings.content_dir / "avatar.json")
 
 

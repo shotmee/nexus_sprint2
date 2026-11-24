@@ -172,7 +172,7 @@ export interface Lesson {
   quiz: { question: string; options: string[]; answer: number } | null
 }
 
-// Аватар (plan_extra.md, 1.8): каталог из content/avatar.json, выбор — коды предметов
+// Аватар (внутренний план команды, 1.8): каталог из content/avatar.json, выбор — коды предметов
 export interface AvatarItem {
   id: string
   title: string

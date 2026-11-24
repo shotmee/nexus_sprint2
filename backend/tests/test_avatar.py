@@ -1,4 +1,4 @@
-"""Аватар героя (plan_extra.md, 1.8; C66): только коды предметов у своего героя, закрытое не надеть."""
+"""Аватар героя (внутренний план команды, 1.8; C66): только коды предметов у своего героя, закрытое не надеть."""
 import json
 
 from app import content
@@ -25,7 +25,7 @@ def test_default_avatar_is_first_item_of_each_category():
 
 
 def test_skin_and_hair_are_never_locked():
-    # внешность — не награда (plan_extra.md, 1.8)
+    # внешность — не награда (внутренний план команды, 1.8)
     for cat in content.avatar()["categories"]:
         if cat["id"] in ("skin", "hair"):
             assert all(not i.get("unlock") for i in cat["items"]), cat["id"]
