@@ -27,6 +27,7 @@ import type {
   Transaction,
   TransferResponse,
 } from './types'
+import type { AvatarState } from '@/engine/avatar'
 import type { Lesson } from '@/engine/types'
 
 // Веб-версия (PWA для iPhone) раздаётся со стенда по адресу /app/: API — на том же адресе, cookie хранит браузер
@@ -70,7 +71,7 @@ const sessions = new Map<string, Promise<void>>()
 let currentPersona: string | null = null
 
 interface RequestInit {
-  method?: 'GET' | 'POST' | 'DELETE'
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE'
   body?: unknown
 }
 
@@ -137,6 +138,7 @@ async function request<T>(path: string, init: RequestInit = {}, retried = false)
 
 const get = <T>(path: string) => request<T>(path)
 const post = <T>(path: string, body?: unknown) => request<T>(path, { method: 'POST', body: body ?? {} })
+const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body: body as BodyInit })
 
 function forgetLogin() {
   sessions.clear()
@@ -237,6 +239,9 @@ export const api = {
   getProgress: (id: string) => get<ServerProgress>(`/api/progress/${id}`),
   progress: (id: string, body: { lesson_id?: string; quest_id?: string; action?: string }) =>
     post<ServerProgress>('/api/progress', { persona_id: id, ...body }),
+
+  avatar: (id: string) => get<AvatarState>(`/api/avatar/${id}`),
+  saveAvatar: (id: string, selected: Record<string, string>) => put<AvatarState>('/api/avatar', { persona_id: id, selected }),
 
   goals: (id: string) => get<Goal[]>(`/api/goals/${id}`),
   createGoal: (id: string, title: string, target: number) => post<Goal>('/api/goals', { persona_id: id, title, target }),

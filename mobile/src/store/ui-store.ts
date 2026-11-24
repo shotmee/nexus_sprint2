@@ -1,6 +1,7 @@
 // Временное состояние интерфейса: уведомления, тосты, сообщения Снежи, данные для открытых окон.
 import { create } from 'zustand'
 
+import type { AvatarState } from '@/engine/avatar'
 import type { TransferResult } from '@/engine/types'
 
 export interface PushData {
@@ -41,6 +42,9 @@ interface UiState {
   dockHeight: number
   path: string
   bitAsk: { id: number; text: string } | null
+  /** Последнее известное состояние аватара героя (стенд или без сети) — для шапки и профиля */
+  avatars: Record<string, AvatarState>
+  setAvatar: (personaId: string, state: AvatarState) => void
   showPush: (p: Omit<PushData, 'id'>) => void
   hidePush: () => void
   notify: (text: string) => void
@@ -67,6 +71,8 @@ export const useUi = create<UiState>()((set) => ({
   routeBusy: false,
   dockHeight: 0,
   path: '/',
+  avatars: {},
+  setAvatar: (personaId, state) => set((s) => ({ avatars: { ...s.avatars, [personaId]: state } })),
   bitAsk: null,
   showPush: (p) => set({ push: { ...p, id: Date.now() + Math.random() } }),
   hidePush: () => set({ push: null }),

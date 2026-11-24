@@ -1,5 +1,6 @@
 import clouds from '../assets/cards/clouds.webp'
 import friends from '../assets/cards/friends.webp'
+import neon from '../assets/cards/neon.webp'
 import pixel from '../assets/cards/pixel.webp'
 import Modal from './Modal'
 
@@ -17,6 +18,7 @@ export const CARD_DESIGNS: CardDesign[] = [
   { id: 'clouds', title: 'Облака', image: clouds, hero: 'linear-gradient(170deg, #1b25b5 0%, #3446ff 50%, #6a9cff 100%)' },
   { id: 'friends', title: 'Барсы', image: friends, hero: 'linear-gradient(170deg, #11177f 0%, #1b25b5 45%, #2b3cff 100%)' },
   { id: 'pixel', title: 'Пиксели', image: pixel, hero: 'linear-gradient(170deg, #0d0f17 0%, #1d2030 55%, #1b25b5 125%)' },
+  { id: 'neon', title: 'Неон', image: neon, hero: 'linear-gradient(170deg, #2a0a78 0%, #6a1fd0 55%, #c13cf0 115%)' },
 ]
 
 export const findCardDesign = (id: string | null): CardDesign | null => CARD_DESIGNS.find((d) => d.id === id) ?? null
@@ -43,7 +45,7 @@ export function saveCardDesign(personaId: string, design: string | null) {
 }
 
 export function CardDesignModal({ base, current, onPick, onClose }: { base: string; current: string | null; onPick: (design: string | null) => void; onClose: () => void }) {
-  const tile = 'block aspect-[1.586] w-full rounded-2xl object-cover transition group-hover:-translate-y-0.5'
+  const tile = 'block aspect-[1.586] w-full rounded-2xl object-cover outline outline-1 -outline-offset-1 outline-black/10 transition-[translate] duration-150 ease-out group-hover:-translate-y-0.5'
   const ring = (on: boolean) => (on ? 'ring-4 ring-brand ring-offset-2 ring-offset-surface' : '')
   return (
     <Modal title="Дизайн карты" onClose={onClose} width="max-w-[640px]">

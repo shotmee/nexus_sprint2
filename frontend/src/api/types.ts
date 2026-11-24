@@ -176,7 +176,9 @@ export interface Lesson {
 export interface AvatarItem {
   id: string
   title: string
-  unlock?: string[] // lesson:<id>, action:<id> или xp:<N> — все условия
+  unlock?: string[] // lesson:<id>, quest:<id>, action:<id> или xp:<N> — все условия
+  gender?: 'female' | 'male' // причёски и одежда — свои у каждого пола
+  swatch?: string // цвет образца: кожа, глаза, волосы
 }
 export interface AvatarCategory {
   id: string

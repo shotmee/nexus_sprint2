@@ -119,7 +119,9 @@ export default function Cabinet() {
         if (!alive) return
         const seen = avatarSeen.current
         if (seen && seen.personaId === personaId) {
-          const fresh = a.categories.flatMap((c) => c.items).filter((i) => a.unlocked.includes(i.id) && !seen.unlocked.includes(i.id))
+          const gender = a.selected.gender
+          const fresh = a.categories.flatMap((c) => c.items)
+            .filter((i) => a.unlocked.includes(i.id) && !seen.unlocked.includes(i.id) && (!i.gender || i.gender === gender))
           if (fresh.length) {
             const text = `Снежа: для аватара открыто — ${fresh.map((i) => `«${i.title}»`).join(', ')}`
             setToast(text)
@@ -570,7 +572,7 @@ export default function Cabinet() {
               )}
               <button onClick={() => setModal({ kind: 'profile' })} className={`flex items-center gap-2.5 rounded-full py-1 pl-1 pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`} title="Профиль">
                 {isCustomAvatar(avatar) ? (
-                  <Avatar selected={avatar.selected} uid="header" className="size-9 rounded-full" />
+                  <Avatar selected={avatar.selected} className="size-9 rounded-full" />
                 ) : (
                   <PersonaAvatar id={persona.id} name={persona.name} className="size-9 rounded-full" />
                 )}
@@ -648,7 +650,7 @@ export default function Cabinet() {
               <img
                 src={design.image}
                 alt={`Карта «Старт», дизайн «${design.title}»`}
-                className="mt-4 hidden w-[300px] shrink-0 -rotate-3 rounded-[18px] lg:block"
+                className="mt-4 hidden w-[300px] shrink-0 -rotate-3 rounded-[18px] outline outline-1 -outline-offset-1 outline-black/10 lg:block"
                 style={{ boxShadow: '0 18px 40px rgb(0 0 0 / 0.35)' }}
               />
             )}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api/client'
+import snezha from '../assets/mascot/snezha.webp'
 import Icon from './Icon'
 
 export interface Nudge {
@@ -16,24 +17,13 @@ interface Message {
 
 const START_SUGGESTIONS = ['Что такое дроп?', 'Как устроен алгоритм?', 'Мне пришли чужие деньги', 'Что сейчас видит банк?']
 
-// Маскот ассистента: скруглённый квадрат с «глазами», без эмодзи.
+// Снежа — маскот помощницы: голова снежного барса в шарфе (mascot/icon_snezha). Тревога — красное кольцо вокруг.
 export function Mascot({ size = 44, mood = 'calm' }: { size?: number; mood?: 'calm' | 'alert' }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
-      <defs>
-        <linearGradient id={`m-${mood}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor={mood === 'alert' ? '#ff6b5a' : '#5b3df5'} />
-          <stop offset="1" stopColor={mood === 'alert' ? '#ff5fa2' : '#3cc3f0'} />
-        </linearGradient>
-      </defs>
-      <rect x="2" y="4" width="44" height="40" rx="16" fill={`url(#m-${mood})`} />
-      <rect x="21" y="0" width="6" height="7" rx="3" fill="#c8f135" />
-      <ellipse cx="17" cy="22" rx="4" ry="5" fill="white" />
-      <ellipse cx="31" cy="22" rx="4" ry="5" fill="white" />
-      <circle cx="18" cy="23" r="2" fill="#16171d" />
-      <circle cx="32" cy="23" r="2" fill="#16171d" />
-      <path d={mood === 'alert' ? 'M18 34h12' : 'M18 32c3 3 9 3 12 0'} stroke="white" strokeWidth="2.5" strokeLinecap="round" fill="none" />
-    </svg>
+    <span className="relative inline-block shrink-0" style={{ width: size, height: size }} aria-hidden>
+      <img src={snezha} alt="" draggable={false} className="size-full rounded-full object-cover" />
+      <span className={`pointer-events-none absolute inset-0 rounded-full ring-2 ring-inset ${mood === 'alert' ? 'ring-risk-high' : 'ring-line'}`} />
+    </span>
   )
 }
 

@@ -7,7 +7,7 @@ import { Alert, Image, Platform, StyleSheet, Switch, View } from 'react-native'
 import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
 import { ART_FILL, CARD_DESIGNS, findCardDesign } from '@/components/card-designs'
-import { PersonaAvatar } from '@/components/persona-avatar'
+import { HeroAvatar } from '@/components/hero-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { STORY_BG, StoryArt } from '@/components/story-art'
 import { ThemeButton } from '@/components/theme-button'
@@ -68,7 +68,9 @@ export default function Profile() {
   return (
     <SheetScreen title="Профиль">
       <View style={styles.who}>
-        <PersonaAvatar id={p.id} size={72} frame="squircle" />
+        <PressableScale onPress={() => router.push('/avatar')} accessibilityLabel="Мой аватар">
+          <HeroAvatar id={p.id} size={72} frame="squircle" />
+        </PressableScale>
         <View style={{ flex: 1 }}>
           <T variant="h2">
             {p.name}, {p.age}
@@ -76,6 +78,11 @@ export default function Profile() {
           <T variant="small" muted>
             {p.description}
           </T>
+          <PressableScale onPress={() => router.push('/avatar')} style={{ marginTop: 6, alignSelf: 'flex-start' }}>
+            <T variant="small" color={c.brand} style={{ fontFamily: fonts.semibold }}>
+              Мой аватар ›
+            </T>
+          </PressableScale>
         </View>
       </View>
 

@@ -12,6 +12,7 @@ export const CARD_DESIGNS: CardDesign[] = [
   { id: 'clouds', title: 'Облака', image: require('../../assets/images/cards/clouds.jpg') },
   { id: 'friends', title: 'Барсы', image: require('../../assets/images/cards/friends.jpg') },
   { id: 'pixel', title: 'Пиксели', image: require('../../assets/images/cards/pixel.jpg') },
+  { id: 'neon', title: 'Неон', image: require('../../assets/images/cards/neon.jpg') },
 ]
 
 export const findCardDesign = (id: string | null | undefined): CardDesign | null => CARD_DESIGNS.find((d) => d.id === id) ?? null

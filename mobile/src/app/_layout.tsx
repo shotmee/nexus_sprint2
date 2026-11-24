@@ -115,6 +115,7 @@ export default function RootLayout() {
             <Stack.Screen name="sos" options={sheet} />
             <Stack.Screen name="goals" options={sheet} />
             <Stack.Screen name="profile" options={sheet} />
+            <Stack.Screen name="avatar" options={sheet} />
             <Stack.Screen name="history" options={sheet} />
             <Stack.Screen name="bank" options={sheet} />
             <Stack.Screen name="assistant" options={sheet} />

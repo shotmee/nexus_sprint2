@@ -6,13 +6,14 @@
 import { fetchAccount } from '@/api/account'
 import { api, ApiError } from '@/api/client'
 import { reply } from '@/engine/assistant'
+import { avatarState, saveAvatarLocal, type AvatarSelection, type AvatarState } from '@/engine/avatar'
 import { suspiciousIncoming } from '@/engine/bank'
 import { QUEST } from '@/engine/content'
 import { liveRisk as localLiveRisk } from '@/engine/risk'
 import * as svc from '@/engine/services'
 import type { Account, AssistantReply, Goal, Lesson, LiveRisk, OperationResult, TransferResult } from '@/engine/types'
 import { getAccount, useApp } from '@/store/app-store'
-import type { BitMessage } from '@/store/ui-store'
+import { useUi, type BitMessage } from '@/store/ui-store'
 
 const isStand = () => useApp.getState().mode === 'stand'
 
@@ -154,6 +155,23 @@ export async function awardQuest(): Promise<number> {
 export async function awardAction(action: string): Promise<number> {
   if (!isStand()) return local((acc) => svc.awardAction(acc, action))
   return (await remote((id) => api.progress(id, { action }))).gained
+}
+
+// ---------- Аватар ----------
+/** Аватар героя: без сети — из копии счёта на телефоне, на стенде — GET /api/avatar (сервер решает, что открыто). */
+export async function getAvatar(): Promise<AvatarState> {
+  const id = personaId()
+  const state = isStand() ? await api.avatar(id) : avatarState(getAccount() ?? { xp: 0, done: [] })
+  useUi.getState().setAvatar(id, state)
+  return state
+}
+
+/** Сохранить выбор: без сети — те же проверки на телефоне, на стенде — PUT /api/avatar (сервер проверяет ещё раз). */
+export async function saveAvatar(selected: AvatarSelection): Promise<AvatarState> {
+  const id = personaId()
+  const state = isStand() ? await api.saveAvatar(id, selected) : local((acc) => saveAvatarLocal(acc, selected))
+  useUi.getState().setAvatar(id, state)
+  return state
 }
 
 // ---------- Копилка ----------

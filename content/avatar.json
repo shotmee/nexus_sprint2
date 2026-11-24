@@ -1,76 +1,79 @@
 {
-  "_note": "Каталог аватара (внутренний план команды, 1.8). Демо-версия к 28.11: по 2 варианта в категории, простая плоская отрисовка в frontend/src/components/Avatar.tsx; объёмную (3D) версию рисует команда к финалу. unlock — все условия должны выполниться: ключ из progress.done (lesson:<id>, action:<id>) или xp:<N>. Без unlock предмет доступен сразу. Оттенок кожи и причёски не закрываем: внешность — не награда. Первый предмет категории — по умолчанию.",
+  "_note": "Каталог аватара. Картинки — рендеры команды, нарезанные на слои docs/brand/avatar/build_avatar.py: тело (пол + кожа), глаза, одежда, причёска в выбранном цвете. Коды предметов задают слой: gender female|male, skin_s1…s5, eyes_<цвет>, hair_<f|m><номер>, hc_<цвет>, outfit_<f|m><номер> (frontend/src/components/Avatar.tsx, mobile/src/components/avatar-view.tsx). Пол, кожа и глаза открыты сразу: внешность — не награда (решение 24.11). Причёски и одежда — свои у каждого пола (gender); сразу открыта одна, остальные открываются за уроки, квест, «Безопасный выход» и уровни. unlock — все условия должны выполниться: ключ из progress.done (lesson:<id>, quest:<id>, action:<id>) или xp:<N> (уровень = 1 + XP / 100). По умолчанию — первый открытый предмет категории для выбранного пола. Категория gender идёт первой: от неё зависят причёска и одежда.",
   "categories": [
     {
-      "id": "skin",
-      "title": "Оттенок кожи",
+      "id": "gender",
+      "title": "Пол",
       "items": [
-        {"id": "skin_light", "title": "Светлый"},
-        {"id": "skin_dark", "title": "Тёмный"}
+        {"id": "female", "title": "Девушка"},
+        {"id": "male", "title": "Парень"}
+      ]
+    },
+    {
+      "id": "skin",
+      "title": "Цвет кожи",
+      "items": [
+        {"id": "skin_s2", "title": "Светлая", "swatch": "#e2cbc0"},
+        {"id": "skin_s1", "title": "Очень светлая", "swatch": "#e8dcda"},
+        {"id": "skin_s3", "title": "Смуглая", "swatch": "#d7b194"},
+        {"id": "skin_s4", "title": "Тёмная", "swatch": "#875245"},
+        {"id": "skin_s5", "title": "Оливковая", "swatch": "#a59159"}
+      ]
+    },
+    {
+      "id": "eyes",
+      "title": "Цвет глаз",
+      "items": [
+        {"id": "eyes_brown", "title": "Карие", "swatch": "#4a2c1e"},
+        {"id": "eyes_amber", "title": "Янтарные", "swatch": "#c27a1d"},
+        {"id": "eyes_green", "title": "Зелёные", "swatch": "#1f8a5c"},
+        {"id": "eyes_blue", "title": "Голубые", "swatch": "#2a8fd6"},
+        {"id": "eyes_gray", "title": "Серые", "swatch": "#8a949e"},
+        {"id": "eyes_violet", "title": "Фиолетовые", "swatch": "#7b4fd6"}
       ]
     },
     {
       "id": "hair",
       "title": "Причёска",
       "items": [
-        {"id": "hair_short", "title": "Короткая"},
-        {"id": "hair_long", "title": "Длинные волосы"}
+        {"id": "hair_f2", "title": "Каре с чёлкой", "gender": "female"},
+        {"id": "hair_f1", "title": "Два пучка", "gender": "female", "unlock": ["lesson:spot_fraud"]},
+        {"id": "hair_f3", "title": "Рваная стрижка", "gender": "female", "unlock": ["xp:100"]},
+        {"id": "hair_f4", "title": "Длинные волны", "gender": "female", "unlock": ["quest:drop_job"]},
+        {"id": "hair_m1", "title": "Взъерошенные", "gender": "male"},
+        {"id": "hair_m3", "title": "Кудри", "gender": "male", "unlock": ["lesson:spot_fraud"]},
+        {"id": "hair_m2", "title": "Удлинённые", "gender": "male", "unlock": ["xp:100"]},
+        {"id": "hair_m4", "title": "Короткий ёжик", "gender": "male", "unlock": ["quest:drop_job"]}
       ]
     },
     {
       "id": "hair_color",
       "title": "Цвет волос",
       "items": [
-        {"id": "hair_chestnut", "title": "Каштановый"},
-        {"id": "hair_blue", "title": "Синий «Старт»", "unlock": ["lesson:compound_interest"]}
-      ]
-    },
-    {
-      "id": "eye_color",
-      "title": "Цвет глаз",
-      "items": [
-        {"id": "eyes_brown", "title": "Карие"},
-        {"id": "eyes_ice", "title": "Ледяные, как у Снежи", "unlock": ["lesson:invest_basics"]}
-      ]
-    },
-    {
-      "id": "eye_shape",
-      "title": "Форма глаз",
-      "items": [
-        {"id": "eyes_round", "title": "Круглые"},
-        {"id": "eyes_star", "title": "С бликом-звёздочкой", "unlock": ["lesson:spot_fraud"]}
+        {"id": "hc_natural", "title": "Как есть"},
+        {"id": "hc_black", "title": "Чёрный", "swatch": "#26262e", "unlock": ["lesson:dont_share_card"]},
+        {"id": "hc_brown", "title": "Каштановый", "swatch": "#50301c", "unlock": ["lesson:dont_share_card"]},
+        {"id": "hc_red", "title": "Рыжий", "swatch": "#b2481c", "unlock": ["lesson:subscriptions"]},
+        {"id": "hc_blonde", "title": "Блонд", "swatch": "#d6b06a", "unlock": ["lesson:subscriptions"]},
+        {"id": "hc_blue", "title": "Синий «Старт»", "swatch": "#2b3cff", "unlock": ["lesson:compound_interest"]},
+        {"id": "hc_pink", "title": "Розовый", "swatch": "#e25692", "unlock": ["lesson:inflation"]},
+        {"id": "hc_teal", "title": "Бирюзовый", "swatch": "#12a8a0", "unlock": ["lesson:invest_basics"]},
+        {"id": "hc_purple", "title": "Фиолетовый", "swatch": "#7c3ef0", "unlock": ["xp:300"]},
+        {"id": "hc_silver", "title": "Серебро, как у Снежи", "swatch": "#c4cad8", "unlock": ["xp:400"]}
       ]
     },
     {
       "id": "outfit",
       "title": "Одежда",
       "items": [
-        {"id": "outfit_hoodie", "title": "Худи"},
-        {"id": "outfit_leopard", "title": "Свитер с барсом", "unlock": ["lesson:goal_piggybank"]}
-      ]
-    },
-    {
-      "id": "accessory",
-      "title": "Аксессуар",
-      "items": [
-        {"id": "accessory_none", "title": "Без аксессуара"},
-        {"id": "accessory_badge", "title": "Значок «Защитник»", "unlock": ["lesson:invest_scam", "lesson:safe_exit"]}
-      ]
-    },
-    {
-      "id": "makeup",
-      "title": "Макияж",
-      "items": [
-        {"id": "makeup_none", "title": "Без макияжа"},
-        {"id": "makeup_freckles", "title": "Веснушки", "unlock": ["lesson:inflation"]}
-      ]
-    },
-    {
-      "id": "background",
-      "title": "Фон",
-      "items": [
-        {"id": "bg_blue", "title": "Синий «Старт»"},
-        {"id": "bg_mountains", "title": "Снежные горы — дом Снежи", "unlock": ["xp:150"]}
+        {"id": "outfit_f3", "title": "Чёрное худи", "gender": "female"},
+        {"id": "outfit_f4", "title": "Бомбер и джинсы", "gender": "female", "unlock": ["lesson:budget_503020"]},
+        {"id": "outfit_f1", "title": "Жилет и карго", "gender": "female", "unlock": ["action:safe_exit"]},
+        {"id": "outfit_f2", "title": "Свитер и юбка", "gender": "female", "unlock": ["xp:200"]},
+        {"id": "outfit_m1", "title": "Серое худи", "gender": "male"},
+        {"id": "outfit_m2", "title": "Джинсовка", "gender": "male", "unlock": ["lesson:budget_503020"]},
+        {"id": "outfit_m4", "title": "Спортивная куртка", "gender": "male", "unlock": ["action:safe_exit"]},
+        {"id": "outfit_m3", "title": "Вязаный свитер", "gender": "male", "unlock": ["xp:200"]}
       ]
     }
   ]

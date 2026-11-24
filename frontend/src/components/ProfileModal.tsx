@@ -38,7 +38,7 @@ export default function ProfileModal({ persona, progress, stories, avatar, onEdi
         {avatar ? (
           <button onClick={onEditAvatar} className="shrink-0 transition hover:-translate-y-0.5" title="Настроить аватар">
             {isCustomAvatar(avatar) ? (
-              <Avatar selected={avatar.selected} uid="profile" className="size-16 rounded-3xl" />
+              <Avatar selected={avatar.selected} className="size-16 rounded-3xl" />
             ) : (
               <PersonaAvatar id={persona.id} name={persona.name} className="size-16 rounded-3xl text-3xl" />
             )}

@@ -10,10 +10,23 @@ import { AVATAR_GRADIENT } from '../lib'
 
 const PORTRAIT: Record<string, string> = { artem, dima, katya, sonya, lev }
 
-/** Аватар из конструктора настроен: хоть в одной категории выбран не первый предмет каталога. Пока не настроен —
- *  в шапке и профиле портрет героя. */
-export const isCustomAvatar = (a: AvatarState | null): a is AvatarState =>
-  !!a && a.categories.some((c) => c.items.length > 0 && a.selected[c.id] !== c.items[0].id)
+/** Выбор по умолчанию: первый открытый без условий предмет категории, подходящий полу (пол по умолчанию — первый). */
+export function defaultAvatar(a: AvatarState, gender?: string): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const c of a.categories) {
+    const g = c.id === 'gender' ? undefined : (gender ?? out.gender)
+    const item = c.items.find((i) => !i.unlock?.length && (!i.gender || i.gender === g)) ?? c.items[0]
+    if (item) out[c.id] = c.id === 'gender' && gender ? gender : item.id
+  }
+  return out
+}
+
+/** Аватар из конструктора настроен: выбор отличается от умолчания. Пока не настроен — в шапке и профиле портрет героя. */
+export const isCustomAvatar = (a: AvatarState | null): a is AvatarState => {
+  if (!a) return false
+  const def = defaultAvatar(a)
+  return a.categories.some((c) => a.selected[c.id] !== def[c.id])
+}
 
 export default function PersonaAvatar({ id, name, className = '' }: { id: string; name: string; className?: string }) {
   const src = PORTRAIT[id]

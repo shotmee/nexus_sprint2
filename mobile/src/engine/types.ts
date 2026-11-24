@@ -62,6 +62,7 @@ export interface Account {
   outgoingPausedUntil: string | null
   xp: number
   done: string[] // пройденные истории и действия, за которые уже дали XP
+  avatar?: Record<string, string> // аватар без сети: категория → код предмета (engine/avatar)
   lastIntercept: Risk | null // последний перехваченный перевод — для «Что видит банк»
   goals: Goal[]
   evidence: Record<string, number> // пакет скриншотов → сколько штук
