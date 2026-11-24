@@ -8,6 +8,8 @@ import goalPiggybank from '../content/lessons/goal_piggybank.json'
 import inflation from '../content/lessons/inflation.json'
 import investBasics from '../content/lessons/invest_basics.json'
 import investScam from '../content/lessons/invest_scam.json'
+import cryptoMyth from '../content/lessons/crypto_myth.json'
+import cryptoP2p from '../content/lessons/crypto_p2p.json'
 import investTax from '../content/lessons/invest_tax.json'
 import riskReturn from '../content/lessons/risk_return.json'
 import dontShareCard from '../content/lessons/dont_share_card.json'
@@ -76,7 +78,7 @@ export const SCENARIOS: Record<string, Scenario> = {
 const lessonList = [
   budget, dontShareCard, ndfl, pushkinScam, safeExit, spotFraud, subscriptions,
   // Курс «Путь финансиста»
-  goalPiggybank, depositSavings, compoundInterest, inflation, investBasics, riskReturn, investScam, investTax, brokerAccount,
+  goalPiggybank, depositSavings, compoundInterest, inflation, investBasics, riskReturn, investScam, investTax, brokerAccount, cryptoMyth, cryptoP2p,
 ] as unknown as Lesson[]
 export const LESSONS: Lesson[] = [...lessonList].sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
 export const lessonById = (id: string) => LESSONS.find((l) => l.id === id) ?? null
