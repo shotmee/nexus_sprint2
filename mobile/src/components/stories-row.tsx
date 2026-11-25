@@ -31,7 +31,7 @@ function Tile({ id, title, seen, badge, onPress, index }: { id: string; title: s
             <View style={styles.art}>
               <StoryArt id={id} size={SIZE - 6} />
             </View>
-            <LinearGradient colors={['rgba(235,239,255,0)', STORY_BG]} locations={[0, 0.45]} style={styles.fade} />
+            <LinearGradient colors={['rgba(229,230,252,0)', STORY_BG]} locations={[0, 0.45]} style={styles.fade} />
             <T style={styles.title} numberOfLines={2}>
               {title}
             </T>

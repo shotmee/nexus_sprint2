@@ -82,7 +82,7 @@ export default function Grow() {
                 <View style={styles.storyArt}>
                   <StoryArt id={l.id} size={130} />
                 </View>
-                <LinearGradient colors={['rgba(235,239,255,0)', STORY_BG]} locations={[0, 0.55]} style={styles.storyFade} />
+                <LinearGradient colors={['rgba(229,230,252,0)', STORY_BG]} locations={[0, 0.55]} style={styles.storyFade} />
                 <View style={styles.storyText}>
                   <T variant="title" color={STORY_INK} numberOfLines={2}>
                     {l.short}

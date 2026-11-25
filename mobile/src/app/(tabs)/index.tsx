@@ -17,6 +17,7 @@ import { Card, IconTile, Progress } from '@/components/ui/kit'
 import { useDockInset } from '@/components/scenario-dock'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
+import { heroCards } from '@/engine/cards'
 import { SCENARIOS } from '@/engine/content'
 import { greeting, rub } from '@/engine/format'
 import { useAccount } from '@/store/app-store'
@@ -105,6 +106,14 @@ export default function Home() {
 
       <Enter delay={stagger(1)} style={[styles.pad, { marginTop: 18 }]}>
         <BalanceCard persona={p} suspicious={suspicious} frozen={frozen} onPress={() => router.push('/history')} />
+        {heroCards(p).some((card) => card.kind === 'start') ? (
+          <PressableScale onPress={() => router.push('/card-design')} style={styles.designBtn} accessibilityRole="button">
+            <Icon name="star" size={16} color={c.brand} />
+            <T variant="small" style={{ color: c.brand, fontFamily: fonts.semibold }}>
+              Дизайн карты
+            </T>
+          </PressableScale>
+        ) : null}
       </Enter>
 
       {/* Быстрые действия — круглые кнопки, как в банковских приложениях */}
@@ -218,6 +227,7 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
+  designBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-end', marginTop: 10, paddingVertical: 6, paddingHorizontal: 4 },
   pad: { paddingHorizontal: 20 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },

@@ -232,8 +232,8 @@ body {
 .comic-btn { background: var(--color-brand); color: #fff; border-radius: 2cqw; text-align: center; padding: 1.8cqw; font: 700 2.8cqw/1.2 var(--font-sans); }
 .comic-btn-ghost { background: #eeeaff; color: #16171d; }
 .comic-cta {
-  background: #c8f135; color: #16171d; border: 0.6cqw solid #16171d; border-radius: 3cqw; padding: 3cqw;
-  font: 800 4.2cqw/1.1 var(--font-display); box-shadow: 1cqw 1cqw 0 #16171d; cursor: pointer; transition: transform 0.15s;
+  background: #16171d; color: #fff; border: 0.6cqw solid #16171d; border-radius: 3cqw; padding: 3cqw;
+  font: 800 4.2cqw/1.1 var(--font-display); box-shadow: 1cqw 1cqw 0 #b9bdd9; cursor: pointer; transition: transform 0.15s;
 }
 .comic-cta:hover { transform: translate(-0.4cqw, -0.4cqw); }
 .comic-cover { background: radial-gradient(circle at 70% 78%, #2ec5ff 0%, #2b3cff 46%, #0f1650 100%); }

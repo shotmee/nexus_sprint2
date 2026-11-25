@@ -1,0 +1,20 @@
+/* Заставка загрузки (index.html), пока не загрузился код сайта: стили подключены в <head> отдельным файлом —
+   встроенные стили запрещает CSP, а основной CSS сайта в режиме разработки приходит только вместе с кодом.
+   Те же правила — .boot в src/index.css (там они нужны SnezhaLoader). */
+html, body { margin: 0; background: #f3f4f7; }
+:root[data-theme='dark'], :root[data-theme='dark'] body { background: #0e0f14; }
+.boot {
+  position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; justify-items: center; gap: 16px;
+  background: #f3f4f7; color: #6b6f7d; font: 600 15px/1.3 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; text-align: center;
+}
+:root[data-theme='dark'] .boot { background: #0e0f14; color: #a0a4b4; }
+.boot-snezha { display: block; height: clamp(190px, 38vh, 320px); width: auto; }
+.boot picture img { display: block; height: 100%; width: auto; max-width: none; -webkit-mask-image: linear-gradient(#000 72%, transparent 99%); mask-image: linear-gradient(#000 72%, transparent 99%); }
+.boot-bar { display: block; width: min(260px, 64vw); height: 8px; overflow: hidden; border-radius: 99px; background: #e7e8ee; }
+:root[data-theme='dark'] .boot-bar { background: #2c2e3a; }
+.boot-bar > span {
+  display: block; width: 92%; height: 100%; border-radius: inherit; transform-origin: left;
+  background: linear-gradient(90deg, #2b3cff, #2ec5ff); animation: boot-fill 2.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes boot-fill { from { transform: scaleX(0.05); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .boot-bar > span { animation: none; } }

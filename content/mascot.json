@@ -7,7 +7,7 @@
   },
   "bust_cut": 0.46,
   "_hq_note": "hq_web — файлы сайта, кадры которых увеличены нейросетью (Real-ESRGAN x4plus) для крупного показа: бюджет до 2 МБ, в приложении остаются обычные. build_mascot.py их перезаписывает — после пересборки увеличить заново.",
-  "hq_web": ["hello_bust", "think_bust"],
+  "hq_web": ["hello_bust", "think_bust", "wink_bust", "joy_bust"],
   "emotions": {
     "hello": {
       "title": "Привет",

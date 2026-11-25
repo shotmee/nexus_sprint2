@@ -1,6 +1,7 @@
-// Иллюстрации историй: плоские сцены в мягкой палитре сайта (frontend/src/components/StoryArt.tsx) на react-native-svg.
-// Фон сцены светлый и одинаковый у всех историй; текст поверх — тёмно-синий (STORY_INK).
+// Иллюстрации историй: рисованные 2D-картинки со Снежей (assets/images/stories, те же, что на сайте — frontend/src/assets/stories).
+// Векторные сцены ниже — запасной вариант для истории без картинки. Фон светлый и одинаковый у всех историй; текст — STORY_INK.
 import type { ReactNode } from 'react'
+import { Image, type ImageSourcePropType } from 'react-native'
 import Svg, { Circle, Ellipse, G, Path, Rect, Text as SvgText } from 'react-native-svg'
 
 type Pal = {
@@ -13,13 +14,36 @@ const P: Pal = {
   mint: '#52c793', butter: '#ffc95c', butterDark: '#e3a336', ink: '#232a66', skin: '#f7c6a2', white: '#ffffff',
 }
 
-export const STORY_BG = '#ebefff'
+export const STORY_BG = '#e5e6fc'
 export const STORY_INK = P.ink
 
 /** Совместимость со старым API: фон у всех историй один, светлый */
 export const storyTheme = (_id?: string) => ({ from: STORY_BG, to: STORY_BG, glow: P.a2 })
 
+const ART: Record<string, ImageSourcePropType> = {
+  broker_account: require('../../assets/images/stories/broker_account.webp'),
+  budget_503020: require('../../assets/images/stories/budget_503020.webp'),
+  compound_interest: require('../../assets/images/stories/compound_interest.webp'),
+  crypto_myth: require('../../assets/images/stories/crypto_myth.webp'),
+  crypto_p2p: require('../../assets/images/stories/crypto_p2p.webp'),
+  deposit_savings: require('../../assets/images/stories/deposit_savings.webp'),
+  dont_share_card: require('../../assets/images/stories/dont_share_card.webp'),
+  goal_piggybank: require('../../assets/images/stories/goal_piggybank.webp'),
+  inflation: require('../../assets/images/stories/inflation.webp'),
+  invest_basics: require('../../assets/images/stories/invest_basics.webp'),
+  invest_scam: require('../../assets/images/stories/invest_scam.webp'),
+  invest_tax: require('../../assets/images/stories/invest_tax.webp'),
+  ndfl: require('../../assets/images/stories/ndfl.webp'),
+  pushkin_scam: require('../../assets/images/stories/pushkin_scam.webp'),
+  quest: require('../../assets/images/stories/quest.webp'),
+  risk_return: require('../../assets/images/stories/risk_return.webp'),
+  safe_exit: require('../../assets/images/stories/safe_exit.webp'),
+  spot_fraud: require('../../assets/images/stories/spot_fraud.webp'),
+  subscriptions: require('../../assets/images/stories/subscriptions.webp'),
+}
+
 export function StoryArt({ id, size = 200 }: { id: string; uid?: string; size?: number }) {
+  if (ART[id]) return <Image source={ART[id]} style={{ width: size, height: size }} resizeMode="contain" accessibilityIgnoresInvertColors />
   const scene = SCENE[id] ?? SCENE.dont_share_card
   return (
     <Svg width={size} height={size} viewBox="0 0 200 200">
