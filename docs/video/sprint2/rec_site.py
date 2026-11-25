@@ -7,7 +7,7 @@ BASE = "https://nexus-start.ru"
 W, H, DPR = 1600, 900, 1.2
 
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(channel="msedge")
     ctx = b.new_context(storage_state=f"{S}/state.json", viewport={"width": W, "height": H}, device_scale_factor=DPR)
     pg = ctx.new_page()
     # готовим героя заранее: сессия и сброс счёта
@@ -21,21 +21,30 @@ with sync_playwright() as p:
     rec.mark("landing")
     pg.wait_for_timeout(3500)
     rec.mark("comic_start")
-    pg.evaluate("""async () => {
-      const deck = document.getElementById('deck')
-      const ids = deck.dataset.slides.split(',')
-      const last = ids.filter((x) => x.startsWith('comic-')).length
-      const total = deck.offsetHeight - innerHeight
-      const end = deck.offsetTop + (total * last) / (ids.length - 1)
-      const start = scrollY, ms = last * 2600, t0 = performance.now()
-      await new Promise((done) => { const step = (t) => { const k = Math.min(1, (t - t0) / ms)
-        scrollTo(0, start + (end - start) * (k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2)); k < 1 ? requestAnimationFrame(step) : done() }; requestAnimationFrame(step) })
-    }""")
+    for i in range(6):
+        pg.mouse.wheel(0, 900); pg.wait_for_timeout(2600); rec.mark("page", n=i + 1)
     rec.mark("comic_end"); pg.wait_for_timeout(1500)
 
     pg.goto(f"{BASE}/u/artem"); pg.wait_for_timeout(2500)
     rec.mark("cabinet")
-    pg.wait_for_timeout(2000)
+    pg.wait_for_timeout(2500)
+    if pg.get_by_role("button", name="Показать", exact=True).count():
+        rec.mark("tour_prompt", sel="text=Привет! Я Снежа"); pg.wait_for_timeout(1500)
+        pg.get_by_role("button", name="Показать", exact=True).click(); rec.mark("tour")
+        for i in range(12):
+            pg.wait_for_timeout(700)
+            box = {}
+            for k, sel in (('pop', '[aria-label="Как устроен кабинет"] .animate-fade'), ('hl', '[aria-label="Как устроен кабинет"] > div.pointer-events-none')):
+                try: box[k] = pg.locator(sel).first.bounding_box()
+                except Exception: pass
+            rec.mark('tour_box', **box)
+            pg.wait_for_timeout(1500)
+            nb = pg.get_by_role("button", name="Дальше", exact=True)
+            if nb.count(): nb.last.click(); rec.mark("tour_step", n=i + 2); continue
+            gb = pg.get_by_role("button", name="Готово", exact=True)
+            if gb.count(): gb.last.click(); rec.mark("tour_done")
+            break
+    pg.wait_for_timeout(1500)
     pg.get_by_text("Проиграть сценарий").first.click()
     rec.mark("play")
     start = time.time(); seen = set(); clicks = 0

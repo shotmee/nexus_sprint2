@@ -365,6 +365,40 @@ def is_static(sh):
 
 COMIC_CSS = ""
 slides_html, titles = [], []
+# ---------- Снежа (только в HTML) ----------
+# Анимированные петли из продукта (frontend/src/assets/mascot, их делает docs/brand/mascot/build_mascot.py) и
+# видео-приветствие docs/brand/mascot/snezha_greeting.mp4. Слайды ищутся по началу заголовка, номер 1 — титул.
+# Где «play»: по клику на Снежу открывается приветствие со звуком.
+import os
+_ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
+_MASCOT = os.path.join(_ROOT, "frontend", "src", "assets", "mascot")
+GREETING = os.path.join(_ROOT, "docs", "brand", "mascot", "snezha_greeting.mp4")
+SNEZHA = [  # (номер слайда или начало заголовка, эмоция, css-позиция, высота px, play, подпись)
+    (1, "hello", "left:20px;bottom:0", 400, True, "Снежа здоровается"),
+    ("Артёму 16", "stop_bust", "right:190px;bottom:0", 290, False, ""),  # по пояс: срез скрыт нижним краем слайда
+    ("Попробуйте сами", "hello", "right:44px;bottom:0", 270, True, ""),  # без плашки: рядом QR
+]
+_DATA = {}
+
+
+def _data(path, mime):
+    if path not in _DATA:
+        _DATA[path] = f"data:{mime};base64," + base64.b64encode(open(path, "rb").read()).decode()
+    return _DATA[path]
+
+
+def snezha_layer(no, title):
+    for key, emo, pos, h, play, label in SNEZHA:
+        if key == no or (isinstance(key, str) and title.startswith(key)):
+            img = f'<img src="{_data(os.path.join(_MASCOT, emo + ".webp"), "image/webp")}" alt="" style="height:{h}px">'
+            if not play:
+                return f'<div class="snz el rise" style="{pos};--d:900ms" aria-hidden="true">{img}</div>'
+            return (f'<a class="snz snz-play el rise" role="button" tabindex="0" style="{pos};--d:900ms" '
+                    f'aria-label="Снежа здоровается: видео со звуком" title="Снежа здоровается">{img}'
+                    + (f'<span class="snz-chip">▶ {label}</span>' if label else "") + "</a>")
+    return ""
+
+
 for no, slide in enumerate(prs.slides, 1):
     shapes = list(slide.shapes)
     full = [s for s in shapes if s.shape_type == 13 and box(s)[2] >= 1900 and box(s)[3] >= 1060]
@@ -413,6 +447,7 @@ for no, slide in enumerate(prs.slides, 1):
             cls += ["el", kind]
             st.append(f"--d:{d}ms")
         parts.append(f'<div class="{" ".join(cls)}" style="{";".join(st)}">{inner}</div>')
+    parts.append(snezha_layer(no, title))
     slides_html.append(
         f'<section {background(slide)} data-no="{no}" aria-roledescription="слайд" '
         f'aria-label="{no} из {N}: {html.escape(title)}">{"".join(parts)}</section>')
@@ -426,6 +461,7 @@ segments = "".join(
 TEMPLATE = open(__file__.replace("pptx2html.py", "deck_template.html"), encoding="utf-8").read()
 out = (TEMPLATE.replace("/*FONTS*/", fonts).replace("/*IMAGES*/", img_css).replace("/*COMIC*/", COMIC_CSS)
        .replace("<!--SLIDES-->", "\n".join(slides_html)).replace("<!--SEGMENTS-->", segments)
+       .replace("%%GREETING%%", _data(GREETING, "video/mp4"))
        .replace("%%N%%", str(N)).replace("%%TITLES%%", html.escape(json.dumps(titles, ensure_ascii=False))))
 open(OUT, "w", encoding="utf-8").write(out)
 print(f"saved {OUT}: {N} slides, {len(IMGS)} images, {len(out) // 1024} KB")

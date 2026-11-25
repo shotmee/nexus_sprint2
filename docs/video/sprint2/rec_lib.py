@@ -53,5 +53,5 @@ class Recorder:
         self.page.wait_for_timeout(300)
         meta = {"frames": self.frames, "events": self.events,
                 "viewport": self.page.viewport_size}
-        (self.out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=0))
+        (self.out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=0), encoding="utf-8")
         print("frames:", len(self.frames), "duration:", self.frames[-1][0] if self.frames else 0)

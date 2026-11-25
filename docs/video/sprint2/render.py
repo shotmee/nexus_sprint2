@@ -10,7 +10,7 @@ class Q(H.func):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 8766), functools.partial(Q, directory=V))
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 with sync_playwright() as p:
-    b = p.chromium.launch()
+    b = p.chromium.launch(channel="msedge")
     pg = b.new_page(viewport={"width": 1920, "height": 1080})
     pg.goto("http://127.0.0.1:8766/comp/index.html")
     pg.evaluate("window.ready"); pg.evaluate("document.fonts.ready.then(()=>1)")

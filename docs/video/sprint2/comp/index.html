@@ -63,6 +63,19 @@
   .thumb { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: 0 14px 40px rgba(0,0,0,.4); background:#fff; }
   .thumb img { width: 100%; height: 100%; display: block; }
   .glow { position: absolute; border-radius: 18px; box-shadow: 0 0 0 5px #c6f432, 0 0 40px rgba(198,244,50,.7); pointer-events: none; }
+  .gcard { position: absolute; border-radius: 30px; overflow: hidden; background: #e9ecf5; box-shadow: 0 40px 120px rgba(5,4,30,.65), 0 0 0 1px rgba(255,255,255,.12); }
+  .gcard img { width: 100%; height: 100%; display: block; object-fit: cover; }
+  .gtag { position: absolute; display: flex; align-items: center; gap: 12px; padding: 12px 22px 12px 12px; border-radius: 999px; background: rgba(12,11,36,.82); backdrop-filter: blur(12px); font: 800 24px Manrope; white-space: nowrap; }
+  .gtag img { width: 44px; height: 44px; border-radius: 50%; background: #fff; }
+  .gtag b { color: #c6f432; }
+  .role { position: absolute; width: 400px; height: 560px; border-radius: 30px; background: rgba(255,255,255,.08); box-shadow: inset 0 0 0 1px rgba(255,255,255,.14); backdrop-filter: blur(14px); overflow: hidden; }
+  .role .pic { position: absolute; left: 0; right: 0; top: 28px; height: 330px; display: flex; justify-content: center; align-items: flex-end; }
+  .role .pic::before { content: ''; position: absolute; width: 270px; height: 270px; border-radius: 50%; bottom: 10px; background: radial-gradient(circle, rgba(139,123,255,.55), rgba(139,123,255,0) 70%); }
+  .role .pic img { position: relative; max-width: 330px; max-height: 330px; }
+  .role .n { position: absolute; left: 30px; top: 24px; font: 800 22px Unbounded; color: #c6f432; }
+  .role .rt { position: absolute; left: 30px; right: 30px; top: 384px; font: 800 30px/1.2 Manrope; }
+  .role .rd { position: absolute; left: 30px; right: 30px; top: 462px; font: 600 21px/1.35 Manrope; color: rgba(255,255,255,.75); }
+  #sub .sicon { display: inline-block; width: 46px; height: 46px; border-radius: 50%; background: #fff; vertical-align: -12px; margin-right: 14px; box-shadow: 0 0 0 3px #c6f432; }
   #wipe { position: absolute; top: -20%; height: 140%; width: 70%; background: linear-gradient(90deg,#3b2bff,#a03dff 55%,#ff5fa2); transform: skewX(-16deg); }
 </style>
 </head>
@@ -86,6 +99,20 @@
 
   <!-- 2. завязка -->
   <div id="hook" class="layer"></div>
+
+  <!-- 2б. Снежа: приветствие и роль -->
+  <div id="greet" class="layer">
+    <div class="gcard" id="gCard"><img id="gImg"></div>
+    <div class="gtag" id="gTag"><img src="mascot/snezha-icon.webp">Снежа · <b>проводник подростка в «Старте»</b></div>
+  </div>
+  <div id="roles" class="layer">
+    <div id="rTitle" class="abs" style="left:0;right:0;top:96px;text-align:center"><div class="display" style="font-size:64px">Снежа <span class="grad">ведёт подростка</span></div>
+      <div style="margin-top:14px;font:700 28px Manrope;color:rgba(255,255,255,.8)">на сайте и в приложении — в каждый важный момент</div></div>
+    <div class="role" id="r1"><div class="n">01</div><div class="pic"><img src="mascot/hello.png"></div><div class="rt">Встречает и знакомит</div><div class="rd">тур по кабинету и приложению при первом входе</div></div>
+    <div class="role" id="r2"><div class="n">02</div><div class="pic"><img src="mascot/stop.png"></div><div class="rt">Объясняет остановку</div><div class="rd">почему банк насторожился и что будет, если переслать</div></div>
+    <div class="role" id="r3"><div class="n">03</div><div class="pic"><img src="mascot/support.png"></div><div class="rt">Ведёт по шагам</div><div class="rd">«Безопасный выход»: вернуть, заблокировать, рассказать взрослому</div></div>
+    <div class="role" id="r4"><div class="n">04</div><div class="pic"><img src="mascot/celebrate.png"></div><div class="rt">Радуется успехам</div><div class="rd">уровни, цели в копилке, пройденные истории</div></div>
+  </div>
 
   <!-- 3–4. сайт -->
   <div id="site" class="layer">
@@ -130,7 +157,7 @@
   <div id="sec" class="layer">
     <div id="secTitle" class="abs display" style="left:120px;top:150px;font-size:66px;line-height:1.1">Защита данных — <span class="grad">проверена кодом</span></div>
     <div id="secSub" class="abs" style="left:122px;top:250px;font:700 27px Manrope;color:rgba(255,255,255,.75)"><span style="font-family:monospace;color:#c6f432">make security-check</span> — на каждом изменении в CI</div>
-    <div class="card" id="c1" style="left:120px;top:330px;width:820px;height:250px"><div class="big" id="n1">376</div><div class="txt">автотестов — в CI все идут с запретом сети, как в закрытом контуре банка</div></div>
+    <div class="card" id="c1" style="left:120px;top:330px;width:820px;height:250px"><div class="big" id="n1">384</div><div class="txt">автотеста — в CI все идут с запретом сети, как в закрытом контуре банка</div></div>
     <div class="card" id="c2" style="left:980px;top:330px;width:820px;height:250px"><div class="big" id="n2">52</div><div class="txt">утверждения о защите данных: 42 проверены тестом, 10 — мера в контуре банка</div></div>
     <div class="card" id="c3" style="left:120px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">ИИ только объясняет</div><div class="txt">вердикт ставит классификатор, не LLM; имена, номера карт и телефоны маскируются до LLM</div></div>
     <div class="card" id="c4" style="left:980px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">Закрытый стенд</div><div class="txt">вход по логинам, данные героя — только с его сессией, журнал действий с подписью HMAC</div></div>
@@ -139,8 +166,9 @@
   <!-- 8. финал -->
   <div id="outro" class="layer">
     <img id="outroLogo" class="abs" src="nexus.png" style="height:120px;left:50%;top:300px">
+    <img id="outroSnezha" class="abs" src="mascot/hello.png" style="height:420px;left:1480px;top:580px">
     <div id="outroT" class="abs display" style="left:0;right:0;top:470px;text-align:center;font-size:84px">«Старт»</div>
-    <div id="outroS" class="abs" style="left:0;right:0;top:590px;text-align:center;font:700 32px Manrope;color:rgba(255,255,255,.85)">раздел банка для 14–22 лет: защищает и учит обращаться с деньгами</div>
+    <div id="outroS" class="abs" style="left:0;right:0;top:590px;text-align:center;font:700 32px Manrope;color:rgba(255,255,255,.85)">раздел банка для 14–22 лет: Снежа ведёт подростка, защищает и учит обращаться с деньгами</div>
     <div id="outroU" class="abs" style="left:0;right:0;top:700px;text-align:center"><span style="display:inline-block;padding:16px 30px;border-radius:999px;background:#c6f432;color:#0b0a24;font:800 30px Manrope">nexus-start.ru · вход по логину из формы</span></div>
   </div>
 
@@ -165,7 +193,7 @@ const win = (t, a, b, fin = .45, fout = .4) => Math.min(eOut(prog(t, a, fin)), 1
 // ---------- клипы ----------
 const META = {}
 async function loadMeta() {
-  for (const k of ['raw_site', 'raw_app_scenario', 'raw_app_shield']) {
+  for (const k of ['raw_site', 'raw_app_scenario', 'raw_app_shield', 'raw_greet']) {
     META[k] = await (await fetch(`../${k}/meta.json`)).json()
   }
 }
@@ -201,16 +229,21 @@ function setImg(el, src) {
 }
 
 // ---------- сценарий монтажа (секунды) ----------
-const SITE_INTRO = [[0.8, 5.0, 1.0], [5.0, 18.2, 2.0]]
-const SITE_SCN = [[22.0, 36.4, 2.4], [36.4, 40.2, 1.0], [40.2, 44.2, 3.0], [44.2, 51.5, 1.6], [51.5, 58.9, 1.0], [58.9, 65.6, 1.0], [65.6, 85.6, 2.6], [85.6, 89.2, 1.0]]
-const APP_A = [[4.3, 14.6, 1.6], [14.6, 27.3, 2.4], [27.3, 41.4, 1.6], [41.4, 47.9, 1.0], [47.9, 63.0, 2.2]]
-const APP_B = [[6.2, 11.8, 1.2], [11.8, 18.5, 1.0], [18.5, 25.3, 1.0]]
+const SITE_INTRO = [[1.0, 5.0, 1.0], [5.0, 18.0, 1.6]]
+const SITE_TOUR = [[25.2, 29.2, 1.3], [29.2, 31.45, 1.2], [33.95, 40.8, 1.3], [50.25, 52.45, 1.2]]
+const SITE_SCN = [[54.0, 66.5, 2.4], [66.5, 70.6, 1.0], [70.6, 75.3, 3.0], [75.3, 83.4, 1.6], [83.4, 91.1, 1.0], [91.1, 98.4, 1.0], [98.4, 120.2, 2.6], [120.2, 123.8, 1.0]]
+const APP_A = [[6.0, 11.0, 1.6], [11.0, 14.6, 1.0], [14.6, 27.6, 2.4], [27.6, 41.4, 1.6], [41.4, 48.0, 1.0], [48.0, 63.0, 2.2]]
+const APP_B = [[7.0, 13.0, 1.2], [13.0, 19.8, 1.0], [19.8, 26.5, 1.0]]
+const GREET_LEN = 10.0, GREET_IN = .35
 
 const T = {}
 T.intro = [0, 5.5]
 T.hook = [5.5, 14]
-T.siteA = [14, 14 + segDur(SITE_INTRO)]
-T.siteB = [T.siteA[1], T.siteA[1] + segDur(SITE_SCN)]
+T.greet = [14, 14 + GREET_IN + GREET_LEN + .45]
+T.roles = [T.greet[1], T.greet[1] + 7.2]
+T.siteA = [T.roles[1], T.roles[1] + segDur(SITE_INTRO)]
+T.tour = [T.siteA[1], T.siteA[1] + segDur(SITE_TOUR)]
+T.siteB = [T.tour[1], T.tour[1] + segDur(SITE_SCN)]
 T.bank = [T.siteB[1], T.siteB[1] + 7.5]
 T.app = [T.bank[1], T.bank[1] + segDur(APP_A) + 0.6]
 const SCHEMES = [
@@ -236,40 +269,74 @@ const TOTAL = T.outro[1]
 
 // диалоги на сайте: [начало, конец (время записи), bbox в CSS-пикселях окна 1600×900, масштаб]
 const ZOOMS = [
-  [36.7, 40.0, { x: 540, y: 128, w: 520, h: 646 }, 1.22],
-  [44.5, 47.5, { x: 540, y: 206, w: 520, h: 490 }, 1.3],
-  [48.1, 51.2, { x: 540, y: 63, w: 520, h: 773 }, 1.08],
-  [51.8, 58.8, { x: 540, y: 134, w: 520, h: 632 }, 1.25],
-  [59.4, 65.4, { x: 540, y: 189, w: 520, h: 522 }, 1.45],
-  [66.1, 85.4, { x: 540, y: 36, w: 520, h: 828 }, 1.04],
+  [66.8, 70.4, { x: 540, y: 57, w: 520, h: 806 }, 1.05],
+  [75.5, 78.7, { x: 540, y: 45, w: 520, h: 650 }, 1.28],
+  [79.6, 82.7, { x: 540, y: 64, w: 520, h: 773 }, 1.08],
+  [83.6, 90.8, { x: 540, y: 64, w: 520, h: 792 }, 1.07],
+  [91.7, 97.9, { x: 540, y: 151, w: 520, h: 618 }, 1.34],
+  [98.7, 119.9, { x: 540, y: 44, w: 520, h: 832 }, 1.02],
+  [120.5, 123.7, { x: 540, y: 152, w: 520, h: 617 }, 1.34],
 ]
+// тур Снежи: окно тура + подсвеченный блок (bbox из записи, события tour_box)
+const TOUR_ZOOMS = [
+  [26.0, 29.2, { x: 560, y: 720, w: 480, h: 170 }, 1.6],
+  [29.2, 31.45, { x: 97, y: 149, w: 480, h: 314 }, 1.6],
+  [33.95, 36.15, { x: 204, y: 253, w: 1192, h: 369 }, 1.34],
+  [36.15, 38.5, { x: 983, y: 253, w: 480, h: 369 }, 1.6],
+  [38.5, 40.8, { x: 204, y: 313, w: 1192, h: 491 }, 1.34],
+  [50.25, 52.45, { x: 1138, y: 542, w: 480, h: 368 }, 1.6],
+]
+function tourZoom(src) {
+  const zf = ([, , bb, s]) => ({ s, cx: (bb.x + bb.w / 2) / 1600, cy: (bb.y + bb.h / 2) / 900 })
+  const id = { s: 1, cx: .5, cy: .5 }
+  const mix = (p, q, k) => ({ s: lerp(p.s, q.s, k), cx: lerp(p.cx, q.cx, k), cy: lerp(p.cy, q.cy, k) })
+  const i = TOUR_ZOOMS.findIndex(([a, b]) => src >= a && src < b)
+  if (i < 0) {
+    const last = TOUR_ZOOMS[TOUR_ZOOMS.length - 1]
+    return src >= last[1] ? mix(zf(last), id, eInOut((src - last[1]) / .4)) : mix(id, zf(TOUR_ZOOMS[0]), eInOut((src - (TOUR_ZOOMS[0][0] - .8)) / .8))
+  }
+  const cur = zf(TOUR_ZOOMS[i])
+  if (i > 0 && Math.abs(TOUR_ZOOMS[i - 1][1] - TOUR_ZOOMS[i][0]) < .01) return mix(zf(TOUR_ZOOMS[i - 1]), cur, eInOut((src - TOUR_ZOOMS[i][0]) / .55))
+  return cur
+}
 
 // субтитры: [начало, конец, текст]; «…» и числа с ₽ подсвечиваются, [NEW] — плашка «новое»
 const SUBS = [
-  [T.siteA[0] + .5, T.siteA[0] + 4.6, 'Стенд «Старта» в браузере: сайт банка глазами подростка'],
-  [T.siteA[0] + 4.8, T.siteA[1] - .1, 'История Артёма — комиксом: вербовщики приходят туда же, где подростки'],
+  [T.greet[0] + GREET_IN + 2.2, T.greet[0] + GREET_IN + 7.85, '[S] «Привет, меня зовут Снежа. Я твой проводник в подростковом банке «Старт».»'],
+  [T.greet[0] + GREET_IN + 7.95, T.greet[1] - .1, '[S] «До встречи в приложении!»'],
+  [T.roles[0] + 2.4, T.roles[1] - .2, '[S] Подростку не нужно разбираться одному: Снежа рядом, когда страшно, непонятно или всё получилось'],
+  [T.siteA[0] + .5, T.siteA[0] + 4.1, '[S] Стенд «Старта» в браузере: на первом экране подростка встречает Снежа'],
+  [T.siteA[0] + 4.3, T.siteA[1] - .1, '[NEW] Комикс: Снежа проходит путь подростка — от 14 лет и вербовщиков до первой зарплаты'],
 ]
+{
+  const o = (src) => T.tour[0] + outTime(SITE_TOUR, src)
+  SUBS.push(
+    [T.tour[0] + .3, o(29.15), '[S] Первый вход в кабинет: Снежа сама предлагает показать, как тут всё устроено'],
+    [o(29.25), T.tour[1] - .1, '[NEW] Тур Снежи: счёт, главные действия, «Я влип», истории — 10 коротких шагов, Снежа объясняет каждый'],
+  )
+}
 {
   const o = (src) => T.siteB[0] + outTime(SITE_SCN, src)
   SUBS.push(
-    [o(22.3), o(36.4), 'Слева — банк Артёма, справа — чат с «работодателем» и то, что видит банк'],
-    [o(36.5), o(40.1), 'Пришли 30 000 ₽ от незнакомца — банк настораживается и объясняет почему'],
-    [o(44.3), o(51.4), 'Вербовщик торопит: «Переведи 27 000 ₽, 3 тысячи твои»'],
-    [o(51.6), o(58.8), 'Антифрод банка останавливает перевод. «Старт» объясняет: через карту хотят провести чужие деньги'],
-    [o(59.0), o(65.5), '[NEW] Экран «Перевод отменён»: чужие 30 000 ₽ и одна главная кнопка «Вернуть деньги через банк»'],
-    [o(65.7), o(85.5), '«Безопасный выход» по шагам: вернуть деньги, заблокировать, сохранить переписку, рассказать взрослому'],
-    [o(85.7), T.siteB[1] - .1, 'Итог: чужие деньги заморожены, банк получил обращение с доказательствами'],
+    [o(54.2), o(66.5), 'Сценарий Артёма: слева — его банк, справа — чат с «работодателем» и то, что видит банк'],
+    [o(66.6), o(70.5), '[S] Пришли 30 000 ₽ от незнакомца — Снежа рядом и объясняет, почему банк насторожился'],
+    [o(75.4), o(83.3), 'Вербовщик торопит: «Переведи 27 000 ₽, 3 тысячи твои»'],
+    [o(83.5), o(91.0), '[S] Антифрод останавливает перевод. Снежа объясняет: через карту хотят провести чужие деньги'],
+    [o(91.2), o(98.3), '[NEW] Экран «Перевод отменён»: чужие 30 000 ₽ и одна главная кнопка «Вернуть деньги через банк»'],
+    [o(98.5), o(120.1), '[S] Снежа ведёт по «Безопасному выходу»: вернуть деньги, заблокировать, сохранить переписку, рассказать взрослому'],
+    [o(120.3), T.siteB[1] - .1, '[S] Итог: чужие деньги заморожены, банк получил обращение — Снежа радуется вместе с Артёмом'],
   )
 }
 SUBS.push([T.bank[0] + .6, T.bank[1] - .2, '[NEW] «Что видит банк»: остановка дроп-перевода стоит банку 10 603 ₽, со «Стартом» — 150 ₽'])
 {
-  const a = T.app[0] + .3, oa = (src) => a + outTime(APP_A, src)
+  const a = T.app[0] + .3, oa = (src) => a + outTime(APP_A, src), ob = (src) => a + outTime(APP_B, src)
   SUBS.push(
-    [T.app[0] + .7, a + 6.6, 'То же приложение на телефоне: счёт и проверки — на сервере стенда'],
-    [a + 6.8, a + 12.3, 'Щит: вставили сообщение — проверка идёт на телефоне, текст никуда не уходит'],
-    [a + 12.5, oa(41.3), 'Вердикт ставит классификатор: «Вербовка в дропы», признаки и что делать'],
-    [oa(41.4), oa(47.8), 'Перехват перевода — с теми же причинами, что на сайте'],
-    [oa(47.9), T.app[1] - .15, '«Безопасный выход» — по шагам, каждое действие одной кнопкой'],
+    [T.app[0] + .7, oa(11.0), 'То же приложение на телефоне: счёт и проверки — на сервере стенда'],
+    [oa(11.0), oa(14.6), '[S] И в приложении Снежа встречает и предлагает показать, что где'],
+    [oa(14.7), ob(19.8), 'Щит: вставили сообщение — проверка идёт на телефоне, текст никуда не уходит'],
+    [ob(19.9), oa(41.3), '[S] Вердикт ставит классификатор: «Вербовка в дропы». Снежа показывает признаки и что делать'],
+    [oa(41.4), oa(47.9), 'Перехват перевода — с теми же причинами, что на сайте'],
+    [oa(48.0), T.app[1] - .15, '[S] «Безопасный выход» — Снежа ведёт по шагам, каждое действие одной кнопкой'],
   )
 }
 {
@@ -280,11 +347,11 @@ SUBS.push([T.bank[0] + .6, T.bank[1] - .2, '[NEW] «Что видит банк»
 SUBS.push([T.sec[0] + 3.2, T.sec[1] - .3, 'Отчёт проверок с номером коммита — в репозитории: docs/security/check_report.md'])
 
 const SITE_LAWS = [
-  [51.9, 58.8, '161-ФЗ · ч. 3.6 ст. 8', 'банк обязан объяснить остановку — «Старт» делает это понятно подростку'],
-  [53.0, 58.8, 'УК РФ · ст. 187', 'дроппинг — уголовная ответственность с 16 лет'],
+  [83.7, 90.9, '161-ФЗ · ч. 3.6 ст. 8', 'банк обязан объяснить остановку — «Старт» делает это понятно подростку'],
+  [84.8, 90.9, 'УК РФ · ст. 187', 'дроппинг — уголовная ответственность с 16 лет'],
 ]
-const CHAPTERS = [[T.siteA[0], T.siteB[1], '01', 'Сайт'], [T.bank[0], T.bank[1], '01', 'Сайт · что видит банк'], [T.app[0], T.app[1], '02', 'Приложение'], [T.schemes[0], T.schemes[1], '03', 'Защита данных · схемы воркшопа'], [T.sec[0], T.sec[1], '03', 'Защита данных · проверки']]
-const WIPES = [T.hook[0], T.siteA[0], T.bank[0], T.app[0], T.schemes[0], T.sec[0], T.outro[0]]
+const CHAPTERS = [[T.greet[0], T.roles[1], '00', 'Знакомьтесь: Снежа'], [T.siteA[0], T.tour[0], '01', 'Сайт'], [T.tour[0], T.siteB[0], '01', 'Сайт · Снежа ведёт по кабинету'], [T.siteB[0], T.siteB[1], '01', 'Сайт · сценарий Артёма'], [T.bank[0], T.bank[1], '01', 'Сайт · что видит банк'], [T.app[0], T.app[1], '02', 'Приложение'], [T.schemes[0], T.schemes[1], '03', 'Защита данных · схемы воркшопа'], [T.sec[0], T.sec[1], '03', 'Защита данных · проверки']]
+const WIPES = [T.hook[0], T.greet[0], T.siteA[0], T.bank[0], T.app[0], T.schemes[0], T.sec[0], T.outro[0]]
 
 // ---------- субтитры ----------
 let subKey = null
@@ -295,9 +362,10 @@ function renderSub(t) {
   const [a, b, text] = s
   if (subKey !== text) {
     subKey = text
-    let html = '', isNew = text.startsWith('[NEW] ')
-    let body = isNew ? text.slice(6) : text
+    let html = '', isNew = text.startsWith('[NEW] '), isS = text.startsWith('[S] ')
+    let body = isNew ? text.slice(6) : isS ? text.slice(4) : text
     if (isNew) html += '<span class="new">НОВОЕ В СПРИНТЕ 2</span>'
+    if (isS) html += '<img class="sicon" src="mascot/snezha-icon.webp">'
     // подсветка «…» и чисел с ₽
     const tokens = body.split(/(\s+)/)
     let inQ = false
@@ -305,7 +373,7 @@ function renderSub(t) {
       if (/^\s+$/.test(tok)) { html += tok; return }
       const startQ = tok.includes('«'), endQ = tok.includes('»')
       if (startQ) inQ = true
-      const hl = inQ || /\d/.test(tok) || tok === '₽'
+      const hl = inQ || /\d/.test(tok) || tok === '₽' || /^Снеж/.test(tok)
       html += `<span class="w${hl ? ' hl' : ''}">${tok}</span>`
       if (endQ) inQ = false
     })
@@ -433,8 +501,9 @@ function renderSite(t) {
   show('site', on); if (!on) return
   const W = 1380, H = 776, X = (1920 - W) / 2, Y = 104
   placeBrowser($('browser'), $('siteVp'), $('siteImg'), X, Y, W, H)
-  let src
+  let src, tsrc = null
   if (t < T.siteA[1]) { src = srcTime(SITE_INTRO, t - T.siteA[0]); $('urltext').textContent = 'nexus-start.ru' }
+  else if (t < T.tour[1]) { src = srcTime(SITE_TOUR, t - T.tour[0]); $('urltext').textContent = 'nexus-start.ru/u/artem'; tsrc = src }
   else { src = srcTime(SITE_SCN, t - T.siteB[0]); $('urltext').textContent = 'nexus-start.ru/u/artem' }
   setImg($('siteImg'), frameAt('raw_site', src))
   // вход/выход сцены
@@ -445,6 +514,7 @@ function renderSite(t) {
   // зум
   let z = { s: 1, cx: .5, cy: .5 }
   if (t >= T.siteB[0]) z = zoomFor(src)
+  else if (tsrc !== null) z = tourZoom(tsrc)
   // лёгкий «дыхательный» зум на лендинге
   if (t < T.siteA[1]) z = { s: 1 + .03 * Math.sin((t - T.siteA[0]) * .6), cx: .5, cy: .45 }
   const s = z.s
@@ -515,6 +585,37 @@ function renderApp(t) {
   tb.style.transform = `translateY(${(1 - clamp(kb, 0, 1.1)) * -30}px)`
 }
 
+function renderGreet(t) {
+  const [a, b] = T.greet
+  const on = t >= a - .3 && t < b + .5
+  show('greet', on); if (!on) return
+  const W = 1280, H = 720, X = (1920 - W) / 2, Y = 100
+  const c = $('gCard'); c.style.left = X + 'px'; c.style.top = Y + 'px'; c.style.width = W + 'px'; c.style.height = H + 'px'
+  const vt = clamp(t - a - GREET_IN, 0, GREET_LEN - .04)
+  setImg($('gImg'), frameAt('raw_greet', vt))
+  const inn = eOut(prog(t, a, .7)), out = eInOut(prog(t, b - .45, .45))
+  c.style.opacity = clamp(prog(t, a, .3)) * (1 - out)
+  c.style.transform = `perspective(2000px) translateY(${(1 - inn) * 140 - out * 40}px) rotateX(${(1 - inn) * 12}deg) scale(${.9 + .1 * inn - out * .05})`
+  const g = $('gTag'), kg = eBack(prog(t, a + .9, .55))
+  g.style.left = (X + 28) + 'px'; g.style.top = (Y + 28) + 'px'
+  g.style.opacity = clamp(kg) * (1 - out); g.style.transform = `translateX(${(1 - clamp(kg, 0, 1.1)) * -60}px)`
+}
+
+function renderRoles(t) {
+  const [a, b] = T.roles
+  const on = t >= a - .3 && t < b + .5
+  show('roles', on); if (!on) return
+  const out = eInOut(prog(t, b - .45, .45))
+  $('roles').style.opacity = 1 - out
+  const tt = eOut(prog(t, a + .1, .6)); $('rTitle').style.opacity = tt; $('rTitle').style.transform = `translateY(${(1 - tt) * 40}px)`
+  ;['r1', 'r2', 'r3', 'r4'].forEach((id, i) => {
+    const e = $(id), at = a + .5 + i * .35, k = eBack(prog(t, at, .7))
+    e.style.left = (120 + i * 430) + 'px'; e.style.top = '290px'
+    e.style.opacity = clamp(prog(t, at, .3))
+    e.style.transform = `translateY(${(1 - clamp(k, 0, 1.1)) * 120 + Math.sin((t + i) * 1.3) * 5}px) scale(${.9 + .1 * clamp(k, 0, 1.1)})`
+  })
+}
+
 function renderSec(t) {
   const [a, b] = T.sec
   const on = t >= a - .5 && t < b + .5
@@ -531,7 +632,7 @@ function renderSec(t) {
     e.style.transform = `translateY(${(1 - clamp(k, 0, 1.1)) * 80}px) scale(${.92 + .08 * clamp(k, 0, 1.1)})`
   })
   const n = (id, v, at) => { $(id).textContent = Math.round(v * eOut(prog(t, at, 1.2))) }
-  n('n1', 376, a + 1.1); n('n2', 52, a + 1.55)
+  n('n1', 384, a + 1.1); n('n2', 52, a + 1.55)
 }
 
 function renderOutro(t) {
@@ -543,6 +644,7 @@ function renderOutro(t) {
   const k1 = eOut(prog(t, a + .8, .7)); $('outroT').style.opacity = k1; $('outroT').style.transform = `translateY(${(1 - k1) * 40}px)`
   const k2 = eOut(prog(t, a + 1.2, .7)); $('outroS').style.opacity = k2; $('outroS').style.transform = `translateY(${(1 - k2) * 30}px)`
   const k3 = eBack(prog(t, a + 1.8, .6)); $('outroU').style.opacity = clamp(k3); $('outroU').style.transform = `scale(${.8 + .2 * clamp(k3, 0, 1.1)})`
+  const k4 = eBack(prog(t, a + 1.4, .7)); $('outroSnezha').style.opacity = clamp(prog(t, a + 1.4, .3)); $('outroSnezha').style.transform = `translateY(${(1 - clamp(k4, 0, 1.1)) * 160 + Math.sin(t * 1.6) * 6}px)`
   const fade = prog(t, b - .8, .8); $('stage').style.opacity = 1 - fade
 }
 
@@ -657,11 +759,13 @@ function renderSchemes(t) {
 }
 
 window.TOTAL = TOTAL
+window.T = T
+window.GREET_AT = T.greet[0] + GREET_IN
 window.ready = loadMeta()
 window.render = async (t) => {
   pending.length = 0
   $('stage').style.opacity = 1
-  renderBg(t); renderIntro(t); renderHook(t); renderSite(t); renderBank(t); renderApp(t); renderSchemes(t); renderSec(t); renderSiteLaws(t); renderOutro(t)
+  renderBg(t); renderIntro(t); renderHook(t); renderGreet(t); renderRoles(t); renderSite(t); renderBank(t); renderApp(t); renderSchemes(t); renderSec(t); renderSiteLaws(t); renderOutro(t)
   renderChapter(t); renderSub(t); renderWipe(t)
   await Promise.all(pending)
   return true

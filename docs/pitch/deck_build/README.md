@@ -7,7 +7,7 @@
 |---|---|
 | `build_sprint2.py` | pptx на шаблоне организаторов (дека Спринта 1 в корне репозитория). Порядок слайдов — `sprint2_outline.md`, тексты — `sprint2_slides.md`, фразы для выступления — в заметках слайдов. Слайд 7 читает `docs/security/check_report.md` |
 | `export_pdf.ps1` | PDF через PowerPoint (COM), шрифты Inter — встроенные в шаблон |
-| `pptx2html.py` + `deck_template.html` | Один HTML-файл: те же слайды 1:1, анимации, прогресс по слайдам, таймер с котиком Артёма; шрифты и картинки встроены, интернет не нужен |
+| `pptx2html.py` + `deck_template.html` | Один HTML-файл: те же слайды 1:1, анимации, прогресс по слайдам, таймер с котиком Артёма; шрифты и картинки встроены, интернет не нужен. Только в HTML — Снежа (список `SNEZHA` в скрипте): петли из `frontend/src/assets/mascot` на титуле, слайдах «Артёму 16…» и «Попробуйте сами»; по клику на неё — приветствие со звуком `docs/brand/mascot/snezha_greeting.mp4` |
 | `make_qr.py` | QR-код на стенд с иконкой nexus в центре → `docs/pitch/qr_nexus-start.png` (слайд 19 и отдельный файл); сам проверяет, что код читается (OpenCV). Нужны `qrcode[pil]` и `opencv-python-headless` |
 | `fetch_fonts.py` | Скачивает Inter с Google Fonts в `fonts.css` для HTML (один раз; файл в репозиторий не кладём) |
 

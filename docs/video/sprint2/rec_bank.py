@@ -3,8 +3,9 @@ from playwright.sync_api import sync_playwright
 from rec_lib import Recorder
 S=sys.argv[1]; OUT=sys.argv[2]; B="https://nexus-start.ru"
 with sync_playwright() as p:
-    b=p.chromium.launch()
+    b=p.chromium.launch(channel="msedge")
     ctx=b.new_context(storage_state=f"{S}/state.json", viewport={"width":1600,"height":900}, device_scale_factor=1.2)
+    ctx.add_init_script("try{localStorage.setItem('start-tour-seen:artem','1')}catch(e){}")
     pg=ctx.new_page()
     pg.goto(f"{B}/"); pg.request.post(f"{B}/api/session", data={"persona_id":"artem"})
     pg.goto(f"{B}/u/artem"); pg.wait_for_timeout(3000)
