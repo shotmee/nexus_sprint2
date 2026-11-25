@@ -36,7 +36,9 @@ export function playFor(emotion: SnezhaEmotion, atLeast: number = SNEZHA_TIMING.
 export function snezhaFrame(emotion: SnezhaEmotion, crop: SnezhaCrop = 'full') {
   const em = SNEZHA_EMOTIONS[emotion]
   const bust = em.bust && (crop === 'bust' || (crop === 'auto' && em.bust.aspect <= 1)) ? em.bust : null
-  return bust ? { anim: bust.anim, still: bust.still, aspect: bust.aspect, bust: true } : { anim: em.anim, still: em.still, aspect: SNEZHA_ASPECT[em.crop], bust: false }
+  return bust
+    ? { anim: bust.anim, still: bust.still, aspect: bust.aspect, cx: bust.cx, bust: true }
+    : { anim: em.anim, still: em.still, aspect: SNEZHA_ASPECT[em.crop], cx: 0.5, bust: false }
 }
 
 /** Одна эмоция: height — высота, ширина по пропорциям кадра. playMs — сколько играть, потом статичный кадр */
@@ -74,11 +76,18 @@ export function Snezha({
   )
 }
 
-/** Снежа по пояс в круглом медальоне: срез спрятан кругом. bg — цвет круга */
+/**
+ * Снежа по пояс в круглом медальоне: срез спрятан кругом. bg — цвет круга.
+ * По центру круга — голова (cx из карт), а не середина кадра: у «радости» и «праздника» кадр широкий — шарф и руки
+ * улетают вбок, и по середине кадра Снежа оказывалась у левого края круга (последний шаг тура в приложении, 25.11)
+ */
 export function SnezhaMedal({ emotion, size, bg, playMs }: { emotion: SnezhaEmotion; size: number; bg: string; playMs?: number }) {
+  const frame = snezhaFrame(emotion, 'bust')
+  const height = Math.round(size * 1.02)
+  const left = Math.round(size / 2 - frame.cx * Math.round(height * frame.aspect))
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg, alignItems: 'center', justifyContent: 'flex-end' }}>
-      <Snezha emotion={emotion} crop="bust" height={Math.round(size * 1.02)} playMs={playMs} style={{ marginBottom: -Math.round(size * 0.08) }} />
+    <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg, alignItems: 'flex-start', justifyContent: 'flex-end' }}>
+      <Snezha emotion={emotion} crop="bust" height={height} playMs={playMs} style={{ marginBottom: -Math.round(size * 0.08), marginLeft: left }} />
     </View>
   )
 }

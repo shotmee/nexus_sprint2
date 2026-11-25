@@ -68,6 +68,10 @@ export default function FlipDeck({ slides, lockAt, onLock }: { slides: Slide[]; 
   }, [n, lockIndex])
 
   const current = clamp(Math.round(progress), 0, n - 1)
+  // Видны только два экрана: тот, что сейчас лежит сверху (или переворачивается), и тот, что под ним. Остальные скрыты,
+  // и отдельный слой GPU (will-change) есть только у верхнего. Иначе на телефоне каждый из ~10 экранов — слой во весь
+  // экран, Chrome не хватает памяти на тайлы, и при загрузке и прокрутке экран мигает чёрными полосами
+  const top = clamp(Math.floor(progress), 0, n - 1)
 
   return (
     // Один экран (колода защёлкнулась на lockAt) — высота видимой области (dvh): на телефоне 100vh выше экрана
@@ -77,14 +81,15 @@ export default function FlipDeck({ slides, lockAt, onLock }: { slides: Slide[]; 
         {slides.map((slide, i) => {
           // 0 — экран лежит, 1 — перевёрнут; в начале и конце каждого шага — пауза, чтобы экран можно было рассмотреть
           const turn = clamp((clamp(progress - i, 0, 1) - 0.12) / 0.76, 0, 1)
-          const hidden = turn >= 1
+          const hidden = turn >= 1 || i < top || i > top + 1
+          const visibility = hidden ? ('hidden' as const) : undefined
           const style = reduced.current
-            ? { opacity: 1 - turn, visibility: hidden ? ('hidden' as const) : undefined }
-            : { transform: turn ? `rotateY(${-turn * 180}deg)` : undefined, visibility: hidden ? ('hidden' as const) : undefined }
+            ? { opacity: 1 - turn, visibility }
+            : { transform: turn ? `rotateY(${-turn * 180}deg)` : undefined, willChange: i === top && !hidden ? 'transform' : undefined, visibility }
           return (
             <div key={slide.id} className="deck-screen" style={{ zIndex: n - i, ...style }} aria-hidden={i !== current} aria-label={slide.label}>
               <div className="deck-content">{slide.node}</div>
-              {turn > 0 && <div className="deck-shade" style={{ opacity: Math.sin(turn * Math.PI) * 0.3 }} />}
+              {turn > 0 && !hidden && <div className="deck-shade" style={{ opacity: Math.sin(turn * Math.PI) * 0.3 }} />}
             </div>
           )
         })}

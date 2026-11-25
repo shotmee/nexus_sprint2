@@ -1,6 +1,7 @@
 """Снежа для сайта и приложения: клипы команды на зелёном фоне → анимированные WebP с прозрачностью и статичные PNG.
 
     python docs/brand/mascot/build_mascot.py [папка_с_клипами] [--qa папка]
+    python docs/brand/mascot/build_mascot.py --maps     # только карты файлов из уже нарезанных WebP/PNG (без клипов)
 
 По умолчанию клипы берутся из ../mascot/animations/on_green_background рядом с репозиторием (в git их нет:
 1280×720, 24 к/с, 10 с, статичная камера). Что резать, решает content/mascot.json: у каждой эмоции source —
@@ -21,6 +22,8 @@
 Пишет frontend/src/assets/mascot/, mobile/assets/images/mascot/ и карты файлов frontend/src/components/snezhaAssets.ts,
 mobile/src/components/snezha-assets.ts (эмоции, события, тайминги — из content/mascot.json).
 --qa: контакт-листы на светлом и тёмном фоне для проверки глазами перед коммитом.
+У «по пояс» в картах есть cx — где по ширине кадра голова Снежи (0…1, по статичному кадру): у «радости» и «праздника»
+холст широкий (шарф и руки улетают вбок), и в круглом медальоне центрировать надо по голове, а не по холсту.
 """
 import json
 import shutil
@@ -33,6 +36,9 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
 args = [a for a in sys.argv[1:]]
+MAPS_ONLY = "--maps" in args
+if MAPS_ONLY:
+    args.remove("--maps")
 QA = None
 if "--qa" in args:
     k = args.index("--qa")
@@ -153,6 +159,38 @@ def save_webp(images: list[Image.Image], path: Path) -> tuple[int, int, int]:
     return size, fps, q
 
 
+def head_cx(img: Image.Image) -> float:
+    """Центр головы по ширине кадра, 0…1: средняя по непрозрачности колонка верхней трети фигуры."""
+    a = np.asarray(img.getchannel("A"), dtype=np.float64) / 255
+    rows = np.nonzero((a > 0.3).any(1))[0]
+    top = rows[0]
+    band = a[top:top + max(1, int((rows[-1] - top) * 0.35))]
+    w = band.sum(0)
+    return round(float((w * np.arange(a.shape[1])).sum() / w.sum() / a.shape[1]), 4)
+
+
+def webp_ms(path: Path) -> int:
+    """Длительность петли WebP, мс (её могли сохранить с 20 или 16 к/с)."""
+    im = Image.open(path)
+    total = 0
+    for k in range(im.n_frames):
+        im.seek(k)
+        im.load()  # длительность кадра Pillow знает только после загрузки кадра
+        total += im.info.get("duration", 0)
+    return total
+
+
+def maps_from_files() -> None:
+    """Карты по уже нарезанным файлам (frontend/src/assets/mascot) — когда меняется только код карт, клипы не нужны."""
+    meta = {}
+    for name, em in CONFIG["emotions"].items():
+        for file, crop in [(name, em["crop"])] + ([(f"{name}_bust", "bust")] if em.get("bust") else []):
+            still = Image.open(WEB / f"{file}.png").convert("RGBA")
+            frames = 1 if em.get("static") else round(webp_ms(WEB / f"{file}.webp") * FPS / 1000)  # в кадрах 24 к/с, как в main
+            meta[file] = {"w": still.width, "h": still.height, "frames": frames, "crop": crop, "cx": head_cx(still)}
+    write_maps(meta)
+
+
 def save_png(img: Image.Image, path: Path) -> int:
     img.save(path, "PNG", optimize=True)
     return path.stat().st_size
@@ -210,7 +248,9 @@ def main() -> None:
             anim = None
             if not em.get("static"):
                 anim, fps, q = save_webp(imgs, WEB / f"{file}.webp")
-            meta[file] = {"w": size[0], "h": size[1], "frames": len(imgs), "crop": crop}
+            # Длина петли — по сохранённому WebP (при 20 или 16 к/с она чуть другая), как и в maps_from_files
+            frames = round(webp_ms(WEB / f"{file}.webp") * FPS / 1000) if anim else len(imgs)
+            meta[file] = {"w": size[0], "h": size[1], "frames": frames, "crop": crop, "cx": head_cx(imgs[0])}
             sheets[file] = imgs
             how = f"{fps} к/с, q{q}" if anim else "статично"
             print(f"  {file:15s} {crop:4s} {len(imgs):3d} кадров  webp {anim or 0:>7,} Б ({how})  png {still:>7,} Б")
@@ -268,12 +308,12 @@ def write_maps(meta: dict) -> None:
         if em.get("bust"):
             b = meta[f"{n}_bust"]
             ba = round(b["w"] / b["h"], 4)
-            w_bust = f"{{ anim: {n}BustAnim as string, still: {n}BustStill as string, aspect: {ba} }}"
-            a_bust = f"{{ anim: {req(n + '_bust.webp')} as number, still: {req(n + '_bust.png')} as number, aspect: {ba} }}"
+            w_bust = f"{{ anim: {n}BustAnim as string, still: {n}BustStill as string, aspect: {ba}, cx: {b['cx']} }}"
+            a_bust = f"{{ anim: {req(n + '_bust.webp')} as number, still: {req(n + '_bust.png')} as number, aspect: {ba}, cx: {b['cx']} }}"
         else:
             w_bust = a_bust = "null"
-        web.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {w_anim} as string | null, still: {n}Still as string, bust: {w_bust} as {{ anim: string; still: string; aspect: number }} | null }},\n")
-        app.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {a_anim} as number | null, still: {req(n + '.png')} as number, bust: {a_bust} as {{ anim: number; still: number; aspect: number }} | null }},\n")
+        web.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {w_anim} as string | null, still: {n}Still as string, bust: {w_bust} as {{ anim: string; still: string; aspect: number; cx: number }} | null }},\n")
+        app.append(f"  {n}: {{ title: {title}, crop: '{em['crop']}', ms: {ms}, anim: {a_anim} as number | null, still: {req(n + '.png')} as number, bust: {a_bust} as {{ anim: number; still: number; aspect: number; cx: number }} | null }},\n")
     tail = "} as const\n\nexport type SnezhaEmotion = keyof typeof SNEZHA_EMOTIONS\n\n// Событие продукта → эмоция\nexport const SNEZHA_EVENTS = {\n"
     tail += "".join(f"  {e}: '{v}',\n" for e, v in events.items())
     tail += "} as const satisfies Record<string, SnezhaEmotion>\n\nexport type SnezhaEvent = keyof typeof SNEZHA_EVENTS\n"
@@ -306,4 +346,4 @@ def qa_sheets(sheets: dict) -> None:
 
 
 if __name__ == "__main__":
-    main()
+    maps_from_files() if MAPS_ONLY else main()

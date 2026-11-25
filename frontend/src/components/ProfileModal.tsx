@@ -39,12 +39,15 @@ export default function ProfileModal({ persona, progress, stories, avatar, start
     <Modal onClose={onClose} width="max-w-[640px]" title="Профиль">
       <div className="flex items-center gap-4">
         {avatar ? (
-          <button onClick={onEditAvatar} className="shrink-0 transition hover:-translate-y-0.5" title="Настроить аватар">
+          <button onClick={onEditAvatar} className="relative shrink-0 transition hover:-translate-y-0.5" title="Изменить аватар" aria-label="Изменить аватар">
             {isCustomAvatar(avatar) ? (
               <Avatar selected={avatar.selected} className="size-16 rounded-3xl" />
             ) : (
               <PersonaAvatar id={persona.id} name={persona.name} className="size-16 rounded-3xl text-3xl" />
             )}
+            <span className="absolute -bottom-1 -right-1 grid size-6 place-items-center rounded-full bg-brand text-white ring-2 ring-surface" aria-hidden>
+              <Icon name="pencil" size={13} strokeWidth={2.4} />
+            </span>
           </button>
         ) : (
           <PersonaAvatar id={persona.id} name={persona.name} className="size-16 rounded-3xl text-3xl" />

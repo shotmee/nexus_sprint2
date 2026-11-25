@@ -1,8 +1,8 @@
 // Снежа — маскот и помощница «Старта». Один компонент на весь сайт; то же в приложении — mobile/src/components/snezha.tsx.
 // Эмоции, файлы и «какое событие → какая эмоция» — content/mascot.json (карта файлов snezhaAssets.ts генерируется
 // docs/brand/mascot/build_mascot.py). Новые арты меняют только файлы, код остаётся.
-// Правила показа: крупно на timing.show_ms (3,5 с), потом Снежа уменьшается в угол и замирает; кнопки не закрывает;
-// одна эмоция за раз. «Уменьшить движение» в системе — всегда статичная картинка.
+// Правила показа: анимация timing.show_ms (3,5 с), потом Снежа замирает на статичном кадре того же размера (не уменьшается:
+// пользователь 25.11 — «сначала нормального размера, а потом почему-то уменьшается»); кнопки не закрывает; одна эмоция за раз. «Уменьшить движение» в системе — всегда статичная картинка.
 // Кнопка помощницы и шапка чата — статичная иконка (Mascot в Assistant.tsx), не отсюда.
 import { useEffect, useState, type CSSProperties } from 'react'
 
@@ -29,7 +29,9 @@ export function playFor(emotion: SnezhaEmotion, atLeast: number = SNEZHA_TIMING.
 export function snezhaFrame(emotion: SnezhaEmotion, crop: SnezhaCrop = 'full') {
   const em = SNEZHA_EMOTIONS[emotion]
   const bust = em.bust && (crop === 'bust' || (crop === 'auto' && em.bust.aspect <= 1)) ? em.bust : null
-  return bust ? { anim: bust.anim, still: bust.still, aspect: bust.aspect, bust: true } : { anim: em.anim, still: em.still, aspect: SNEZHA_ASPECT[em.crop], bust: false }
+  return bust
+    ? { anim: bust.anim, still: bust.still, aspect: bust.aspect, cx: bust.cx, bust: true }
+    : { anim: em.anim, still: em.still, aspect: SNEZHA_ASPECT[em.crop], cx: 0.5, bust: false }
 }
 
 /**
@@ -77,29 +79,23 @@ export function Snezha({ emotion, crop = 'full', height, playMs, still = false, 
 
 /**
  * Снежа над окном. По пояс — выглядывает из-за верхнего края (срез спрятан за окном); сидя — сидит на краю.
- * Внутрь окна не заходит — кнопки и текст не закрывает. Через timing.show_ms уменьшается и остаётся на левом углу.
+ * Внутрь окна не заходит — кнопки и текст не закрывает. Размер всё время один: анимация, потом статичный кадр.
+ * quiet — Снежа уже выпрыгивала на прошлом шаге этого окна: без появления и сразу статичный кадр.
  * Родитель — relative-обёртка окна (Modal), у самого окна z-10.
  */
-export function SnezhaPerch({ emotion, startSmall = false }: { emotion: SnezhaEmotion; startSmall?: boolean }) {
-  const [small, setSmall] = useState(startSmall)
-  useEffect(() => {
-    if (startSmall) return setSmall(true)
-    setSmall(false)
-    const t = window.setTimeout(() => setSmall(true), SNEZHA_TIMING.show_ms)
-    return () => window.clearTimeout(t)
-  }, [emotion, startSmall])
+export function SnezhaPerch({ emotion, quiet = false }: { emotion: SnezhaEmotion; quiet?: boolean }) {
   const peek = snezhaFrame(emotion, 'bust').bust
   return (
     <div
       className={`snezha-perch pointer-events-none absolute left-6 sm:left-9 ${peek ? 'bottom-[calc(100%-20px)] z-0' : 'bottom-full z-20 -mb-1.5'}`}
-      data-small={small}
+      data-quiet={quiet}
       aria-hidden
     >
       <Snezha
         key={emotion}
         emotion={emotion}
         crop={peek ? 'bust' : 'full'}
-        playMs={startSmall ? 1 : playFor(emotion)}
+        playMs={quiet ? 1 : playFor(emotion)}
         className={peek ? 'h-[150px] sm:h-[200px]' : 'h-[120px] sm:h-[160px]'}
       />
     </div>

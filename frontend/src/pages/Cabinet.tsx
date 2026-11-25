@@ -624,21 +624,34 @@ export default function Cabinet() {
                   <span className="hidden sm:inline">{done.has(`scenario:${persona.id}`) ? 'Пройти сценарий заново' : 'Проиграть сценарий'}</span>
                 </button>
               )}
-              {/* Аватар со стрелкой — смена героя (как в приложении); плашка уровня — профиль */}
-              <button
-                onClick={() => setSwitching(true)}
-                className={`flex items-center gap-1.5 rounded-full py-1 pl-1 pr-2 sm:gap-2.5 sm:pr-3 ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`}
-                title="Сменить героя"
-                aria-label={`Сменить героя: сейчас ${persona.name}`}
-              >
-                {isCustomAvatar(avatar) ? (
-                  <Avatar selected={avatar.selected} className="size-9 rounded-full" />
-                ) : (
-                  <PersonaAvatar id={persona.id} name={persona.name} className="size-9 rounded-full" />
-                )}
-                <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
-                <Icon name="chevron" size={14} className="rotate-90 opacity-70" />
-              </button>
+              {/* Аватар с карандашом — «Мой аватар»; имя со стрелкой — смена героя (как в приложении); плашка уровня — профиль */}
+              <div className={`flex items-center rounded-full ${pastHero ? 'hover:bg-surface' : 'hover:bg-white/15'}`}>
+                <button
+                  onClick={() => avatar && setModal({ kind: 'avatar' })}
+                  disabled={!avatar}
+                  className="relative shrink-0 rounded-full p-1"
+                  title="Изменить аватар"
+                  aria-label="Изменить аватар"
+                >
+                  {isCustomAvatar(avatar) ? (
+                    <Avatar selected={avatar.selected} className="size-9 rounded-full" />
+                  ) : (
+                    <PersonaAvatar id={persona.id} name={persona.name} className="size-9 rounded-full" />
+                  )}
+                  <span className={`absolute -bottom-0.5 -right-0.5 grid size-[18px] place-items-center rounded-full bg-brand text-white ring-2 ${pastHero ? 'ring-page' : 'ring-white'}`} aria-hidden>
+                    <Icon name="pencil" size={11} strokeWidth={2.6} />
+                  </span>
+                </button>
+                <button
+                  onClick={() => setSwitching(true)}
+                  className="flex items-center gap-1.5 self-stretch rounded-full py-1 pl-1 pr-2 sm:gap-2 sm:pr-3"
+                  title="Сменить героя"
+                  aria-label={`Сменить героя: сейчас ${persona.name}`}
+                >
+                  <span className="hidden text-[15px] font-semibold sm:inline">{persona.name}</span>
+                  <Icon name="chevron" size={14} className="rotate-90 opacity-70" />
+                </button>
+              </div>
               <button
                 data-tour="level"
                 onClick={() => setModal({ kind: 'profile' })}

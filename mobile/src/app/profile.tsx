@@ -7,7 +7,7 @@ import { Alert, Image, Platform, StyleSheet, Switch, View } from 'react-native'
 import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
 import { ART_FILL, CARD_DESIGNS, findCardDesign } from '@/components/card-designs'
-import { HeroAvatar } from '@/components/hero-avatar'
+import { AvatarEditBadge, HeroAvatar } from '@/components/hero-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { STORY_BG, StoryArt } from '@/components/story-art'
 import { ThemeButton } from '@/components/theme-button'
@@ -69,8 +69,9 @@ export default function Profile() {
   return (
     <SheetScreen title="Профиль">
       <View style={styles.who}>
-        <PressableScale onPress={() => router.push('/avatar')} accessibilityLabel="Мой аватар">
+        <PressableScale onPress={() => router.push('/avatar')} accessibilityRole="button" accessibilityLabel="Изменить аватар">
           <HeroAvatar id={p.id} size={72} frame="squircle" />
+          <AvatarEditBadge size={56} />
         </PressableScale>
         <View style={{ flex: 1 }}>
           <T variant="h2">

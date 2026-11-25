@@ -73,7 +73,7 @@ export default function AccountPicker() {
 
   return (
     <div className="min-h-screen">
-      <header className="fixed inset-x-0 top-0 z-[60] border-b border-line bg-page/85 backdrop-blur">
+      <header className="fixed inset-x-0 top-0 z-[60] border-b border-line bg-page/95 sm:bg-page/85 sm:backdrop-blur">
         <div className="mx-auto flex max-w-[1180px] items-center gap-3 px-4 py-3 sm:px-8">
           <button onClick={() => goToSlide('hero')} aria-label="В начало"><Logo size={34} /></button>
           <ThemeToggle />

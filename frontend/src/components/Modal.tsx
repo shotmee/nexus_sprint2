@@ -11,13 +11,13 @@ interface Props {
   children: ReactNode
   width?: string
   tone?: 'default' | 'danger'
-  /** Снежа над окном: крупно 3,5 с, потом садится на угол. Над окном оставлено место на её высоту */
+  /** Снежа над окном: анимация 3,5 с, потом статичный кадр того же размера. Над окном оставлено место на её высоту */
   mascot?: SnezhaEmotion | null
-  /** Снежа сразу маленькая на углу — когда она уже выпрыгивала на прошлом шаге этого же окна */
-  mascotSmall?: boolean
+  /** Снежа без появления и сразу статичная — когда она уже выпрыгивала на прошлом шаге этого же окна */
+  mascotQuiet?: boolean
 }
 
-export default function Modal({ title, onClose, onBack, children, width = 'max-w-[520px]', tone = 'default', mascot, mascotSmall = false }: Props) {
+export default function Modal({ title, onClose, onBack, children, width = 'max-w-[520px]', tone = 'default', mascot, mascotQuiet = false }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -30,7 +30,7 @@ export default function Modal({ title, onClose, onBack, children, width = 'max-w
           Нажатие на это пустое место закрывает окно, как нажатие на фон */}
       <div className={`animate-rise w-full ${width} ${mascot ? 'pt-[130px] sm:pt-[180px]' : ''}`}>
         <div className="relative" onClick={(e) => e.stopPropagation()}>
-          {mascot && <SnezhaPerch emotion={mascot} startSmall={mascotSmall} />}
+          {mascot && <SnezhaPerch emotion={mascot} quiet={mascotQuiet} />}
           <div
             role="dialog"
             aria-modal

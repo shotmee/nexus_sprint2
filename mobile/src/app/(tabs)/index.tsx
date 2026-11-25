@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { useLiveRisk } from '@/bank/use-live-risk'
-import { HeroAvatar } from '@/components/hero-avatar'
+import { AvatarEditBadge, HeroAvatar } from '@/components/hero-avatar'
 import { BalanceCard } from '@/components/balance-card'
 import { BankSeesCard, SpendingCard } from '@/components/finance'
 import { Mascot } from '@/components/mascot'
@@ -61,18 +61,23 @@ export default function Home() {
       showsVerticalScrollIndicator={false}
       contentInsetAdjustmentBehavior="never"
     >
-      {/* Шапка: аватар → смена героя, Снежа и профиль */}
+      {/* Шапка: аватар с карандашом → «Мой аватар», имя со стрелкой → смена героя; справа тур, Снежа и профиль */}
       <View style={styles.header}>
-        <PressableScale onPress={() => router.push('/accounts')} style={styles.who} haptic>
-          <HeroAvatar id={p.id} size={46} />
-          <View>
-            <T variant="title">{p.name}</T>
-            <T variant="caption" muted>
-              {p.age} лет · сменить
-            </T>
-          </View>
-          <Icon name="chevronDown" size={16} color={c.muted} />
-        </PressableScale>
+        <View style={styles.who}>
+          <PressableScale onPress={() => router.push('/avatar')} haptic accessibilityRole="button" accessibilityLabel="Изменить аватар">
+            <HeroAvatar id={p.id} size={46} />
+            <AvatarEditBadge size={46} />
+          </PressableScale>
+          <PressableScale onPress={() => router.push('/accounts')} style={styles.who} haptic accessibilityRole="button" accessibilityLabel={`Сменить героя: сейчас ${p.name}`}>
+            <View>
+              <T variant="title">{p.name}</T>
+              <T variant="caption" muted>
+                {p.age} лет · сменить
+              </T>
+            </View>
+            <Icon name="chevronDown" size={16} color={c.muted} />
+          </PressableScale>
+        </View>
         <View style={styles.headerRight}>
           <PressableScale onPress={() => setTourOpen(true)} style={[styles.round, { backgroundColor: c.surface }]} accessibilityLabel="Как тут всё устроено">
             <Icon name="help" size={20} color={c.ink} />

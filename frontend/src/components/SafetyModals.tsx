@@ -310,7 +310,7 @@ export function SosModal({ persona, txs, initialBranch, onClose, onChanged, onCo
       onClose={onClose}
       onBack={() => setBranchId(null)}
       mascot={finished ? emotionFor('safe_exit_done') : emotionFor('sos_open')}
-      mascotSmall={!finished && fromList}
+      mascotQuiet={!finished && fromList}
     >
       <ol className="space-y-3">
         {branch.steps.map((s, i) => (

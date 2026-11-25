@@ -58,6 +58,7 @@ const PATHS: Record<string, string> = {
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0V4zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6',
   camera: 'M4 8h4l2-3h4l2 3h4v11H4V8zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z',
   paste: 'M9 4h6v3H9V4zM7 5H5v16h14V5h-2M9 12h6M9 16h4',
+  pencil: 'M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4',
 }
 
 export type IconName = keyof typeof PATHS

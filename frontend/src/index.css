@@ -172,16 +172,15 @@ body {
   .animate-rise, .animate-fade, .animate-slide, .animate-drop { animation: none; }
 }
 
-/* Снежа (components/Snezha.tsx): выглядывает из-за окна, через timing.show_ms уменьшается и остаётся на углу */
+/* Снежа (components/Snezha.tsx): выглядывает из-за окна; размер не меняется (анимация, потом статичный кадр) */
 @keyframes snezha-pop {
   from { opacity: 0; transform: translateY(18px) scale(0.86); }
   to { opacity: 1; transform: none; }
 }
-.snezha-perch { transform-origin: 0% 100%; transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .snezha-perch > * { animation: snezha-pop 0.38s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-.snezha-perch[data-small='true'] { transform: scale(var(--snezha-small, 0.46)); }
+.snezha-perch[data-quiet='true'] > * { animation: none; }
 @media (prefers-reduced-motion: reduce) {
-  .snezha-perch, .snezha-perch > * { transition: none; animation: none; }
+  .snezha-perch > * { animation: none; }
 }
 
 /* Страница комикса: размеры текста — от ширины страницы (cqw), чтобы книга одинаково выглядела на любом экране */
@@ -236,7 +235,7 @@ body {
 .deck-stage { perspective: 2400px; }
 .deck-screen {
   position: absolute; inset: 0; transform-origin: left center; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: var(--color-page); will-change: transform;
+  background: var(--color-page);
 }
 .deck-screen::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
