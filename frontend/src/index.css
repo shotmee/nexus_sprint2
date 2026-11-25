@@ -185,6 +185,17 @@ body {
 
 /* Страница комикса: размеры текста — от ширины страницы (cqw), чтобы книга одинаково выглядела на любом экране */
 .comic-page { position: absolute; inset: 0; overflow: hidden; background: var(--comic-paper); container-type: inline-size; user-select: none; }
+/* Край страницы как в напечатанном комиксе: толстая тёмная рамка поверх рисунка */
+.comic-page::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 1.6cqw solid #d9dcf6; box-shadow: inset 0 0 0 0.5cqw #f4f5ff; }
+.comic-confetti rect { animation: comic-flutter 2.4s ease-in-out infinite alternate; }
+.comic-sparks path { animation: comic-twinkle 1.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes comic-flutter { from { translate: 0 -3px; } to { translate: 0 4px; } }
+@keyframes comic-twinkle { 0%, 100% { scale: 0.6; opacity: 0.5; } 50% { scale: 1.15; opacity: 1; } }
+.comic-gloom line { animation: comic-gloom 2.2s ease-in-out infinite alternate; }
+.comic-drop { animation: comic-drop 1.8s ease-in-out infinite; }
+@keyframes comic-gloom { from { opacity: 0.45; } to { opacity: 0.9; } }
+@keyframes comic-drop { 0%, 100% { translate: 0 0; } 50% { translate: 0 5px; } }
+@media (prefers-reduced-motion: reduce) { .comic-confetti rect, .comic-sparks path, .comic-gloom line, .comic-drop { animation: none; } }
 :root[data-theme='dark'] .comic-page svg { filter: brightness(0.92) saturate(0.95); }
 .comic-caption {
   background: #fff1a8; color: #16171d; border: 0.55cqw solid #16171d; border-radius: 0.8cqw;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Lesson } from '../api/types'
 import Icon from './Icon'
-import { emotionFor, playFor, Snezha } from './Snezha'
+import { emotionFor, Snezha } from './Snezha'
 import StoryArt, { STORY_BG, STORY_INK, storyBackground } from './StoryArt'
 
 const SLIDE_MS = 7000
@@ -193,7 +193,6 @@ export function StoryViewer({ stories, start, done, onClose, onFinish, onAction 
               emotion={mood}
               crop="bust"
               fade
-              playMs={playFor(mood)}
               className="h-full max-h-[240px] min-h-[120px]"
             />
           ) : (

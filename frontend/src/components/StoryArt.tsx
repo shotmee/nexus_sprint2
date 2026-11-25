@@ -1,5 +1,5 @@
-// Иллюстрации историй: плоские сцены в мягкой палитре сайта (синий из лого смягчён, остальное — пастель).
-// Всё в SVG, без внешних картинок. Фон сцены светлый и одинаковый у всех историй.
+// Иллюстрации историй: рисованные 2D-картинки со Снежей в палитре сайта (assets/stories, промты — Gemini).
+// Векторные сцены ниже — запасной вариант для историй без картинки. Фон светлый и одинаковый у всех историй.
 import type { ReactNode } from 'react'
 
 type Pal = {
@@ -34,8 +34,8 @@ const P: Pal = {
   white: '#ffffff',
 }
 
-/** Фон плитки и полноэкранной истории */
-export const STORY_BG = '#ebefff'
+/** Фон плитки и полноэкранной истории — в цвет фона рисованных картинок */
+export const STORY_BG = '#e5e6fc'
 /** Цвет текста поверх сцены — фиксированный, не зависит от тёмной темы сайта */
 export const STORY_INK = P.ink
 
@@ -43,7 +43,18 @@ export function storyBackground(_id?: string) {
   return STORY_BG
 }
 
+// Рисованные 2D-картинки со Снежей (assets/stories/<id>.webp); если картинки для истории нет — векторная сцена ниже
+const ART = Object.fromEntries(
+  Object.entries(import.meta.glob('../assets/stories/*.webp', { eager: true, import: 'default' })).map(([path, url]) => [
+    path.replace(/^.*\/(.+)\.webp$/, '$1'),
+    url as string,
+  ]),
+) as Record<string, string>
+
 export default function StoryArt({ id, className = '' }: { id: string; uid?: string; className?: string }) {
+  if (ART[id]) {
+    return <img src={ART[id]} alt="" aria-hidden draggable={false} decoding="async" className={`aspect-square select-none object-contain ${className}`} />
+  }
   const scene = SCENE[id] ?? SCENE.dont_share_card
   return (
     <svg viewBox="0 0 200 200" className={className} aria-hidden>
