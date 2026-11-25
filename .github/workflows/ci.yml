@@ -102,13 +102,29 @@ jobs:
     name: Образы — уязвимости (Trivy) и SBOM
     runs-on: ubuntu-latest
     env:
-      TRIVY: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${{ github.workspace }}:/work -w /work aquasec/trivy:0.57.1
+      # База уязвимостей качается один раз (шаг ниже) в кэш runner.temp; сканы берут её оттуда без обновления
+      TRIVY_DL: docker run --rm -v ${{ runner.temp }}/trivy-cache:/root/.cache/trivy aquasec/trivy:0.57.1
+      TRIVY: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${{ github.workspace }}:/work -v ${{ runner.temp }}/trivy-cache:/root/.cache/trivy -e TRIVY_SKIP_DB_UPDATE=true -e TRIVY_SKIP_JAVA_DB_UPDATE=true -w /work aquasec/trivy:0.57.1
     steps:
       - uses: actions/checkout@v4
       - name: Сборка образов, как на стенде
         run: |
           docker build -t start-backend:ci backend
           docker build -t start-frontend:ci -f frontend/Dockerfile.prod --build-context mobile=mobile frontend
+      # Зеркало mirror.gcr.io иногда отдаёт BLOB_UNKNOWN — пробуем по очереди три источника базы, по три раза
+      - name: Trivy — база уязвимостей
+        run: |
+          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          for attempt in 1 2 3; do
+            for repo in mirror.gcr.io/aquasec/trivy-db:2 ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2; do
+              if $TRIVY_DL image --quiet --download-db-only --db-repository "$repo"; then
+                echo "база уязвимостей: $repo (попытка $attempt)"; exit 0
+              fi
+              echo "::warning::не скачалась база из $repo (попытка $attempt)"
+            done
+            sleep $((attempt * 20))
+          done
+          echo "::error::база уязвимостей Trivy не скачалась ни из одного источника"; exit 1
       # C37: сборка падает на критичной уязвимости, для которой есть исправление
       - name: Trivy — CRITICAL с исправлением роняют сборку
         run: |
@@ -121,9 +137,11 @@ jobs:
           for img in start-backend:ci start-frontend:ci; do
             echo "### $img" >> "$GITHUB_STEP_SUMMARY"
             $TRIVY image --quiet --scanners vuln --severity HIGH,CRITICAL --format table "$img" | tee -a trivy-report.txt
-            $TRIVY image --quiet --scanners vuln --severity HIGH,CRITICAL --format json "$img" \
-              | python3 -c "import sys,json; d=json.load(sys.stdin); vs=[v for r in d.get('Results',[]) for v in r.get('Vulnerabilities') or []]; print(f\"CRITICAL: {sum(v['Severity']=='CRITICAL' for v in vs)}, HIGH: {sum(v['Severity']=='HIGH' for v in vs)}, из них с исправлением: {sum(bool(v.get('FixedVersion')) for v in vs)}\")" \
-              >> "$GITHUB_STEP_SUMMARY"
+            if $TRIVY image --quiet --scanners vuln --severity HIGH,CRITICAL --format json --output "trivy-${img%%:*}.json" "$img" 2>/dev/null; then
+              python3 -c "import sys,json; d=json.load(open(sys.argv[1])); vs=[v for r in d.get('Results',[]) for v in r.get('Vulnerabilities') or []]; print(f\"CRITICAL: {sum(v['Severity']=='CRITICAL' for v in vs)}, HIGH: {sum(v['Severity']=='HIGH' for v in vs)}, из них с исправлением: {sum(bool(v.get('FixedVersion')) for v in vs)}\")" "trivy-${img%%:*}.json" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "Trivy не отработал — см. лог шага" >> "$GITHUB_STEP_SUMMARY"
+            fi
           done
       # SBOM — опись компонентов в формате CycloneDX: что внутри образов и какие npm-пакеты в сборке фронта
       - name: SBOM (CycloneDX)
