@@ -14,6 +14,7 @@ import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
 import { T } from '@/components/ui/text'
+import { SnezhaLoaderInline } from '@/components/snezha'
 import { defaultAvatar, fits, isCustomAvatar, unlockHint, type AvatarCategory, type AvatarItem, type AvatarSelection, type AvatarState } from '@/engine/avatar'
 import { LESSONS } from '@/engine/content'
 import { useUi } from '@/store/ui-store'
@@ -46,7 +47,7 @@ export default function AvatarScreen() {
   if (!state || !draft) {
     return (
       <SheetScreen title="Мой аватар">
-        <T muted>{error ?? 'Загружаем…'}</T>
+        {error ? <T muted>{error}</T> : <SnezhaLoaderInline text="Загружаем аватар…" />}
       </SheetScreen>
     )
   }

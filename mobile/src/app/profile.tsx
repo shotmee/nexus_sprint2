@@ -263,7 +263,7 @@ export default function Profile() {
           title="Сбросить счёт героя"
           onPress={() =>
             confirmReset(() => {
-              resetCurrent().catch((e) => useUi.getState().notify(errorText(e)))
+              resetCurrent().catch((e) => useUi.getState().fail(errorText(e)))
               router.back()
             })
           }

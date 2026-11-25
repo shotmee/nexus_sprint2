@@ -7,7 +7,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { Field } from '@/components/forms'
 import { SheetScreen } from '@/components/sheet-screen'
-import { emotionFor, playFor, Snezha } from '@/components/snezha'
+import { emotionFor, playFor, Snezha, SnezhaMedal } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
@@ -33,11 +33,18 @@ export default function Shield() {
   useEffect(() => () => useUi.getState().set({ shieldText: '' }), [])
   const [result, setResult] = useState<ShieldResult | null>(null)
   const [nonce, setNonce] = useState(0)
+  const [thinking, setThinking] = useState(false)
 
+  // Проверка идёт на телефоне мгновенно; Снежа «думает» 0,9 с — чтобы было видно, что текст проверили
   const check = (value = text) => {
     if (!value.trim()) return
-    setResult(checkMessage(value))
-    setNonce((n) => n + 1)
+    setResult(null)
+    setThinking(true)
+    setTimeout(() => {
+      setResult(checkMessage(value))
+      setThinking(false)
+      setNonce((n) => n + 1)
+    }, 900)
   }
 
   const color = result ? riskColor[result.risk] : c.brand
@@ -74,7 +81,14 @@ export default function Shield() {
         />
       </View>
 
-      {!result ? (
+      {thinking ? (
+        <View style={styles.thinking}>
+          <SnezhaMedal emotion={emotionFor('shield_checking')} size={156} bg={c.brandSoft} />
+          <T variant="bodyStrong" muted>
+            Снежа проверяет сообщение…
+          </T>
+        </View>
+      ) : !result ? (
         <>
           <T variant="label" muted style={{ marginTop: 22, marginBottom: 8 }}>
             Примеры
@@ -164,6 +178,7 @@ const styles = StyleSheet.create({
   area: { marginTop: 14, minHeight: 120 },
   row: { flexDirection: 'row', gap: 8, marginTop: 10 },
   example: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, padding: 12 },
+  thinking: { alignItems: 'center', gap: 10, marginTop: 24 },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 22, padding: 16, overflow: 'hidden' },
   verdictIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   flags: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },

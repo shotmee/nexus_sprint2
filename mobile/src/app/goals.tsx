@@ -17,6 +17,8 @@ import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
 import { alpha, useTheme } from '@/theme/use-theme'
 import { Enter } from '@/components/ui/enter'
+import { emotionFor } from '@/components/snezha'
+import { getAccount } from '@/store/app-store'
 
 export default function Goals() {
   const { c } = useTheme()
@@ -33,11 +35,15 @@ export default function Goals() {
 
   const put = async (goalId: string, amount: number) => {
     try {
+      const before = acc.goals.find((g) => g.id === goalId)
       const r = await bank.deposit(goalId, amount)
-      ui.notify(r.message)
+      const goal = getAccount()?.goals.find((g) => g.id === goalId)
+      // Цель собрана — Снежа празднует; просто пополнение — радуется (если не прыгает над XP)
+      if (goal && before && before.saved < before.target && goal.saved >= goal.target) ui.notify(`Цель «${goal.title}» собрана!`, emotionFor('goal_reached'))
+      else ui.notify(r.message, r.gained > 0 ? undefined : emotionFor('goal_deposit'))
       ui.celebrateXp(r.gained)
     } catch (e) {
-      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      ui.fail(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -46,7 +52,7 @@ export default function Goals() {
       const r = await bank.withdraw(goalId, amount)
       ui.notify(r.message)
     } catch (e) {
-      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      ui.fail(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -54,7 +60,7 @@ export default function Goals() {
     try {
       ui.notify((await bank.confirmWithdraw(goalId)).message)
     } catch (e) {
-      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      ui.fail(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -71,7 +77,7 @@ export default function Goals() {
       setParent(false)
       setCreating(false)
     } catch (e) {
-      ui.notify(errorText(e))
+      ui.fail(errorText(e))
     }
   }
 

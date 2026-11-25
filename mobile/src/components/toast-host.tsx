@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/use-theme'
 
 import { T } from './ui/text'
 import { Enter } from '@/components/ui/enter'
+import { playFor, Snezha } from './snezha'
 
 export function ToastHost() {
   const toast = useUi((s) => s.toast)
@@ -17,7 +18,7 @@ export function ToastHost() {
 
   useEffect(() => {
     if (!toast) return
-    const t = setTimeout(hide, 3200)
+    const t = setTimeout(hide, toast.emotion ? 4500 : 3200)
     return () => clearTimeout(t)
   }, [toast, hide])
 
@@ -25,11 +26,13 @@ export function ToastHost() {
   return (
     <Enter
       key={toast.id}
-     
       pointerEvents="none"
-      style={[styles.toast, { bottom: insets.bottom + 96, backgroundColor: c.night, shadowColor: c.shadow }]}
+      style={[styles.toast, { bottom: insets.bottom + 96, backgroundColor: c.night, shadowColor: c.shadow }, toast.emotion ? styles.withSnezha : null]}
     >
-      <T variant="bodyStrong" color="#fff" center>
+      {toast.emotion ? (
+        <Snezha emotion={toast.emotion} crop="bust" height={92} playMs={playFor(toast.emotion)} style={styles.snezha} />
+      ) : null}
+      <T variant="bodyStrong" color="#fff" center={!toast.emotion} style={toast.emotion ? { flexShrink: 1 } : undefined}>
         {toast.text}
       </T>
     </Enter>
@@ -50,4 +53,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 10 },
     elevation: 10,
   },
+  // Снежа слева, срез — по нижнему краю тоста; голова выглядывает над ним
+  withSnezha: { flexDirection: 'row', alignItems: 'center', minHeight: 60, paddingLeft: 116 },
+  snezha: { position: 'absolute', left: 6, bottom: 0 },
 })

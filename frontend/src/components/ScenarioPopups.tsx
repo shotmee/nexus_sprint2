@@ -124,7 +124,7 @@ export function ScenarioWindow({ popup, personaName, incoming, live, lastMessage
   if (popup.type === 'pressure' || popup.type === 'threat') {
     const threat = popup.type === 'threat'
     return (
-      <Modal tone="danger" onClose={actions.close} title={<Title icon="alert" danger>{threat ? 'Вам угрожают' : 'Вас торопят'}</Title>}>
+      <Modal tone="danger" onClose={actions.close} mascot={emotionFor(threat ? 'threat' : 'pressure')} title={<Title icon="alert" danger>{threat ? 'Вам угрожают' : 'Вас торопят'}</Title>}>
         <Quote />
         <p className="mt-4 text-[15px] leading-relaxed text-ink/80">
           {threat

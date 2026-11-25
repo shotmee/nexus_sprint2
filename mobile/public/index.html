@@ -27,6 +27,17 @@
 
   <body>
     <noscript>Чтобы открыть «Старт», включите JavaScript.</noscript>
-    <div id="root"></div>
+    <!-- Заставка, пока грузится приложение: Снежа думает, полоса заполняется (стили — .boot в web.css).
+         React заменит содержимое #root, когда загрузится -->
+    <div id="root">
+      <div class="boot" role="status" aria-live="polite">
+        <picture class="boot-snezha" aria-hidden="true">
+          <source media="(prefers-reduced-motion: reduce)" srcset="/app/loader-snezha.png" />
+          <img src="/app/loader-snezha.webp" alt="" />
+        </picture>
+        <span class="boot-bar" aria-hidden="true"><span></span></span>
+        <span>Загружаем «Старт»…</span>
+      </div>
+    </div>
   </body>
 </html>

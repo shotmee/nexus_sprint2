@@ -3,6 +3,10 @@ import helloStill from '../assets/mascot/hello.png'
 import helloAnim from '../assets/mascot/hello.webp'
 import helloBustStill from '../assets/mascot/hello_bust.png'
 import helloBustAnim from '../assets/mascot/hello_bust.webp'
+import thinkStill from '../assets/mascot/think.png'
+import thinkAnim from '../assets/mascot/think.webp'
+import thinkBustStill from '../assets/mascot/think_bust.png'
+import thinkBustAnim from '../assets/mascot/think_bust.webp'
 import surpriseStill from '../assets/mascot/surprise.png'
 import surpriseAnim from '../assets/mascot/surprise.webp'
 import surpriseBustStill from '../assets/mascot/surprise_bust.png'
@@ -38,6 +42,7 @@ export const SNEZHA_ASPECT = {"body": 0.7833, "sit": 1.3214} as const
 
 export const SNEZHA_EMOTIONS = {
   hello: { title: "Привет", crop: 'body', ms: 2583, anim: helloAnim as string | null, still: helloStill as string, bust: { anim: helloBustAnim as string, still: helloBustStill as string, aspect: 0.8375 } as { anim: string; still: string; aspect: number } | null },
+  think: { title: "Думает", crop: 'body', ms: 2917, anim: thinkAnim as string | null, still: thinkStill as string, bust: { anim: thinkBustAnim as string, still: thinkBustStill as string, aspect: 0.7812 } as { anim: string; still: string; aspect: number } | null },
   surprise: { title: "Удивление", crop: 'body', ms: 2000, anim: surpriseAnim as string | null, still: surpriseStill as string, bust: { anim: surpriseBustAnim as string, still: surpriseBustStill as string, aspect: 0.5938 } as { anim: string; still: string; aspect: number } | null },
   stop: { title: "Стоп", crop: 'body', ms: 2000, anim: stopAnim as string | null, still: stopStill as string, bust: { anim: stopBustAnim as string, still: stopBustStill as string, aspect: 0.775 } as { anim: string; still: string; aspect: number } | null },
   support: { title: "Поддержка", crop: 'sit', ms: 2583, anim: supportAnim as string | null, still: supportStill as string, bust: null as { anim: string; still: string; aspect: number } | null },
@@ -70,6 +75,24 @@ export const SNEZHA_EVENTS = {
   shield_safe: 'wink',
   lesson_hint: 'wink',
   empty: 'sit',
+  landing: 'hello',
+  login: 'hello',
+  how_it_works: 'think',
+  shield_checking: 'think',
+  pressure: 'stop',
+  threat: 'support',
+  after_cancel: 'support',
+  level_up: 'celebrate',
+  goal_reached: 'celebrate',
+  goal_deposit: 'joy',
+  birthday: 'celebrate',
+  bridge: 'hello',
+  pushkin: 'hello',
+  tour_start: 'hello',
+  tour_step: 'wink',
+  tour_end: 'joy',
+  error: 'sad',
+  loading: 'think',
 } as const satisfies Record<string, SnezhaEmotion>
 
 export type SnezhaEvent = keyof typeof SNEZHA_EVENTS

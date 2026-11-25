@@ -5,6 +5,7 @@ import type { Goal, GoalProducts, ScenarioPopup } from '../api/types'
 import { rub } from '../lib'
 import Icon from './Icon'
 import Modal from './Modal'
+import { emotionFor, type SnezhaEmotion } from './Snezha'
 
 // Окна каналов роста «Старта»: скоро 14, мост из «Детского банка», витрина «Пушкинской карты», цель.
 
@@ -51,7 +52,7 @@ function GoalRow({ goal }: { goal: Goal }) {
 
 export function BirthdayWindow({ popup, onClose }: { popup: ScenarioPopup; onClose: () => void }) {
   return (
-    <Modal onClose={onClose} title={<Title icon="star">{popup.title ?? 'Скоро 14!'}</Title>}>
+    <Modal onClose={onClose} mascot={emotionFor('birthday')} title={<Title icon="star">{popup.title ?? 'Скоро 14!'}</Title>}>
       <p className="text-[16px] leading-relaxed text-ink/80">{popup.text}</p>
       <ul className="mt-4 space-y-2 text-[15px]">
         {['Своя карта по паспорту — без новой заявки', 'Цели, копилка и опыт переносятся', 'Родитель подтвердит переход в своём приложении'].map((x) => (
@@ -89,7 +90,7 @@ export function BridgeWindow({ popup, goals, xp, onMigrate, onClose }: {
   }
 
   return (
-    <Modal onClose={onClose} title={<Title icon="spark">{popup.title ?? 'Переход в «Старт»'}</Title>}>
+    <Modal onClose={onClose} mascot={emotionFor('bridge')} title={<Title icon="spark">{popup.title ?? 'Переход в «Старт»'}</Title>}>
       <p className="text-[16px] leading-relaxed text-ink/80">{popup.text}</p>
       <div className="mt-4 text-sm font-bold uppercase tracking-wide text-muted">Переносим в «Старт»</div>
       <div className="mt-2 space-y-2">
@@ -127,7 +128,7 @@ export function PushkinWindow({ popup, onActivate, onClose }: {
   }, [])
 
   return (
-    <Modal onClose={onClose} title={<Title icon="film">{popup.title ?? '«Пушкинская карта»'}</Title>}>
+    <Modal onClose={onClose} mascot={emotionFor('pushkin')} title={<Title icon="film">{popup.title ?? '«Пушкинская карта»'}</Title>}>
       <p className="text-[16px] leading-relaxed text-ink/80">{popup.text}</p>
       <ul className="mt-4 space-y-2 text-[15px]">
         {offers.map((x) => (
@@ -163,7 +164,7 @@ export function GoalWindow({ popup, goal, amount, onDeposit, onClose }: {
 }) {
   const [busy, setBusy] = useState(false)
   return (
-    <Modal onClose={onClose} title={<Title icon="piggy">{popup.title ?? 'Копилка'}</Title>}>
+    <Modal onClose={onClose} mascot={emotionFor('goal_deposit')} title={<Title icon="piggy">{popup.title ?? 'Копилка'}</Title>}>
       <p className="text-[16px] leading-relaxed text-ink/80">{popup.text}</p>
       {goal && <div className="mt-4"><GoalRow goal={goal} /></div>}
       <div className="mt-6 grid gap-2">
@@ -184,12 +185,13 @@ export function GoalWindow({ popup, goal, amount, onDeposit, onClose }: {
 }
 
 // Копилка вне сценария: пополнить цель или завести новую
-export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
+export function GoalsModal({ personaId, goals, onChanged, onClose, notify, fail }: {
   personaId: string
   goals: Goal[]
   onChanged: () => Promise<void>
   onClose: () => void
-  notify: (text: string) => void
+  notify: (text: string, emotion?: SnezhaEmotion) => void
+  fail: (text: string) => void
 }) {
   const [title, setTitle] = useState('')
   const [target, setTarget] = useState('')
@@ -203,15 +205,15 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
     api.goalProducts().then(setProducts).catch(() => null)
   }, [])
 
-  const run = async (fn: () => Promise<{ message: string }>) => {
+  const run = async (fn: () => Promise<{ message: string }>, emotion?: SnezhaEmotion) => {
     try {
-      notify((await fn()).message)
+      notify((await fn()).message, emotion)
       await onChanged()
     } catch (e) {
-      notify((e as Error).message)
+      fail((e as Error).message)
     }
   }
-  const put = (g: Goal, amount: number) => run(() => api.depositGoal(personaId, g.id, amount))
+  const put = (g: Goal, amount: number) => run(() => api.depositGoal(personaId, g.id, amount), emotionFor('goal_deposit'))
   const take = (g: Goal, amount: number) => run(() => api.withdrawGoal(personaId, g.id, amount))
   const confirm = (g: Goal) => run(() => api.confirmWithdraw(personaId, g.id))
 
@@ -225,7 +227,7 @@ export function GoalsModal({ personaId, goals, onChanged, onClose, notify }: {
       await onChanged()
       setCreating(false)
     } catch (e) {
-      notify((e as Error).message)
+      fail((e as Error).message)
     }
   }
 

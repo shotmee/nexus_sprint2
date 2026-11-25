@@ -85,7 +85,7 @@ server {{
     }}
 
     # ---------- Открыто без входа: только страница входа ----------
-    location ~ ^/(login\\.html|login\\.js|login\\.css|theme-init\\.js|favicon\\.svg)$ {{
+    location ~ ^/(login\\.html|login\\.js|login\\.css|login-snezha\\.webp|login-snezha\\.png|theme-init\\.js|favicon\\.svg)$ {{
         add_header Cache-Control "no-cache" always;
 {headers("        ")}
         try_files $uri =404;

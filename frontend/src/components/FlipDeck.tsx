@@ -70,8 +70,10 @@ export default function FlipDeck({ slides, lockAt, onLock }: { slides: Slide[]; 
   const current = clamp(Math.round(progress), 0, n - 1)
 
   return (
-    <section ref={ref} id="deck" data-slides={slides.map((s) => s.id).join(',')} style={{ height: `${n * 100}vh` }}>
-      <div className="deck-stage sticky top-0 h-screen overflow-hidden">
+    // Один экран (колода защёлкнулась на lockAt) — высота видимой области (dvh): на телефоне 100vh выше экрана
+    // из-за панели браузера, и страница ездила вверх-вниз
+    <section ref={ref} id="deck" data-slides={slides.map((s) => s.id).join(',')} style={{ height: n === 1 ? '100dvh' : `${n * 100}vh` }}>
+      <div className={`deck-stage sticky top-0 overflow-hidden ${n === 1 ? 'h-dvh' : 'h-screen'}`}>
         {slides.map((slide, i) => {
           // 0 — экран лежит, 1 — перевёрнут; в начале и конце каждого шага — пауза, чтобы экран можно было рассмотреть
           const turn = clamp((clamp(progress - i, 0, 1) - 0.12) / 0.76, 0, 1)

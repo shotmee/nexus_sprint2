@@ -106,6 +106,30 @@ export function SnezhaPerch({ emotion, startSmall = false }: { emotion: SnezhaEm
   )
 }
 
+/**
+ * Загрузка страницы: Снежа думает, полоса заполняется до 92 % и ждёт, пока страница появится (настоящего процента
+ * загрузки у браузера нет). Те же классы — у заставки в index.html, пока грузится код сайта.
+ */
+export function SnezhaLoader({ text }: { text: string }) {
+  return (
+    <div className="boot" role="status" aria-live="polite">
+      <Snezha emotion={emotionFor('loading')} crop="bust" className="boot-snezha" />
+      <span className="boot-bar" aria-hidden><span /></span>
+      <span className="boot-text">{text}</span>
+    </div>
+  )
+}
+
+/** Ошибка связи: грустная Снежа и текст */
+export function SnezhaError({ text, className = '' }: { text: string; className?: string }) {
+  return (
+    <div className={`flex items-end gap-3 overflow-hidden rounded-3xl bg-risk-high/10 pl-3 pr-5 pt-2 text-risk-high ${className}`}>
+      <Snezha emotion={emotionFor('error')} crop="bust" height={104} playMs={playFor(emotionFor('error'))} />
+      <p className="self-center py-3 text-[15px] font-semibold leading-snug">{text}</p>
+    </div>
+  )
+}
+
 /** Пустой экран: сидящая Снежа (статично) и подпись */
 export function SnezhaEmpty({ text, className = '' }: { text: string; className?: string }) {
   return (

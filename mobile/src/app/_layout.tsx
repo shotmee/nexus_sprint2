@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 
 import { Celebrate } from '@/components/celebrate'
+import { LoaderHost } from '@/components/loader-host'
 import { AnimatedSplash } from '@/components/logo'
 import { PushHost } from '@/components/push-host'
 import { ScenarioDock } from '@/components/scenario-dock'
@@ -131,6 +132,7 @@ export default function RootLayout() {
           <PushHost />
           <ToastHost />
           <Celebrate />
+          <LoaderHost />
           <UpdatePrompt />
           {intro ? <AnimatedSplash onDone={endIntro} /> : null}
         </ThemeProvider>

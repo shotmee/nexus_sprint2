@@ -144,6 +144,7 @@ export function AfterCancelModal({ amount, from, onReturn, onLater }: {
   return (
     <Modal
       onClose={onLater}
+      mascot={emotionFor('after_cancel')}
       title={
         <span className="flex items-center gap-3">
           <span className="grid size-11 place-items-center rounded-2xl bg-risk-low text-white">
@@ -390,11 +391,17 @@ export function ShieldModal({ initialText = '', personaId, onClose, onOpenSos }:
   const [error, setError] = useState('')
   const [preview, setPreview] = useState<string | null>(null)
 
+  // Снежа думает, пока идёт проверка: не меньше 0,9 с — иначе её не успеть заметить
+  const pause = () => new Promise((r) => window.setTimeout(r, 900))
   const check = async () => {
     setBusy(true)
     setError('')
+    setResult(null)
     try {
-      setResult(await api.shield(text, personaId))
+      const [r] = await Promise.all([api.shield(text, personaId), pause()])
+      setResult(r)
+    } catch (e) {
+      setError((e as Error).message)
     } finally {
       setBusy(false)
     }
@@ -422,7 +429,9 @@ export function ShieldModal({ initialText = '', personaId, onClose, onOpenSos }:
     <Modal
       title="Проверить сообщение"
       onClose={onClose}
-      mascot={result ? emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky') : null}
+      mascot={
+        busy ? emotionFor('shield_checking') : error ? emotionFor('error') : result ? emotionFor(result.risk === 'low' ? 'shield_safe' : 'shield_risky') : null
+      }
     >
       <p className="mb-3 text-[15px] text-muted">Вставьте текст из мессенджера или загрузите скриншот — покажем признаки мошенничества.</p>
       <textarea

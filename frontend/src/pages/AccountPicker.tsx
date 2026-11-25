@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type DependencyList, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 
 import { api, openSession } from '../api/client'
@@ -8,7 +8,7 @@ import FlipDeck, { goToSlide, type Slide } from '../components/FlipDeck'
 import Icon from '../components/Icon'
 import Logo from '../components/Logo'
 import PersonaAvatar from '../components/PersonaAvatar'
-import { emotionFor, playFor, Snezha } from '../components/Snezha'
+import { emotionFor, playFor, Snezha, SnezhaError } from '../components/Snezha'
 import ThemeToggle from '../components/ThemeToggle'
 import { PERSONA_TAGS } from '../lib'
 
@@ -108,6 +108,16 @@ function Screen({ children }: { children: ReactNode }) {
   )
 }
 
+// Экран без прокрутки (первый экран и выбор героя): содержимое помещается или целиком уменьшается до высоты окна
+function FitScreen({ children, deps = [] }: { children: ReactNode; deps?: DependencyList }) {
+  const ref = useFitHeight(deps)
+  return (
+    <Screen>
+      <div ref={ref} className="deck-fit">{children}</div>
+    </Screen>
+  )
+}
+
 function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
   return (
     <div className="max-w-[760px]">
@@ -121,8 +131,11 @@ function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string
 // ---------- Первый экран ----------
 function Hero() {
   return (
-    <Screen>
+    <FitScreen>
       <div className="flex flex-col items-center text-center">
+        {/* Первый экран: Снежа машет (событие landing) */}
+        <Snezha emotion={emotionFor('landing')} crop="bust" fade playMs={playFor(emotionFor('landing'), 6000)} className="landing-snezha" />
+        <Snezha emotion={emotionFor('landing')} crop="bust" playMs={playFor(emotionFor('landing'), 6000)} className="landing-snezha-side" />
         <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Раздел ВТБ Онлайн для 14–22 лет</p>
         <h1 className="mt-4 text-[38px] font-extrabold leading-[1.05] tracking-tight sm:text-[68px]">
           В 14 детский банк заканчивается.
@@ -140,7 +153,7 @@ function Hero() {
           <Icon name="chevron" size={16} className="rotate-90 animate-bounce" /> Прокручивайте — страницы перелистываются
         </p>
       </div>
-    </Screen>
+    </FitScreen>
   )
 }
 
@@ -207,7 +220,11 @@ function Features() {
 function Algorithm() {
   return (
     <Screen>
-      <SectionTitle eyebrow="Как это работает" title="Два этапа: заметить и остановить" />
+      {/* «Как это работает»: Снежа думает (событие how_it_works) */}
+      <div className="flex items-end justify-between gap-4">
+        <SectionTitle eyebrow="Как это работает" title="Два этапа: заметить и остановить" />
+        <Snezha emotion={emotionFor('how_it_works')} crop="bust" fade playMs={playFor(emotionFor('how_it_works'), 6000)} className="how-snezha" />
+      </div>
       <div className="mt-8 grid items-stretch gap-4 md:grid-cols-[1fr_auto_1fr]">
         <div className="card p-6 sm:p-8">
           <div className="text-sm font-bold text-sky">Этап 1 · Зачисление</div>
@@ -249,6 +266,35 @@ function Algorithm() {
   )
 }
 
+// Экран без прокрутки: если содержимое выше окна (ноутбук с вкладками и панелями браузера, маленький телефон),
+// оно целиком уменьшается (CSS zoom) до высоты окна. Высоту берём у .deck-content — она зависит только от окна
+function useFitHeight(deps: DependencyList) {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    const scroll = el?.closest('.deck-scroll') as HTMLElement | null
+    const content = el?.closest('.deck-content') as HTMLElement | null
+    if (!el || !scroll || !content) return
+    const fit = () => {
+      el.style.zoom = ''
+      const pad = (node: HTMLElement) => {
+        const cs = getComputedStyle(node)
+        return parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+      }
+      const avail = content.clientHeight - pad(content) - pad(scroll)
+      const natural = el.offsetHeight
+      if (natural > avail) el.style.zoom = String(Math.max(0.5, (avail / natural) * 0.995))
+    }
+    fit()
+    const ro = new ResizeObserver(fit)
+    ro.observe(content)
+    document.fonts?.ready.then(fit)
+    return () => ro.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return ref
+}
+
 // ---------- Сценарии: вход в кабинет ----------
 function Scenarios() {
   const navigate = useNavigate()
@@ -270,7 +316,7 @@ function Scenarios() {
   // Экран помещается без прокрутки: на широком экране — заголовок слева и Снежа справа, ниже карточки 3 + 2;
   // на телефоне — заголовок, Снежа и компактный список героев (index.css, раздел «Экран выбора героя»)
   return (
-    <Screen>
+    <FitScreen deps={[personas.length, scenarios.length, error]}>
       <div className="scn-head">
         <div className="scn-intro">
           <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Попробуйте сами</p>
@@ -286,7 +332,7 @@ function Scenarios() {
           </p>
         </div>
       </div>
-      {error && <div className="card mt-4 p-5 text-risk-high">{error}</div>}
+      {error && <SnezhaError text={error} className="mt-4" />}
       <div className="scn-grid">
         {personas.map((p, i) => {
           const scenario = scenarios.find((s) => s.persona === p.id)
@@ -333,6 +379,6 @@ function Scenarios() {
           Данные в демо синтетические. Это не юридическая консультация.
         </p>
       </div>
-    </Screen>
+    </FitScreen>
   )
 }

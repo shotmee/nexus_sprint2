@@ -69,13 +69,15 @@ function HeroCard({
   const play = async () => {
     if (busy) return
     setBusy(true)
+    useUi.getState().set({ loading: `Открываем счёт: ${p.name}…` })
     try {
       await enterAs(id)
       router.replace('/')
     } catch (e) {
-      useUi.getState().notify(errorText(e))
+      useUi.getState().fail(errorText(e))
     } finally {
       setBusy(false)
+      useUi.getState().set({ loading: null })
     }
   }
 

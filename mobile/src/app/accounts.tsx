@@ -26,13 +26,15 @@ export default function Accounts() {
   const switchTo = async (id: string) => {
     if (busy) return
     setBusy(id)
+    useUi.getState().set({ loading: `Открываем счёт: ${RAW_PERSONAS[id]?.name ?? 'герой'}…` })
     try {
       await enterAs(id)
       router.dismissAll()
     } catch (e) {
-      useUi.getState().notify(errorText(e))
+      useUi.getState().fail(errorText(e))
     } finally {
       setBusy(null)
+      useUi.getState().set({ loading: null })
     }
   }
   return (

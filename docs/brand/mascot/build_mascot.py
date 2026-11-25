@@ -218,6 +218,17 @@ def main() -> None:
                 print(f"  ! {file}: петля больше {LIMIT:,} Б")
     for p in WEB.iterdir():
         shutil.copy2(p, APP / p.name)
+    # Статичные страницы, где React ещё не загрузился: вход на стенд (frontend/public/login.html, открыт без входа —
+    # nginx отдаёт эти файлы без входа, frontend/gen_nginx.py) и заставки загрузки сайта и веб-версии приложения
+    # (index.html). Файлы Снежи по пояс лежат рядом под своими именами
+    public = {
+        "login-snezha": ("login", [ROOT / "frontend" / "public"]),
+        "loader-snezha": ("loading", [ROOT / "frontend" / "public", ROOT / "mobile" / "public"]),
+    }
+    for name, (event, folders) in public.items():
+        for folder in folders:
+            for ext in ("webp", "png"):
+                shutil.copy2(WEB / f"{CONFIG['events'][event]}_bust.{ext}", folder / f"{name}.{ext}")
     write_maps(meta)
     if QA:
         qa_sheets(sheets)

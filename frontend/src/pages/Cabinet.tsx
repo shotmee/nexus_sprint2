@@ -24,7 +24,7 @@ import Avatar from '../components/Avatar'
 import AvatarModal from '../components/AvatarModal'
 import PersonaAvatar, { isCustomAvatar } from '../components/PersonaAvatar'
 import Assistant, { type Ask, type Nudge } from '../components/Assistant'
-import { emotionFor, playFor, Snezha, type SnezhaEmotion } from '../components/Snezha'
+import { emotionFor, playFor, Snezha, SnezhaLoader, type SnezhaEmotion } from '../components/Snezha'
 import BankSees from '../components/BankSees'
 import DemoMetrics from '../components/DemoMetrics'
 import { BirthdayWindow, BridgeWindow, GoalsModal, GoalWindow, PushkinWindow } from '../components/ChannelWindows'
@@ -111,6 +111,9 @@ export default function Cabinet() {
   const [stories, setStories] = useState<Lesson[]>([])
   const [story, setStory] = useState<number | null>(null)
   const [progress, setProgress] = useState<Progress>({ xp: 0, level: 1, done: [], gained: 0 })
+  const progressSeen = useRef<{ pid: string; xp: number; level: number } | null>(null) // последний показанный прогресс
+  const goalsSeen = useRef<{ pid: string; saved: Record<string, number> } | null>(null) // для «Цель собрана!»
+  const [queued, setQueued] = useState<{ text: string; emotion: SnezhaEmotion } | null>(null)
   const [avatar, setAvatar] = useState<AvatarState | null>(null)
   const avatarSeen = useRef<{ personaId: string; unlocked: string[] } | null>(null) // что уже было открыто — для «новый предмет»
   const seenFlagged = useRef<Set<string> | null>(null)
@@ -158,11 +161,13 @@ export default function Cabinet() {
     setNudge({ id: Date.now() + Math.random(), text, suggestions, pid: personaId })
   }, [personaId])
 
-  const notify = (text: string) => {
-    const item = { text }
+  // Тост; emotion — Снежа рядом. Ошибки — грустная Снежа (fail)
+  const notify = (text: string, emotion?: SnezhaEmotion) => {
+    const item = { text, emotion }
     setToast(item)
-    window.setTimeout(() => setToast((t) => (t === item ? null : t)), 3500)
+    window.setTimeout(() => setToast((t) => (t === item ? null : t)), emotion ? 4500 : 3500)
   }
+  const fail = (text: string) => notify(text, emotionFor('error'))
 
   const refresh = useCallback(async () => {
     await openSession(personaId) // данные героя — только с его сессией (Б5); в той же вкладке запрос не повторяется
@@ -173,6 +178,9 @@ export default function Cabinet() {
       api.getProgress(personaId).catch(() => ({ xp: 0, level: 1, done: [], gained: 0 })),
       api.goals(personaId).catch(() => [] as Goal[]),
     ])
+    // Первая загрузка героя — точка отсчёта: награды показываем только за то, что случилось при нас
+    if (progressSeen.current?.pid !== personaId) progressSeen.current = { pid: personaId, xp: pr.xp, level: pr.level }
+    if (goalsSeen.current?.pid !== personaId) goalsSeen.current = { pid: personaId, saved: Object.fromEntries(g.map((x) => [x.id, x.saved])) }
     setProgress(pr)
     setGoals(g)
     setPersona(p)
@@ -204,6 +212,30 @@ export default function Cabinet() {
   useEffect(() => {
     scenarioOn.current = scenario !== null
   }, [scenario])
+
+  // Награды: новый уровень — праздник (события level_up), XP вне истории и квеста — радость (xp_gained);
+  // собранная цель копилки — праздник (goal_reached). В истории и квесте свои экраны наград — тост ждёт, пока их закроют
+  useEffect(() => {
+    const seen = progressSeen.current
+    if (!seen || seen.pid !== personaId) return
+    if (progress.level > seen.level) setQueued({ text: `Новый уровень — ${progress.level}!`, emotion: emotionFor('level_up') })
+    else if (progress.xp > seen.xp) setQueued({ text: `+${progress.xp - seen.xp} XP`, emotion: emotionFor('xp_gained') })
+    progressSeen.current = { pid: personaId, xp: progress.xp, level: progress.level }
+  }, [progress.xp, progress.level, personaId])
+  useEffect(() => {
+    const seen = goalsSeen.current
+    if (!seen || seen.pid !== personaId) return
+    const done = goals.find((g) => g.saved >= g.target && (seen.saved[g.id] ?? 0) < g.target)
+    if (done) setQueued({ text: `Цель «${done.title}» собрана!`, emotion: emotionFor('goal_reached') })
+    goalsSeen.current = { pid: personaId, saved: Object.fromEntries(goals.map((x) => [x.id, x.saved])) }
+  }, [goals, personaId])
+  const viewerOpen = story !== null || modal?.kind === 'quest'
+  useEffect(() => {
+    if (!queued || viewerOpen) return
+    notify(queued.text, queued.emotion)
+    setQueued(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, viewerOpen])
 
   // Открытие «Безопасного выхода» — знаменатель конверсии «Я влип» → действие (docs/business/metrics.md)
   const sosOpen = modal?.kind === 'sos'
@@ -311,7 +343,7 @@ export default function Cabinet() {
         await api.transfer(personaId, to, amount, true)
         notify(`Переведено ${rub(amount)} → ${to}`)
       } catch (e) {
-        notify((e as Error).message)
+        fail((e as Error).message)
       }
       setModal(null)
     }
@@ -523,11 +555,11 @@ export default function Cabinet() {
       const goal = plan.goal ?? (await api.createGoal(personaId, plan.title, plan.target))
       const r = await api.depositGoal(personaId, goal.id, plan.amount)
       setPopup(null)
-      notify(r.message)
+      notify(r.message, emotionFor('goal_deposit'))
       await refresh()
       if (stepExpects('goal')) await advance()
     } catch (e) {
-      notify((e as Error).message)
+      fail((e as Error).message)
     }
   }
 
@@ -549,7 +581,7 @@ export default function Cabinet() {
   }
 
   if (!persona) {
-    return <div className="grid min-h-screen place-items-center text-muted">Загружаем кабинет…</div>
+    return <SnezhaLoader text="Загружаем кабинет…" />
   }
 
   const frozen = txs.filter((t) => t.frozen).reduce((s, t) => s + t.amount, 0)
@@ -947,7 +979,7 @@ export default function Cabinet() {
         />
       )}
       {modal?.kind === 'goals' && (
-        <GoalsModal personaId={personaId} goals={goals} onChanged={refresh} onClose={() => setModal(null)} notify={notify} />
+        <GoalsModal personaId={personaId} goals={goals} onChanged={refresh} onClose={() => setModal(null)} notify={notify} fail={fail} />
       )}
       {popup?.type === 'birthday' && <BirthdayWindow popup={popup} onClose={closePopup} />}
       {popup?.type === 'bridge' && (

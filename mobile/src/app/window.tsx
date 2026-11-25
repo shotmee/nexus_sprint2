@@ -29,18 +29,26 @@ import {
 } from '@/store/scenario-store'
 import { useUi } from '@/store/ui-store'
 import { fonts, gradients } from '@/theme/tokens'
-import { mix, useTheme } from '@/theme/use-theme'
+import { alpha, mix, useTheme } from '@/theme/use-theme'
 import { STAGGER_MS } from '@/theme/motion'
 import { Enter } from '@/components/ui/enter'
-import { emotionFor, playFor, Snezha } from '@/components/snezha'
+import { emotionFor, playFor, Snezha, SnezhaMedal, snezhaFrame, type SnezhaEmotion } from '@/components/snezha'
 
-function Title({ icon, danger, children }: { icon: string; danger?: boolean; children: ReactNode }) {
+// snezha — Снежа вместо значка: по пояс в круге, а если вариант широкий (праздник, радость) или она сидит — целиком
+function Title({ icon, danger, children, snezha }: { icon: string; danger?: boolean; children: ReactNode; snezha?: SnezhaEmotion }) {
   const { c } = useTheme()
+  const frame = snezha ? snezhaFrame(snezha, 'auto') : null
   return (
     <View style={styles.title}>
-      <Animated.View style={[styles.titleIcon, { backgroundColor: danger ? c.riskHigh : c.brand }]}>
-        <Icon name={icon} size={22} color="#fff" strokeWidth={2.2} />
-      </Animated.View>
+      {snezha && frame?.bust ? (
+        <SnezhaMedal emotion={snezha} size={92} bg={danger ? alpha(c.riskHigh, 0.16) : c.brandSoft} playMs={playFor(snezha)} />
+      ) : snezha ? (
+        <Snezha emotion={snezha} height={110} playMs={playFor(snezha)} />
+      ) : (
+        <Animated.View style={[styles.titleIcon, { backgroundColor: danger ? c.riskHigh : c.brand }]}>
+          <Icon name={icon} size={22} color="#fff" strokeWidth={2.2} />
+        </Animated.View>
+      )}
       <T variant="h2" style={{ flex: 1 }}>
         {children}
       </T>
@@ -120,7 +128,7 @@ export default function ScenarioWindowScreen() {
           if (r) ui.notify(`Заморожено ${rub(r.frozen)} — банк вернёт деньги отправителю`)
           ui.celebrateXp(gained)
         } catch (e) {
-          ui.notify(errorText(e))
+          ui.fail(errorText(e))
         }
         finishScenario()
       }),
@@ -178,7 +186,7 @@ export default function ScenarioWindowScreen() {
         onChannelAction('pushkin')
       })
     } catch (e) {
-      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      ui.fail(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -204,7 +212,7 @@ export default function ScenarioWindowScreen() {
         onChannelAction('goal')
       })
     } catch (e) {
-      ui.notify(e instanceof Error && !('status' in e) ? e.message : errorText(e))
+      ui.fail(e instanceof Error && !('status' in e) ? e.message : errorText(e))
     }
   }
 
@@ -287,7 +295,7 @@ export default function ScenarioWindowScreen() {
       const threat = p.type === 'threat'
       return (
         <>
-          <Title icon="alert" danger>
+          <Title icon="alert" danger snezha={emotionFor(threat ? 'threat' : 'pressure')}>
             {threat ? 'Вам угрожают' : 'Вас торопят'}
           </Title>
           <Quote />
@@ -346,7 +354,7 @@ export default function ScenarioWindowScreen() {
     if (p.type === 'birthday')
       return (
         <>
-          <Title icon="star">{p.title ?? 'Скоро 14!'}</Title>
+          <Title icon="star" snezha={emotionFor('birthday')}>{p.title ?? 'Скоро 14!'}</Title>
           <T variant="body" style={styles.text}>
             {p.text}
           </T>
@@ -364,7 +372,7 @@ export default function ScenarioWindowScreen() {
     if (p.type === 'bridge')
       return (
         <>
-          <Title icon="spark">{p.title ?? 'Переход в «Старт»'}</Title>
+          <Title icon="spark" snezha={emotionFor('bridge')}>{p.title ?? 'Переход в «Старт»'}</Title>
           <T variant="body" style={styles.text}>
             {p.text}
           </T>
@@ -409,7 +417,7 @@ export default function ScenarioWindowScreen() {
     if (p.type === 'pushkin')
       return (
         <>
-          <Title icon="film">{p.title ?? '«Пушкинская карта»'}</Title>
+          <Title icon="film" snezha={emotionFor('pushkin')}>{p.title ?? '«Пушкинская карта»'}</Title>
           <T variant="body" style={styles.text}>
             {p.text}
           </T>
@@ -429,7 +437,7 @@ export default function ScenarioWindowScreen() {
       const pl = plan()
       return (
         <>
-          <Title icon="piggy">{p.title ?? 'Копилка'}</Title>
+          <Title icon="piggy" snezha={emotionFor('goal_deposit')}>{p.title ?? 'Копилка'}</Title>
           <T variant="body" style={styles.text}>
             {p.text}
           </T>

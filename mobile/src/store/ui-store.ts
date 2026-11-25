@@ -1,6 +1,8 @@
 // Временное состояние интерфейса: уведомления, тосты, сообщения Снежи, данные для открытых окон.
 import { create } from 'zustand'
 
+import { SNEZHA_EVENTS, type SnezhaEmotion } from '@/components/snezha-assets'
+
 import type { AvatarState } from '@/engine/avatar'
 import type { TransferResult } from '@/engine/types'
 
@@ -29,7 +31,10 @@ export interface InterceptPayload {
 
 interface UiState {
   push: PushData | null
-  toast: { id: number; text: string } | null
+  /** emotion — Снежа рядом с тостом (эмоция из content/mascot.json) */
+  toast: { id: number; text: string; emotion?: SnezhaEmotion } | null
+  /** Загрузка на весь экран: Снежа думает и полоса прогресса (LoaderHost); текст — что грузим */
+  loading: string | null
   celebrate: { id: number; xp: number } | null
   bit: BitMessage[]
   bitSuggestions: string[]
@@ -47,7 +52,9 @@ interface UiState {
   setAvatar: (personaId: string, state: AvatarState) => void
   showPush: (p: Omit<PushData, 'id'>) => void
   hidePush: () => void
-  notify: (text: string) => void
+  notify: (text: string, emotion?: SnezhaEmotion) => void
+  /** Ошибка — тост с грустной Снежей */
+  fail: (text: string) => void
   hideToast: () => void
   celebrateXp: (xp: number) => void
   sayBit: (text: string, suggestions?: string[]) => void
@@ -55,12 +62,13 @@ interface UiState {
   setBitSuggestions: (s: string[]) => void
   readBit: () => void
   resetBit: (greeting: string, suggestions: string[]) => void
-  set: (patch: Partial<Pick<UiState, 'intercept' | 'shieldText' | 'transferPrefill' | 'routeBusy' | 'dockHeight' | 'path' | 'bitAsk'>>) => void
+  set: (patch: Partial<Pick<UiState, 'intercept' | 'shieldText' | 'transferPrefill' | 'routeBusy' | 'dockHeight' | 'path' | 'bitAsk' | 'loading'>>) => void
 }
 
 export const useUi = create<UiState>()((set) => ({
   push: null,
   toast: null,
+  loading: null,
   celebrate: null,
   bit: [],
   bitSuggestions: [],
@@ -76,7 +84,8 @@ export const useUi = create<UiState>()((set) => ({
   bitAsk: null,
   showPush: (p) => set({ push: { ...p, id: Date.now() + Math.random() } }),
   hidePush: () => set({ push: null }),
-  notify: (text) => set({ toast: { id: Date.now() + Math.random(), text } }),
+  notify: (text, emotion) => set({ toast: { id: Date.now() + Math.random(), text, emotion } }),
+  fail: (text) => set({ toast: { id: Date.now() + Math.random(), text, emotion: SNEZHA_EVENTS.error } }),
   hideToast: () => set({ toast: null }),
   celebrateXp: (xp) => (xp > 0 ? set({ celebrate: { id: Date.now(), xp } }) : undefined),
   // Снежа сама пишет в ключевые моменты: странное зачисление, перехват, итог сценария

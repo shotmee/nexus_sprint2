@@ -8,7 +8,7 @@ import { fonts } from '@/theme/tokens'
 import { useTheme } from '@/theme/use-theme'
 
 import { Icon } from './ui/icon'
-import { emotionFor, playFor, Snezha } from './snezha'
+import { emotionFor, playFor, Snezha, SnezhaMedal } from './snezha'
 import { Button } from './ui/kit'
 import { T } from './ui/text'
 
@@ -81,9 +81,8 @@ export function TourHost({ personaId, open, onOpen, onClose }: { personaId: stri
       <Modal visible={open} transparent animationType="fade" onRequestClose={finish}>
         <View style={styles.backdrop}>
           <View style={[styles.card, { backgroundColor: c.surface }]}>
-            <View style={[styles.cardIcon, { backgroundColor: c.brandSoft }]}>
-              <Icon name={step.icon} size={28} color={c.brand} />
-            </View>
+            {/* Тур ведёт Снежа: первый шаг — машет, в середине — подмигивает, последний — радуется */}
+            <SnezhaMedal key={i} emotion={emotionFor(i === 0 ? 'tour_start' : last ? 'tour_end' : 'tour_step')} size={124} bg={c.brandSoft} playMs={playFor(emotionFor(i === 0 ? 'tour_start' : last ? 'tour_end' : 'tour_step'))} />
             <T style={styles.h}>{step.title}</T>
             <T variant="body" muted style={{ marginTop: 8, textAlign: 'center' }}>
               {step.text}

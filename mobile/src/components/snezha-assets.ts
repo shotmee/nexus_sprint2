@@ -7,6 +7,7 @@ export const SNEZHA_ASPECT = {"body": 0.7833, "sit": 1.3214} as const
 
 export const SNEZHA_EMOTIONS = {
   hello: { title: "Привет", crop: 'body', ms: 2583, anim: require('../../assets/images/mascot/hello.webp') as number | null, still: require('../../assets/images/mascot/hello.png') as number, bust: { anim: require('../../assets/images/mascot/hello_bust.webp') as number, still: require('../../assets/images/mascot/hello_bust.png') as number, aspect: 0.8375 } as { anim: number; still: number; aspect: number } | null },
+  think: { title: "Думает", crop: 'body', ms: 2917, anim: require('../../assets/images/mascot/think.webp') as number | null, still: require('../../assets/images/mascot/think.png') as number, bust: { anim: require('../../assets/images/mascot/think_bust.webp') as number, still: require('../../assets/images/mascot/think_bust.png') as number, aspect: 0.7812 } as { anim: number; still: number; aspect: number } | null },
   surprise: { title: "Удивление", crop: 'body', ms: 2000, anim: require('../../assets/images/mascot/surprise.webp') as number | null, still: require('../../assets/images/mascot/surprise.png') as number, bust: { anim: require('../../assets/images/mascot/surprise_bust.webp') as number, still: require('../../assets/images/mascot/surprise_bust.png') as number, aspect: 0.5938 } as { anim: number; still: number; aspect: number } | null },
   stop: { title: "Стоп", crop: 'body', ms: 2000, anim: require('../../assets/images/mascot/stop.webp') as number | null, still: require('../../assets/images/mascot/stop.png') as number, bust: { anim: require('../../assets/images/mascot/stop_bust.webp') as number, still: require('../../assets/images/mascot/stop_bust.png') as number, aspect: 0.775 } as { anim: number; still: number; aspect: number } | null },
   support: { title: "Поддержка", crop: 'sit', ms: 2583, anim: require('../../assets/images/mascot/support.webp') as number | null, still: require('../../assets/images/mascot/support.png') as number, bust: null as { anim: number; still: number; aspect: number } | null },
@@ -39,6 +40,24 @@ export const SNEZHA_EVENTS = {
   shield_safe: 'wink',
   lesson_hint: 'wink',
   empty: 'sit',
+  landing: 'hello',
+  login: 'hello',
+  how_it_works: 'think',
+  shield_checking: 'think',
+  pressure: 'stop',
+  threat: 'support',
+  after_cancel: 'support',
+  level_up: 'celebrate',
+  goal_reached: 'celebrate',
+  goal_deposit: 'joy',
+  birthday: 'celebrate',
+  bridge: 'hello',
+  pushkin: 'hello',
+  tour_start: 'hello',
+  tour_step: 'wink',
+  tour_end: 'joy',
+  error: 'sad',
+  loading: 'think',
 } as const satisfies Record<string, SnezhaEmotion>
 
 export type SnezhaEvent = keyof typeof SNEZHA_EVENTS

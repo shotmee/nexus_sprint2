@@ -12,6 +12,7 @@ import { Field, Label } from '@/components/forms'
 import { Glow } from '@/components/glow'
 import { LogoMark } from '@/components/logo'
 import { Enter } from '@/components/ui/enter'
+import { emotionFor, playFor, SnezhaMedal } from '@/components/snezha'
 import { Icon } from '@/components/ui/icon'
 import { Button, TextButton } from '@/components/ui/kit'
 import { PressableScale } from '@/components/ui/pressable-scale'
@@ -174,7 +175,8 @@ export default function Login() {
             </View>
             {error ? (
               <View style={[styles.error, { backgroundColor: alpha(c.riskHigh, 0.1) }]}>
-                <T variant="small" color={c.riskHigh} style={{ fontFamily: fonts.semibold }}>
+                <SnezhaMedal emotion={emotionFor('error')} size={72} bg={alpha(c.riskHigh, 0.12)} playMs={playFor(emotionFor('error'))} />
+                <T variant="small" color={c.riskHigh} style={{ fontFamily: fonts.semibold, flex: 1 }}>
                   {error}
                 </T>
               </View>
@@ -220,7 +222,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 14 },
     elevation: 10,
   },
-  error: { marginTop: 12, borderRadius: 14, padding: 12 },
+  error: { marginTop: 12, borderRadius: 14, padding: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
   passwordField: { paddingRight: 52 },
   reveal: { position: 'absolute', top: 0, right: 4, bottom: 0, width: 44, alignItems: 'center', justifyContent: 'center' },
 })

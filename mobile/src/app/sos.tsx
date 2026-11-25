@@ -126,7 +126,7 @@ export default function Sos() {
   const complete = async () => {
     const ui = useUi.getState()
     const gained = await bank.awardAction('safe_exit').catch((e) => {
-      ui.notify(errorText(e))
+      ui.fail(errorText(e))
       return 0
     })
     router.back()

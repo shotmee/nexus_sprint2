@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react'
 
 import Icon from './Icon'
+import { emotionFor, playFor, Snezha } from './Snezha'
 
 // Тур по ЛК: окошки подсвечивают, что и где. Элементы находятся по атрибуту data-tour.
 export interface TourStep {
@@ -88,10 +89,12 @@ export default function Tour({ steps = TOUR_STEPS, onClose }: { steps?: TourStep
 
   if (!step || !rect) return null
   const last = i === list.length - 1
-  const below = rect.top + rect.height + PAD + 190 < window.innerHeight
-  const popW = Math.min(340, window.innerWidth - 24)
+  const below = rect.top + rect.height + PAD + 230 < window.innerHeight
+  const popW = Math.min(420, window.innerWidth - 24)
+  // Тур ведёт Снежа: первый шаг — машет, в середине — подмигивает, последний — радуется
+  const mood = emotionFor(i === 0 ? 'tour_start' : last ? 'tour_end' : 'tour_step')
   const left = Math.max(12, Math.min(rect.left + rect.width / 2 - popW / 2, window.innerWidth - popW - 12))
-  const top = below ? rect.top + rect.height + PAD + 12 : Math.max(12, rect.top - PAD - 12 - 170)
+  const top = below ? rect.top + rect.height + PAD + 12 : Math.max(12, rect.top - PAD - 12 - 210)
 
   return (
     <div className="fixed inset-0 z-[70]" role="dialog" aria-modal aria-label="Как устроен кабинет">
@@ -107,7 +110,10 @@ export default function Tour({ steps = TOUR_STEPS, onClose }: { steps?: TourStep
         }}
       />
       <div className="absolute inset-0" onClick={onClose} />
-      <div className="animate-fade absolute rounded-3xl bg-surface p-5 text-ink" style={{ top, left, width: popW, boxShadow: 'var(--shadow-pop)' }}>
+      <div className="animate-fade absolute flex gap-3 overflow-hidden rounded-3xl bg-surface p-5 pl-3 text-ink" style={{ top, left, width: popW, boxShadow: 'var(--shadow-pop)' }}>
+        {/* Снежа по пояс слева, срез — по нижнему краю карточки */}
+        <Snezha key={i} emotion={mood} crop="auto" height={150} playMs={playFor(mood)} className="-mb-5 shrink-0 self-end" />
+        <div className="min-w-0 flex-1">
         <div className="flex items-start gap-3">
           <h3 className="flex-1 text-[17px] font-bold leading-tight">{step.title}</h3>
           <button onClick={onClose} className="grid size-7 shrink-0 place-items-center rounded-full bg-page text-muted hover:bg-line" aria-label="Закрыть тур">
@@ -124,6 +130,7 @@ export default function Tour({ steps = TOUR_STEPS, onClose }: { steps?: TourStep
           <button onClick={() => (last ? onClose() : setI(i + 1))} className="btn-primary px-4 py-2 text-sm">
             {last ? 'Готово' : 'Дальше'}
           </button>
+        </div>
         </div>
       </div>
     </div>

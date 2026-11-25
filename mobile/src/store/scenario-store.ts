@@ -107,7 +107,7 @@ function serverStep(scenarioId: string, personaId: string, index: number): Promi
     else await api.demoNext(scenarioId)
     await refreshAccount(personaId)
   }
-  serverQueue = serverQueue.then(run, run).catch((e) => useUi.getState().notify(errorText(e)))
+  serverQueue = serverQueue.then(run, run).catch((e) => useUi.getState().fail(errorText(e)))
   return serverQueue
 }
 

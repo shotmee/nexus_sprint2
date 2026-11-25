@@ -163,3 +163,36 @@ button:disabled {
     transform: scale(0.98);
   }
 }
+
+/* Снежа выглядывает из-за верхнего края карточки: нижний срез картинки спрятан за карточкой */
+.stage {
+  position: relative;
+  padding-top: clamp(96px, 20vh, 150px);
+}
+.snezha {
+  position: absolute;
+  left: 24px;
+  top: 0;
+  z-index: 0;
+  height: calc(clamp(96px, 20vh, 150px) + 18px);
+  pointer-events: none;
+}
+.snezha img {
+  display: block;
+  height: 100%;
+  width: auto;
+}
+/* Низкое окно (ноутбук с панелями браузера): всё помещается без прокрутки */
+@media (max-height: 720px) {
+  body { padding-top: 12px; padding-bottom: 12px; }
+  .stage { padding-top: clamp(72px, 15vh, 110px); }
+  .snezha { height: calc(clamp(72px, 15vh, 110px) + 18px); }
+  .stage .card { padding-top: 20px; padding-bottom: 20px; }
+  .lead { margin-bottom: 14px; }
+  input { margin-bottom: 12px; }
+  .note { margin-top: 12px; }
+}
+.stage .card {
+  position: relative;
+  z-index: 1;
+}

@@ -28,7 +28,7 @@ export default function TopUp() {
     try {
       r = await bank.topup(sender, Number(amount))
     } catch (e) {
-      return ui.notify(errorText(e))
+      return ui.fail(errorText(e))
     } finally {
       setBusy(false)
     }

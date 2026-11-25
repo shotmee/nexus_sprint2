@@ -6,6 +6,7 @@ import Animated, { Easing, interpolate, useAnimatedStyle, useReducedMotion, useS
 import { scheduleOnRN } from 'react-native-worklets'
 
 import { useUi } from '@/store/ui-store'
+import { useAccount } from '@/store/app-store'
 import { fonts, palette } from '@/theme/tokens'
 
 import { Icon } from './ui/icon'
@@ -24,6 +25,10 @@ export function Celebrate() {
 
 function Burst({ xp }: { xp: number }) {
   const reduce = useReducedMotion()
+  // Новый уровень (уровень = 1 + XP / 100) — Снежа празднует, иначе радуется
+  const total = useAccount()?.xp ?? 0
+  const level = 1 + Math.floor(total / 100)
+  const levelUp = total >= xp && level > 1 + Math.floor((total - xp) / 100)
   const t = useSharedValue(0)
   const badge = useSharedValue(0)
   const fade = useSharedValue(1)
@@ -71,13 +76,13 @@ function Burst({ xp }: { xp: number }) {
         <Particle key={i} p={p} t={t} fade={fade} />
       ))}
       <Animated.View style={[styles.snezha, badgeStyle]}>
-        <Snezha emotion={emotionFor('xp_gained')} crop="bust" height={170} />
+        <Snezha emotion={emotionFor(levelUp ? 'level_up' : 'xp_gained')} crop="bust" height={170} />
       </Animated.View>
       <Animated.View style={[styles.badge, badgeStyle]}>
         <View style={styles.star}>
           <Icon name="star" size={26} color="#16171d" strokeWidth={2.4} />
         </View>
-        <T style={styles.xp}>+{xp} XP</T>
+        <T style={styles.xp}>{levelUp ? `Уровень ${level} · +${xp} XP` : `+${xp} XP`}</T>
       </Animated.View>
     </View>
   )

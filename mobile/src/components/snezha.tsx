@@ -5,9 +5,12 @@
 // одна эмоция за раз. «Уменьшить движение» в системе — всегда статичная картинка.
 // Шапки, «Забота», чат и пуши — статичная иконка (components/mascot.tsx), не отсюда.
 import { Image } from 'expo-image'
+import { LinearGradient } from 'expo-linear-gradient'
 import { useEffect, useState } from 'react'
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated'
+
+import { useTheme } from '@/theme/use-theme'
 
 import { SNEZHA_ASPECT, SNEZHA_EMOTIONS, SNEZHA_EVENTS, SNEZHA_TIMING, type SnezhaEmotion, type SnezhaEvent } from './snezha-assets'
 import { T } from './ui/text'
@@ -76,6 +79,38 @@ export function SnezhaMedal({ emotion, size, bg, playMs }: { emotion: SnezhaEmot
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, overflow: 'hidden', backgroundColor: bg, alignItems: 'center', justifyContent: 'flex-end' }}>
       <Snezha emotion={emotion} crop="bust" height={Math.round(size * 1.02)} playMs={playMs} style={{ marginBottom: -Math.round(size * 0.08) }} />
+    </View>
+  )
+}
+
+/** Полоса загрузки: заполняется до 92 % и ждёт, пока экран появится (настоящего процента загрузки нет) */
+function LoadBar() {
+  const { c } = useTheme()
+  const reduce = useReducedMotion()
+  const p = useSharedValue(reduce ? 0.92 : 0.05)
+  useEffect(() => {
+    if (!reduce) p.set(withTiming(0.92, { duration: 2800, easing: Easing.out(Easing.cubic) }))
+  }, [p, reduce])
+  const fill = useAnimatedStyle(() => ({ width: `${p.get() * 100}%` }))
+  return (
+    <View style={{ width: 240, maxWidth: '70%', height: 8, borderRadius: 4, overflow: 'hidden', backgroundColor: c.line }}>
+      <Animated.View style={[{ height: '100%', borderRadius: 4, overflow: 'hidden' }, fill]}>
+        <LinearGradient colors={['#2b3cff', '#2ec5ff']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+      </Animated.View>
+    </View>
+  )
+}
+
+/** Загрузка: Снежа думает (по пояс в круге), полоса прогресса и что грузим */
+export function SnezhaLoaderInline({ text }: { text: string }) {
+  const { c } = useTheme()
+  return (
+    <View style={{ alignItems: 'center', gap: 16, paddingVertical: 24 }} accessibilityRole="progressbar" accessibilityLabel={text}>
+      <SnezhaMedal emotion={emotionFor('loading')} size={160} bg={c.brandSoft} />
+      <LoadBar />
+      <T variant="bodyStrong" muted center>
+        {text}
+      </T>
     </View>
   )
 }

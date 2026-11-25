@@ -8,11 +8,19 @@
     <meta name="theme-color" content="#2b3cff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="stylesheet" href="/login.css" />
+    <!-- Статичная Снежа для «уменьшить движение» (picture ниже) — грузим заранее только этим пользователям -->
+    <link rel="preload" href="/login-snezha.png" as="image" media="(prefers-reduced-motion: reduce)" />
     <script src="/theme-init.js"></script>
     <script src="/login.js" defer></script>
     <title>Вход — nexus · «Старт»</title>
   </head>
   <body>
+    <!-- Снежа машет и выглядывает из-за карточки (docs/brand/mascot/build_mascot.py кладёт файлы, nginx отдаёт их без входа) -->
+    <div class="stage">
+      <picture class="snezha" aria-hidden="true">
+        <source media="(prefers-reduced-motion: reduce)" srcset="/login-snezha.png" />
+        <img src="/login-snezha.webp" alt="" width="268" height="320" />
+      </picture>
     <main class="card">
       <p class="eyebrow">nexus · «Старт»</p>
       <h1>Закрытый стенд</h1>
@@ -34,5 +42,6 @@
 
       <p class="note">Данные в демо синтетические. Нет доступа — напишите капитану команды.</p>
     </main>
+    </div>
   </body>
 </html>

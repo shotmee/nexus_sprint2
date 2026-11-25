@@ -1,18 +1,111 @@
 {
   "_note": "Маскот Снежа: какие эмоции есть, из каких файлов они берутся и какое событие продукта показывает какую эмоцию. Файлы режет docs/brand/mascot/build_mascot.py из клипов команды на зелёном фоне (source: клип и отрезок петли в секундах) и пишет frontend/src/assets/mascot/, mobile/assets/images/mascot/ и карты frontend/src/components/snezhaAssets.ts, mobile/src/components/snezha-assets.ts. anim — анимированный WebP с прозрачностью (петля 2–3 с), still — статичная PNG для режима «уменьшить движение» и пустых экранов. crop: body — во весь рост стоя на общем холсте (эмоции сменяют друг друга без скачка размера), sit — сидя. bust: true — ещё и вариант по пояс (<эмоция>_bust): там, где мало места, Снежа крупнее, а нижний срез прячется за краем окна или карточки. Кнопка помощницы, шапка чата и пуши — статичная иконка snezha-icon.webp, не анимация (решение 24.11). Новые арты: заменить клип, поправить source, запустить скрипт — код сайта и приложения не меняется. События — имена из кода сайта и приложения (emotionFor(event)); показ: timing.show_ms крупно, потом Снежа уходит в угол и замирает; одна эмоция за раз.",
   "name": "Снежа",
-  "timing": {"show_ms": 3500, "shrink_ms": 450},
+  "timing": {
+    "show_ms": 3500,
+    "shrink_ms": 450
+  },
   "bust_cut": 0.46,
   "emotions": {
-    "hello": {"title": "Привет", "crop": "body", "bust": true, "source": {"clip": "greeting.mp4", "from": 0.71, "to": 3.29}},
-    "surprise": {"title": "Удивление", "crop": "body", "bust": true, "source": {"clip": "surprised.mp4", "from": 1.79, "to": 3.79}},
-    "stop": {"title": "Стоп", "crop": "body", "bust": true, "source": {"clip": "stop.mp4", "from": 1.0, "to": 3.0}},
-    "support": {"title": "Поддержка", "crop": "sit", "source": {"clip": "idle.mp4", "from": 3.38, "to": 5.96}},
-    "joy": {"title": "Радость", "crop": "body", "bust": true, "source": {"clip": "happy.mp4", "from": 0.38, "to": 3.25}},
-    "celebrate": {"title": "Праздник", "crop": "body", "bust": true, "source": {"clip": "happy2.mp4", "from": 3.42, "to": 6.25}},
-    "sad": {"title": "Грусть", "crop": "body", "bust": true, "source": {"clip": "sad.mp4", "from": 4.83, "to": 6.83}},
-    "wink": {"title": "Подмигивание", "crop": "body", "bust": true, "source": {"clip": "tricky.mp4", "from": 4.71, "to": 6.88}},
-    "sit": {"title": "Сидит", "crop": "sit", "static": true, "source": {"clip": "idle.mp4", "from": 3.38, "to": 3.38}}
+    "hello": {
+      "title": "Привет",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "greeting.mp4",
+        "from": 0.71,
+        "to": 3.29
+      }
+    },
+    "think": {
+      "title": "Думает",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "thinking.mp4",
+        "from": 0.21,
+        "to": 3.12
+      }
+    },
+    "surprise": {
+      "title": "Удивление",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "surprised.mp4",
+        "from": 1.79,
+        "to": 3.79
+      }
+    },
+    "stop": {
+      "title": "Стоп",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "stop.mp4",
+        "from": 1.0,
+        "to": 3.0
+      }
+    },
+    "support": {
+      "title": "Поддержка",
+      "crop": "sit",
+      "source": {
+        "clip": "idle.mp4",
+        "from": 3.38,
+        "to": 5.96
+      }
+    },
+    "joy": {
+      "title": "Радость",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "happy.mp4",
+        "from": 0.38,
+        "to": 3.25
+      }
+    },
+    "celebrate": {
+      "title": "Праздник",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "happy2.mp4",
+        "from": 3.42,
+        "to": 6.25
+      }
+    },
+    "sad": {
+      "title": "Грусть",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "sad.mp4",
+        "from": 4.83,
+        "to": 6.83
+      }
+    },
+    "wink": {
+      "title": "Подмигивание",
+      "crop": "body",
+      "bust": true,
+      "source": {
+        "clip": "tricky.mp4",
+        "from": 4.71,
+        "to": 6.88
+      }
+    },
+    "sit": {
+      "title": "Сидит",
+      "crop": "sit",
+      "static": true,
+      "source": {
+        "clip": "idle.mp4",
+        "from": 3.38,
+        "to": 3.38
+      }
+    }
   },
   "events": {
     "hero_select": "hello",
@@ -32,6 +125,24 @@
     "shield_risky": "surprise",
     "shield_safe": "wink",
     "lesson_hint": "wink",
-    "empty": "sit"
+    "empty": "sit",
+    "landing": "hello",
+    "login": "hello",
+    "how_it_works": "think",
+    "shield_checking": "think",
+    "pressure": "stop",
+    "threat": "support",
+    "after_cancel": "support",
+    "level_up": "celebrate",
+    "goal_reached": "celebrate",
+    "goal_deposit": "joy",
+    "birthday": "celebrate",
+    "bridge": "hello",
+    "pushkin": "hello",
+    "tour_start": "hello",
+    "tour_step": "wink",
+    "tour_end": "joy",
+    "error": "sad",
+    "loading": "think"
   }
 }
