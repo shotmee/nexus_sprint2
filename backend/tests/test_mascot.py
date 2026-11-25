@@ -13,9 +13,11 @@ WEB = ROOT / "frontend" / "src" / "assets" / "mascot"
 APP = ROOT / "mobile" / "assets" / "images" / "mascot"
 MAPS = [ROOT / "frontend" / "src" / "components" / "snezhaAssets.ts", ROOT / "mobile" / "src" / "components" / "snezha-assets.ts"]
 LIMIT = 620_000  # бюджет 600 КБ и небольшой запас на пересборку
+LIMIT_HQ = 2_000_000  # файлы сайта, увеличенные нейросетью (hq_web в content/mascot.json)
 
 pytestmark = pytest.mark.skipif(not WEB.exists(), reason="тесты маскота — в полном клоне репозитория, не в образе бэкенда")
 CONFIG = json.loads(CONFIG_PATH.read_text(encoding="utf-8")) if CONFIG_PATH.exists() else {"emotions": {}, "events": {}}
+HQ_WEB = set(CONFIG.get("hq_web", []))
 
 
 def test_events_point_to_emotions():
@@ -37,8 +39,10 @@ def test_files_exist_and_fit_budget():
                     assert not anim.exists(), f"{file} статичная, анимации быть не должно"
                 else:
                     assert anim.is_file(), f"нет {folder.name}/{file}.webp"
-                    assert anim.stat().st_size <= LIMIT, f"{file}.webp больше бюджета: {anim.stat().st_size} Б"
-            assert (WEB / f"{file}.png").read_bytes() == (APP / f"{file}.png").read_bytes(), f"{file}.png на сайте и в приложении разные"
+                    limit = LIMIT_HQ if folder == WEB and file in HQ_WEB else LIMIT
+                    assert anim.stat().st_size <= limit, f"{file}.webp больше бюджета: {anim.stat().st_size} Б"
+            if file not in HQ_WEB:
+                assert (WEB / f"{file}.png").read_bytes() == (APP / f"{file}.png").read_bytes(), f"{file}.png на сайте и в приложении разные"
 
 
 def test_no_stray_files():
