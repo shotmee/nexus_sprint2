@@ -157,7 +157,7 @@
   <div id="sec" class="layer">
     <div id="secTitle" class="abs display" style="left:120px;top:150px;font-size:66px;line-height:1.1">Защита данных — <span class="grad">проверена кодом</span></div>
     <div id="secSub" class="abs" style="left:122px;top:250px;font:700 27px Manrope;color:rgba(255,255,255,.75)"><span style="font-family:monospace;color:#c6f432">make security-check</span> — на каждом изменении в CI</div>
-    <div class="card" id="c1" style="left:120px;top:330px;width:820px;height:250px"><div class="big" id="n1">384</div><div class="txt">автотеста — в CI все идут с запретом сети, как в закрытом контуре банка</div></div>
+    <div class="card" id="c1" style="left:120px;top:330px;width:820px;height:250px"><div class="big" id="n1">411</div><div class="txt">автотестов — в CI все идут с запретом сети, как в закрытом контуре банка</div></div>
     <div class="card" id="c2" style="left:980px;top:330px;width:820px;height:250px"><div class="big" id="n2">52</div><div class="txt">утверждения о защите данных: 42 проверены тестом, 10 — мера в контуре банка</div></div>
     <div class="card" id="c3" style="left:120px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">ИИ только объясняет</div><div class="txt">вердикт ставит классификатор, не LLM; имена, номера карт и телефоны маскируются до LLM</div></div>
     <div class="card" id="c4" style="left:980px;top:610px;width:820px;height:250px"><div class="big grad" style="font-size:54px;line-height:1.15">Закрытый стенд</div><div class="txt">вход по логинам, данные героя — только с его сессией, журнал действий с подписью HMAC</div></div>
@@ -632,7 +632,7 @@ function renderSec(t) {
     e.style.transform = `translateY(${(1 - clamp(k, 0, 1.1)) * 80}px) scale(${.92 + .08 * clamp(k, 0, 1.1)})`
   })
   const n = (id, v, at) => { $(id).textContent = Math.round(v * eOut(prog(t, at, 1.2))) }
-  n('n1', 384, a + 1.1); n('n2', 52, a + 1.55)
+  n('n1', 411, a + 1.1); n('n2', 52, a + 1.55)
 }
 
 function renderOutro(t) {

@@ -37,4 +37,4 @@ rm $W/state.json                                # cookie стенда не хр�
 
 Статьи законов в кадре — по `docs/security/legal.md`: 161-ФЗ ч. 3.6 ст. 8, 115-ФЗ ст. 7 п. 6, 152-ФЗ ч. 3 ст. 6, ч. 1 ст. 9, ч. 3.1 ст. 21; ст. 187 УК РФ (с 16 лет) — по `content/legal.json`.
 
-Числа в кадре: 384 теста и 52 утверждения — `docs/sprint2/progress.md`; 10 603 ₽ / 150 ₽ — N-C10, N-C11 в `docs/business/numbers.md`.
+Числа в кадре: 411 тестов и 52 утверждения — `docs/sprint2/progress.md`; 10 603 ₽ / 150 ₽ — N-C10, N-C11 в `docs/business/numbers.md`.
