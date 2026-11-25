@@ -773,7 +773,7 @@ def vtb_needs():
 
 
 def demo_links():
-    """Слайд 19 — стенд с QR-кодом; видео (П9) и тег sprint-2 (П10) — заглушки, пока их нет. Пароль жюри не ставим."""
+    """Слайд 19 — стенд с QR-кодом, видео (П9) и репозиторий с тегом sprint-2 (П10). Пароль жюри не ставим."""
     if not QR.exists():
         raise SystemExit(f"Нет {QR.relative_to(ROOT)} — сначала python docs/pitch/deck_build/make_qr.py")
     slide = content_slide("Попробуйте сами", "Демо и ссылки: закрытый стенд, видео и код")
@@ -782,15 +782,13 @@ def demo_links():
         "Весь сайт закрыт входом. Логин и пароль жюри — в форме сдачи, на слайде их нет",
         "С телефона: iPhone — «Старт» на экран «Домой», Android — APK или Chrome",
     ], fill=LIGHT, title_color=BLUE, body_size=10.5, title_size=12.5)
-    for i, (title, body, waits) in enumerate([
-        ("Видео-демо до 3 минут", "История, новый экран, «Безопасный выход», панель стоимости и защита данных",
-         "ЧЕРНОВИК · ждёт П9, Маша"),
-        ("Код и документы", "Репозиторий с тегом sprint-2 — ссылка в форме сдачи", "ЧЕРНОВИК · ждёт П10, Маша"),
+    for i, (title, body) in enumerate([
+        ("Видео-демо, 3 минуты", ["Снежа ведёт подростка: тур по кабинету, сценарий Артёма, «Безопасный выход», "
+                                  "панель стоимости, защита данных. Ссылка — в форме сдачи"]),
+        ("Код и документы", ["Репозиторий с тегом sprint-2 — ссылка в форме сдачи; отчёт проверок с коммитом — "
+                             "docs/security/check_report.md"]),
     ]):
-        y = 2.55 + i * 1.2
-        box(slide, X0, y, w, 1.08, PINK)
-        pill(slide, X0 + 0.14, y + 0.12, waits, "no", h=0.26, size=9)
-        text(slide, X0 + 0.14, y + 0.44, w - 0.28, 0.5, [(title, 11.5, "semibold", TEXT, 1), (body, 10, "regular", GREY, 0)])
+        card(slide, X0, 2.55 + i * 1.2, w, 1.08, title, body, fill=CARD, title_color=TEXT, body_size=10, title_size=11.5)
     qs = 3.25
     qx = X0 + w + (W0 - w - qs) / 2
     slide.shapes.add_picture(str(QR), Inches(qx), Inches(1.05), width=Inches(qs), height=Inches(qs))
