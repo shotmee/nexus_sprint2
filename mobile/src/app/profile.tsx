@@ -1,4 +1,4 @@
-// Профиль: уровень и XP, карты героя и дизайн карты «Старт», бейджи, истории, настройки безопасности, тема, сброс и смена героя.
+// Профиль: уровень и XP, карты героя (миниатюра выбранного дизайна «Старт»; выбор — кнопкой «Дизайн карты» на главной), бейджи, истории, настройки безопасности, тема, сброс и смена героя.
 import { LinearGradient } from 'expo-linear-gradient'
 import { router } from 'expo-router'
 import { useState } from 'react'
@@ -7,7 +7,6 @@ import { Alert, Image, Platform, StyleSheet, Switch, View } from 'react-native'
 import { errorText } from '@/api/client'
 import { CARD_COLORS } from '@/components/balance-card'
 import { ART_FILL, findCardDesign } from '@/components/card-designs'
-import { CardDesignPicker } from '@/components/card-design-picker'
 import { AvatarEditBadge, HeroAvatar } from '@/components/hero-avatar'
 import { SheetScreen } from '@/components/sheet-screen'
 import { STORY_BG, StoryArt } from '@/components/story-art'
@@ -55,8 +54,6 @@ export default function Profile() {
   const done = new Set(acc.done)
   const lessonsDone = LESSONS.filter((l) => done.has(`lesson:${l.id}`)).length
   const level = 1 + Math.floor(acc.xp / 100)
-  // Дизайны с барсом — у карты «Старт»; у «Детского банка» и «Пушкинской» свой градиент
-  const hasStart = heroCards(p).some((card) => card.kind === 'start')
   const design = findCardDesign(cardDesign[p.id])
 
   const badges = [
@@ -142,14 +139,6 @@ export default function Profile() {
         ))}
       </View>
 
-      {hasStart ? (
-        <>
-          <T variant="h3" style={styles.h}>
-            Дизайн карты «Старт»
-          </T>
-          <CardDesignPicker personaId={p.id} />
-        </>
-      ) : null}
 
       <T variant="h3" style={styles.h}>
         Бейджи
