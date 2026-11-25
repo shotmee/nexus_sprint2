@@ -366,17 +366,17 @@ def is_static(sh):
 COMIC_CSS = ""
 slides_html, titles = [], []
 # ---------- Снежа (только в HTML) ----------
-# Анимированные петли из продукта (frontend/src/assets/mascot, их делает docs/brand/mascot/build_mascot.py) и
-# видео-приветствие docs/brand/mascot/snezha_greeting.mp4. Слайды ищутся по началу заголовка, номер 1 — титул.
-# Где «play»: по клику на Снежу открывается приветствие со звуком.
+# 2D-Снежа из продукта: иконка помощницы и рисованные картинки историй (frontend/src/assets). Слайды ищутся по началу
+# заголовка, номер 1 — титул. После титула — отдельный слайд с видео-приветствием Снежи на весь слайд
+# (docs/brand/mascot/snezha_greeting.mp4): запускается со звуком, когда слайд открыт, и останавливается при уходе.
 import os
 _ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", ".."))
-_MASCOT = os.path.join(_ROOT, "frontend", "src", "assets", "mascot")
+_ASSETS = os.path.join(_ROOT, "frontend", "src", "assets")
 GREETING = os.path.join(_ROOT, "docs", "brand", "mascot", "snezha_greeting.mp4")
-SNEZHA = [  # (номер слайда или начало заголовка, эмоция, css-позиция, высота px, play, подпись)
-    (1, "hello", "left:20px;bottom:0", 400, True, "Снежа здоровается"),
-    ("Артёму 16", "stop_bust", "right:190px;bottom:0", 290, False, ""),  # по пояс: срез скрыт нижним краем слайда
-    ("Попробуйте сами", "hello", "right:44px;bottom:0", 270, True, ""),  # без плашки: рядом QR
+GREETING_AFTER = 1  # номер слайда pptx, после которого идёт видео
+SNEZHA = [  # (номер слайда или начало заголовка, картинка, css-позиция, размер px, форма)
+    (1, "snezha-icon.webp", "left:40px;bottom:40px", 190, "round"),
+    ("Попробуйте сами", "snezha-icon.webp", "right:40px;bottom:60px", 200, "round"),
 ]
 _DATA = {}
 
@@ -388,16 +388,21 @@ def _data(path, mime):
 
 
 def snezha_layer(no, title):
-    for key, emo, pos, h, play, label in SNEZHA:
+    for key, pic, pos, size, shape in SNEZHA:
         if key == no or (isinstance(key, str) and title.startswith(key)):
-            img = f'<img src="{_data(os.path.join(_MASCOT, emo + ".webp"), "image/webp")}" alt="" style="height:{h}px">'
-            if not play:
-                return f'<div class="snz el rise" style="{pos};--d:900ms" aria-hidden="true">{img}</div>'
-            return (f'<a class="snz snz-play el rise" role="button" tabindex="0" style="{pos};--d:900ms" '
-                    f'aria-label="Снежа здоровается: видео со звуком" title="Снежа здоровается">{img}'
-                    + (f'<span class="snz-chip">▶ {label}</span>' if label else "") + "</a>")
+            src = _data(os.path.join(_ASSETS, pic), "image/webp")
+            return (f'<div class="snz snz-{shape} el zoom" style="{pos};width:{size}px;height:{size}px;--d:700ms" aria-hidden="true">'
+                    f'<img src="{src}" alt=""></div>')
     return ""
 
+
+def greeting_slide(no, total):
+    return (f'<section class="slide vslide" data-no="{no}" aria-roledescription="слайд" '
+            f'aria-label="{no} из {total}: Снежа здоровается"><video class="vbg" src="{_data(GREETING, "video/mp4")}" '
+            f'playsinline preload="auto"></video></section>')
+
+
+NH = N + 1  # слайдов в HTML: pptx + видео
 
 for no, slide in enumerate(prs.slides, 1):
     shapes = list(slide.shapes)
@@ -450,7 +455,10 @@ for no, slide in enumerate(prs.slides, 1):
     parts.append(snezha_layer(no, title))
     slides_html.append(
         f'<section {background(slide)} data-no="{no}" aria-roledescription="слайд" '
-        f'aria-label="{no} из {N}: {html.escape(title)}">{"".join(parts)}</section>')
+        f'aria-label="{no + (no > GREETING_AFTER)} из {NH}: {html.escape(title)}">{"".join(parts)}</section>')
+    if no == GREETING_AFTER:
+        slides_html.append(greeting_slide(no + 1, NH))
+        titles.append("Снежа здоровается")
 
 img_css = "\n".join(f".{c}{{background-image:url({u})}}" for c, u in IMGS.values())
 fonts = open(FONTS, encoding="utf-8").read()
@@ -461,7 +469,6 @@ segments = "".join(
 TEMPLATE = open(__file__.replace("pptx2html.py", "deck_template.html"), encoding="utf-8").read()
 out = (TEMPLATE.replace("/*FONTS*/", fonts).replace("/*IMAGES*/", img_css).replace("/*COMIC*/", COMIC_CSS)
        .replace("<!--SLIDES-->", "\n".join(slides_html)).replace("<!--SEGMENTS-->", segments)
-       .replace("%%GREETING%%", _data(GREETING, "video/mp4"))
-       .replace("%%N%%", str(N)).replace("%%TITLES%%", html.escape(json.dumps(titles, ensure_ascii=False))))
+       .replace("%%N%%", str(NH)).replace("%%TITLES%%", html.escape(json.dumps(titles, ensure_ascii=False))))
 open(OUT, "w", encoding="utf-8").write(out)
-print(f"saved {OUT}: {N} slides, {len(IMGS)} images, {len(out) // 1024} KB")
+print(f"saved {OUT}: {NH} slides, {len(IMGS)} images, {len(out) // 1024} KB")
