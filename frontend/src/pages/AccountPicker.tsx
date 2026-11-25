@@ -134,8 +134,8 @@ function Hero() {
     <FitScreen>
       <div className="flex flex-col items-center text-center">
         {/* Первый экран: Снежа машет (событие landing) */}
-        <Snezha emotion={emotionFor('landing')} crop="bust" fade playMs={playFor(emotionFor('landing'), 6000)} className="landing-snezha" />
-        <Snezha emotion={emotionFor('landing')} crop="bust" playMs={playFor(emotionFor('landing'), 6000)} className="landing-snezha-side" />
+        <Snezha emotion={emotionFor('landing')} crop="bust" fade className="landing-snezha" />
+        <Snezha emotion={emotionFor('landing')} crop="bust" className="landing-snezha-side" />
         <p className="text-sm font-bold uppercase tracking-[0.14em] text-brand">Раздел ВТБ Онлайн для 14–22 лет</p>
         <h1 className="mt-4 text-[38px] font-extrabold leading-[1.05] tracking-tight sm:text-[68px]">
           В 14 детский банк заканчивается.

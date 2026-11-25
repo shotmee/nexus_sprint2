@@ -41,8 +41,8 @@ export const SNEZHA_TIMING = {"show_ms": 3500, "shrink_ms": 450} as const
 export const SNEZHA_ASPECT = {"body": 0.7833, "sit": 1.3214} as const
 
 export const SNEZHA_EMOTIONS = {
-  hello: { title: "Привет", crop: 'body', ms: 2583, anim: helloAnim as string | null, still: helloStill as string, bust: { anim: helloBustAnim as string, still: helloBustStill as string, aspect: 0.8375, cx: 0.6481 } as { anim: string; still: string; aspect: number; cx: number } | null },
-  think: { title: "Думает", crop: 'body', ms: 2958, anim: thinkAnim as string | null, still: thinkStill as string, bust: { anim: thinkBustAnim as string, still: thinkBustStill as string, aspect: 0.7812, cx: 0.5389 } as { anim: string; still: string; aspect: number; cx: number } | null },
+  hello: { title: "Привет", crop: 'body', ms: 2583, anim: helloAnim as string | null, still: helloStill as string, bust: { anim: helloBustAnim as string, still: helloBustStill as string, aspect: 0.8111, cx: 0.6917 } as { anim: string; still: string; aspect: number; cx: number } | null },
+  think: { title: "Думает", crop: 'body', ms: 2958, anim: thinkAnim as string | null, still: thinkStill as string, bust: { anim: thinkBustAnim as string, still: thinkBustStill as string, aspect: 0.7806, cx: 0.5399 } as { anim: string; still: string; aspect: number; cx: number } | null },
   surprise: { title: "Удивление", crop: 'body', ms: 2000, anim: surpriseAnim as string | null, still: surpriseStill as string, bust: { anim: surpriseBustAnim as string, still: surpriseBustStill as string, aspect: 0.5938, cx: 0.4584 } as { anim: string; still: string; aspect: number; cx: number } | null },
   stop: { title: "Стоп", crop: 'body', ms: 2000, anim: stopAnim as string | null, still: stopStill as string, bust: { anim: stopBustAnim as string, still: stopBustStill as string, aspect: 0.775, cx: 0.4019 } as { anim: string; still: string; aspect: number; cx: number } | null },
   support: { title: "Поддержка", crop: 'sit', ms: 2583, anim: supportAnim as string | null, still: supportStill as string, bust: null as { anim: string; still: string; aspect: number; cx: number } | null },
