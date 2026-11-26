@@ -844,8 +844,49 @@ def product():
                "родителя, появились уроки о криптовалюте, а стенд и приложение работают у жюри.")
 
 
+def marketing():
+    """Слайд 20 — маркетинговая кампания запуска (docs/business/marketing_campaign.md, реестр, раздел 12)."""
+    slide = content_slide("Снежа выходит в город",
+                          "Кампания запуска: 12 месяцев с Q4 2027, сценарий сверх финмодели")
+    pw = 3.95
+    pic = slide.shapes.add_picture(str(ROOT / "docs" / "brand" / "marketing" / "welcome_kit.jpg"), Inches(X0),
+                                   Inches(1.1), width=Inches(pw))
+    pic.line.color.rgb = RGBColor.from_string(BORDER)
+    pic.line.width = Pt(0.75)
+    text(slide, X0, 1.1 + pic.height / 914400 + 0.05, pw, 0.3,
+         [("Welcome-кит к карте: конверт с фольгой, карта, стикерпак", 9, "regular", GREY, 0)])
+    x, w = X0 + pw + 0.2, W0 - pw - 0.2
+    items = [
+        ("Билборды и ролик со Снежей", "Запуск зимой. «Не скину код», «Это развод» — защита в каждом сообщении"),
+        ("Дропы дизайнов карт", "Мем-дизайн со Снежей раз в месяц, следующий выбирают голосованием"),
+        ("Аватар из «Детского банка»", "В 14 лет аватар, цели и опыт переезжают в «Старт»"),
+        ("Блогеры, «Позови друга», уроки", "Микроблогеры с маркировкой; за друга — редкий дизайн, не деньги"),
+    ]
+    for i, (t, b) in enumerate(items):
+        box(slide, x, 1.1 + i * 0.57, w, 0.5, CARD if i else LIGHT, [(t, 10.5, "semibold", BLUE if i == 0 else TEXT, 1),
+                                                                      (b, 9, "regular", TEXT, 0)], inset=0.1)
+    y, h = 3.72, 0.78
+    bw = (W0 - 2 * 0.15) / 3
+    for i, (label, parts, fill, color) in enumerate([
+        ("Бюджет за год", num("62,7 млн ₽", "N-MK01", "semibold", BLUE), LIGHT, BLUE),
+        ("Новых и активированных клиентов", num("24,2 тыс.", "N-MK02", "semibold", BLUE), LIGHT, BLUE),
+        ("NPV за 5 лет, база", num("+11,4 млн ₽", "N-MK03", "semibold", GREEN_TEXT), GREEN, GREEN_TEXT),
+    ]):
+        box(slide, X0 + i * (bw + 0.15), y, bw, h, fill, [(label, 9.5, "regular", GREY, 2), (parts, 17, "semibold", color, 0)],
+            inset=0.12, anchor=MSO_ANCHOR.MIDDLE)
+    box(slide, X0, y + h + 0.12, W0, 0.5, AMBER, [([
+        ("Окупаемость ", "regular", TEXT), *num("35 мес.", "N-MK05", "semibold"),
+        (". В пессимистичном сценарии кампания убыточна, поэтому после первой волны — стоп-кран: вторую волну "
+         "отменяем, если карта дороже 1 600 ₽", "regular", TEXT)], 10, "regular", TEXT, 0)], anchor=MSO_ANCHOR.MIDDLE,
+        inset=0.14)
+    say(slide, "Запуск выпадает на зиму, а наш маскот — снежный барс. Снежа выходит на билборды и в ролики, и каждое "
+               "её сообщение учит защите: «Не скину код», «Это развод». Карту хочется показать: дизайны выходят "
+               "раз в месяц, а в 14 лет аватар из «Детского банка» переезжает в «Старт». Кампания стоит 62,7 миллиона "
+               "и в базовом сценарии окупается за три года; если первая волна не сработает, вторую отменяем.")
+
+
 def demo_links():
-    """Слайд 20 — стенд с QR-кодом, видео (П9) и репозиторий с тегом sprint-2 (П10). Пароль жюри не ставим."""
+    """Слайд 21 — стенд с QR-кодом, видео (П9) и репозиторий с тегом sprint-2 (П10). Пароль жюри не ставим."""
     if not QR.exists():
         raise SystemExit(f"Нет {QR.relative_to(ROOT)} — сначала python docs/pitch/deck_build/make_qr.py")
     slide = content_slide("Попробуйте сами", "Демо и ссылки: закрытый стенд, видео и код")
@@ -891,6 +932,7 @@ vtb_needs()
 pilot_checklist()
 research()
 product()
+marketing()
 demo_links()
 
 # Слайды шаблона больше не нужны: оставляем только собранные
