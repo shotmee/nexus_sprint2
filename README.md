@@ -1,6 +1,6 @@
 # nexus · «Старт» — против вербовки подростков в дропы
 
-[![CI](https://github.com/keshaptisa/nexus_sprint2/actions/workflows/ci.yml/badge.svg)](https://github.com/keshaptisa/nexus_sprint2/actions/workflows/ci.yml) — тесты без доступа в интернет, проверка защиты данных, сборка, проверка зависимостей и секретов ([отчёт](docs/security/check_report.md))
+[![CI](https://github.com/shotmee/nexus_sprint2/actions/workflows/ci.yml/badge.svg)](https://github.com/shotmee/nexus_sprint2/actions/workflows/ci.yml) — тесты без доступа в интернет, проверка защиты данных, сборка, проверка зависимостей и секретов ([отчёт](docs/security/check_report.md))
 
 **«Старт»** — молодёжный раздел ВТБ Онлайн для клиентов 14–22 лет. Его задача — чтобы подростка не сделали **дропом**, то есть человеком, через чью карту мошенники проводят украденные деньги. С 16 лет <sub>[N-P07]</sub> это уголовная статья (ст. 187 УК). Когда **антифрод** банка (система, которая ищет подозрительные переводы и останавливает их) останавливает такой перевод, «Старт» объясняет подростку, что происходит и чем это грозит, а если чужие деньги уже на карте — помогает от них избавиться через банк.
 
@@ -13,6 +13,19 @@
 Академия Финтеха 2026 · трек «Финтех без границ: банк будущего для бизнеса и клиентов» · команда nexus
 
 > **Ценность одной фразой.** Мы помогаем клиентам ВТБ 14–22 лет не стать дропом и избавиться от чужих денег на карте без уголовной статьи, объясняя остановленный перевод простым языком в момент риска и давая одну кнопку «Вернуть деньги через банк». Банку это превращает остановку дроп-перевода из кейса за 10 603 ₽ <sub>[N-C10]</sub> в отменённый перевод за 150 ₽ <sub>[N-C11]</sub> ([ценность для подростка, банка и родителя](docs/business/value.md)).
+
+## Как проверить по критериям Спринта 2
+
+Слайды — по [презентации](docs/pitch/Старт_презентация.pdf). Что изменилось по каждому критерию — [progress.md](docs/sprint2/progress.md), раздел 2.
+
+| Критерий | Слайды | Документы | Проверить руками |
+|---|---|---|---|
+| 1. Данные, безопасность и комплаенс (0–18) | 18–24 | [claims.md](docs/security/claims.md), [threat_model.md](docs/security/threat_model.md), [standards.md](docs/security/standards.md), [legal.md](docs/security/legal.md), [schemes.md](docs/security/schemes.md), [data_map.md](docs/security/data_map.md) | `make security-check` — все тесты реестра, конфигурация стенда, журнал; отчёт — [check_report.md](docs/security/check_report.md). Чужие данные и подделка журнала — по шагам [demo.md](docs/security/demo.md) |
+| 2. Техническая реализация, автоматизация и масштабирование (0–22) | 10, 11, 25 | [architecture_choice.md](docs/tech/architecture_choice.md), [architecture.md](docs/tech/architecture.md), [metrics.md](ml/reports/metrics.md), [ci.yml](.github/workflows/ci.yml), [deploy.md](docs/deploy.md) | Стенд https://nexus-start.ru или `docker compose up --build`; `pytest -q` в `backend/`; скорость — `python scripts/bench_scoring.py` в `backend/`; CI — вкладка Actions |
+| 3. Оценка ценности (unit-экономика или эффект и ROI) (0–22) | 7, 8, 9 | [value.md](docs/business/value.md), [business_model.md](docs/business/business_model.md), [finmodel.xlsx](docs/business/finmodel.xlsx), [numbers.md](docs/business/numbers.md) | Панель «Что видит банк» в сценарии Артёма; сценарии в `finmodel.xlsx` — листы «Итоги», «Порог», «Расчёт_П/Б/О»; сверка чисел — `python docs/business/scripts/check_numbers.py` |
+| 4. Зрелость решения и прогресс по доработке продукта (0–16) | 4, 6, 16 | [progress.md](docs/sprint2/progress.md), [expert_feedback.md](docs/sprint2/expert_feedback.md), [CHANGELOG.md](CHANGELOG.md) | На стенде: Артём → «Проиграть сценарий» → «Перевод отменён» → «Вернуть деньги через банк»; приложение — [Android](docs/android.md), [iPhone](docs/iphone.md) |
+| 5. Подтверждённость проблемы, ценности и рынка (0–12) | 3, 5 | [problem_strength.md](docs/research/problem_strength.md), [survey_results.md](docs/research/survey_results.md), [usability_sprint2.md](docs/research/usability_sprint2.md), [surveys_sprint2.md](docs/research/sprint2/surveys_sprint2.md), [lawyer_interview.md](docs/research/interviews/lawyer_interview.md), [market.md](docs/research/market.md), [competitors.md](docs/research/competitors.md), [evidence.md](docs/research/evidence.md) | Ответы опроса — [survey.csv](docs/research/survey.csv); у каждого числа — источник в [numbers.md](docs/business/numbers.md) |
+| 6. Реалистичность пилота и готовность к внедрению (0–10) | 12–15, 17 | [pilot.md](docs/business/pilot.md), [architecture.md](docs/tech/architecture.md) (раздел 11), [marketing_campaign.md](docs/business/marketing_campaign.md) | Мощность A/B и правило решения — `python docs/business/scripts/pilot_power.py`; этапы инвестиций — `python docs/business/scripts/split_investment.py` |
 
 ## История
 
@@ -96,6 +109,7 @@
 - **Юнит-экономика:** на одной остановке дроп-перевода банк в среднем экономит 2 613 ₽ <sub>[N-U02]</sub>; LTV молодого клиента — 2 618 ₽ <sub>[N-MK06]</sub>
   за 5 лет с оттоком и дисконтом ([value.md](docs/business/value.md), раздел 5).
 - **Финмодель 2027–2031, базовый сценарий:** инвестиции до запуска 67,2 млн ₽ <sub>[N-F01]</sub>, NPV +302,2 млн ₽ <sub>[N-F04]</sub>,
+  ROI за 5 лет +144% <sub>[N-F06]</sub> (эффект минус затраты к затратам; в пессимистичном сценарии −42% <sub>[N-F06]</sub>),
   окупаемость 23 мес. <sub>[N-F07]</sub> от старта проекта. Порог безубыточности — 18% <sub>[N-F14]</sub> предотвращённых дроп-кейсов: при меньшем
   эффекте одна «Защита» (разбор кейсов и звонки) не окупает ядро продукта. Числа и формулы — [реестр чисел](docs/business/numbers.md).
 
