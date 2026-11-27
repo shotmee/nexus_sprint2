@@ -85,6 +85,12 @@ python src/eval_self_employed.py    # → reports/self_employed.md: SHAP по л
 После изменения признаков в `backend/app/ml/features.py`: `train_risk.py` → `eval_self_employed.py` → `eval.py` →
 `eval_clients.py`, затем выгрузка модели в приложение (`mobile/scripts/export_risk_model.py`) и сверка `npm run check:engine`.
 
+## Синтетика против признаков ЦБ и открытой статистики
+
+`reports/synthetic_vs_od2506.md` (вручную, 27.11.2026): какие из 12 признаков приказа Банка России ОД-2506 есть в синтетике
+и модели и какие параметры генератора сходятся с открытой статистикой. Числа — `python src/synthetic_stats.py`
+(пересобирает синтетику в памяти, ничего не записывает; нужны pyarrow и scikit-learn из `requirements.txt`).
+
 ## Щит на реальных текстах 2026 года
 
 `data/messages_test_real_2026.csv` — тексты вербовки из открытых источников, у каждого ссылка (`source`) и дата (`date`),
