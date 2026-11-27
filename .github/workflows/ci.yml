@@ -102,9 +102,10 @@ jobs:
     name: Образы — уязвимости (Trivy) и SBOM
     runs-on: ubuntu-latest
     env:
-      # База уязвимостей качается один раз (шаг ниже) в кэш runner.temp; сканы берут её оттуда без обновления
-      TRIVY_DL: docker run --rm -v ${{ runner.temp }}/trivy-cache:/root/.cache/trivy aquasec/trivy:0.57.1
-      TRIVY: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${{ github.workspace }}:/work -v ${{ runner.temp }}/trivy-cache:/root/.cache/trivy -e TRIVY_SKIP_DB_UPDATE=true -e TRIVY_SKIP_JAVA_DB_UPDATE=true -w /work aquasec/trivy:0.57.1
+      # База уязвимостей качается один раз (шаг ниже) в кэш /tmp/trivy-cache; сканы берут её оттуда без обновления.
+      # Не runner.temp: в env уровня задачи контекст runner недоступен, и GitHub отклоняет весь файл
+      TRIVY_DL: docker run --rm -v /tmp/trivy-cache:/root/.cache/trivy aquasec/trivy:0.57.1
+      TRIVY: docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v ${{ github.workspace }}:/work -v /tmp/trivy-cache:/root/.cache/trivy -e TRIVY_SKIP_DB_UPDATE=true -e TRIVY_SKIP_JAVA_DB_UPDATE=true -w /work aquasec/trivy:0.57.1
     steps:
       - uses: actions/checkout@v4
       - name: Сборка образов, как на стенде
@@ -114,7 +115,7 @@ jobs:
       # Зеркало mirror.gcr.io иногда отдаёт BLOB_UNKNOWN — пробуем по очереди три источника базы, по три раза
       - name: Trivy — база уязвимостей
         run: |
-          mkdir -p "$RUNNER_TEMP/trivy-cache"
+          mkdir -p /tmp/trivy-cache
           for attempt in 1 2 3; do
             for repo in mirror.gcr.io/aquasec/trivy-db:2 ghcr.io/aquasecurity/trivy-db:2 public.ecr.aws/aquasecurity/trivy-db:2; do
               if $TRIVY_DL image --quiet --download-db-only --db-repository "$repo"; then
