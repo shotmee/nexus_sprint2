@@ -19,21 +19,24 @@ sudo apt install -y caddy
 # 2. Код — ровно тот тег, который сдаём (менять стенд после дедлайна нельзя, п. 5.9.2 Правил).
 #    Если репозиторий приватный — на сервер deploy key только на чтение (GitHub → Settings → Deploy keys).
 #    Наш стенд выложен архивом без .git в /opt/start — как его обновлять, см. «Обновить стенд» ниже
-git clone https://github.com/keshaptisa/nexus_sprint2.git start && cd start
+git clone https://github.com/shotmee/nexus_sprint2.git start && cd start
 git checkout sprint-2          # или нужная ветка, пока тега нет
 
 # 3. Секреты — в .env (в git он не попадает)
 cp .env.example .env
 docker build -t start-backend backend
-docker run --rm -it start-backend python -m app.security.users add jury --generate
-#   → в консоли пароль (покажется один раз — сразу передайте жюри) и строка jury=scrypt:...
+#    Логины — не словарные: не просто jury, а jury-<случайный суффикс> (строчные латинские буквы, цифры, «-», «_», «.»).
+#    После 30 неудачных входов в один логин со всех IP за 15 минут вход в него закрывается на 30 минут даже с верным паролем (C57),
+#    поэтому угадываемый логин посторонний может заблокировать.
+docker run --rm -it start-backend python -m app.security.users add jury-<суффикс> --generate
+#   → в консоли пароль (покажется один раз — сразу передайте жюри) и строка jury-<суффикс>=scrypt:...
 docker run --rm -it start-backend python -m app.security.users add <логин> --generate  # по логину на каждого из команды
 docker run --rm start-backend python -m app.security.users secret                   # AUTH_SECRET=...
 docker run --rm start-backend python -m app.security.users secret                   # ещё раз — значение для AUDIT_KEY
 openssl rand -hex 24                                                                  # пароль базы
 nano .env
 #   POSTGRES_PASSWORD=<openssl rand -hex 24>
-#   SITE_USERS=jury=scrypt:...,<логин1>=scrypt:...,<логин2>=scrypt:...
+#   SITE_USERS=jury-<суффикс>=scrypt:...,<логин1>=scrypt:...,<логин2>=scrypt:...
 #   AUTH_SECRET=<из команды secret>
 #   AUDIT_KEY=<из второго запуска secret — ключ журнала действий, C32>
 #   BIND=127.0.0.1
@@ -160,6 +163,6 @@ tail -f /root/deploy-$C.log                   # ждать «=== DONE»; Ctrl+C 
 
 ## После оценки
 Временный доступ заканчивается вместе с задачей, а не «когда вспомним» ([`security/schemes.md`](security/schemes.md), раздел 11, случай 3).
-1. Убрать `jury` из `SITE_USERS` и перезапустить бэкенд: все входы жюри сразу перестают работать (C56).
+1. Убрать логин жюри из `SITE_USERS` и перезапустить бэкенд: все входы жюри сразу перестают работать (C56).
 2. Когда стенд больше не нужен: `docker compose -f docker-compose.prod.yml down -v` (контейнеры и том базы), удалить `.env` и сам сервер у провайдера; если домен больше не нужен — убрать A-запись.
 3. Отозвать deploy key в настройках репозитория, если он выдавался.
